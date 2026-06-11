@@ -1,0 +1,94 @@
+// Отвечает за запуск Nest-приложения и глобальную настройку HTTP API.
+import 'dotenv/config';
+import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as cookieParser from 'cookie-parser';
+import { AppModule } from './app.module';
+
+const DEFAULT_PORT = 8000;
+
+function getPort() {
+  const port = Number.parseInt(process.env.PORT ?? '', 10);
+
+  return Number.isNaN(port) ? DEFAULT_PORT : port;
+}
+
+function getCorsOrigin() {
+  const corsOrigin = process.env.CORS_ORIGIN;
+
+  if (!corsOrigin) {
+    return false;
+  }
+
+  if (corsOrigin === '*') {
+    return true;
+  }
+
+  return corsOrigin.split(',').map((origin) => origin.trim());
+}
+
+function setupSwagger(app: Awaited<ReturnType<typeof NestFactory.create>>) {
+  const config = new DocumentBuilder()
+    .setTitle('System Atlas Backend API')
+    .setDescription(
+      'REST API contract for the System Atlas backend MVP. Refresh tokens are stored in an httpOnly cookie and are not exposed in JSON responses.',
+    )
+    .setVersion('1.0.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'JWT access token returned by auth success responses.',
+      },
+      'access-token',
+    )
+    .addCookieAuth(
+      'refreshToken',
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        description: 'HttpOnly refresh token cookie used by refresh/logout.',
+      },
+      'refresh-token',
+    )
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+
+  SwaggerModule.setup('api/docs', app, document, {
+    jsonDocumentUrl: 'api/docs-json',
+  });
+}
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
+  app.enableCors({
+    origin: getCorsOrigin(),
+    credentials: true,
+  });
+
+  app.use(cookieParser());
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  app.setGlobalPrefix('api/v1', {
+    exclude: ['health'],
+  });
+
+  setupSwagger(app);
+
+  await app.listen(getPort());
+}
+
+void bootstrap();

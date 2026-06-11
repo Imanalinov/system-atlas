@@ -1,0 +1,89 @@
+// Проверяет бизнес-операции диаграмм и доступ через project membership.
+import { NotFoundException } from '@nestjs/common';
+import { ProjectsService } from '../projects/projects.service';
+import { DiagramsRepository } from './diagrams.repository';
+import { DiagramsService } from './diagrams.service';
+
+describe('DiagramsService', () => {
+  let service: DiagramsService;
+  let repository: jest.Mocked<
+    Pick<
+      DiagramsRepository,
+      'create' | 'findManyForProject' | 'findByIdForUser'
+    >
+  >;
+  let projectsService: jest.Mocked<
+    Pick<ProjectsService, 'assertAccess' | 'assertCreateDiagramAccess'>
+  >;
+
+  beforeEach(() => {
+    repository = {
+      create: jest.fn(),
+      findManyForProject: jest.fn(),
+      findByIdForUser: jest.fn(),
+    };
+    projectsService = {
+      assertAccess: jest.fn(),
+      assertCreateDiagramAccess: jest.fn(),
+    };
+
+    service = new DiagramsService(
+      repository as unknown as DiagramsRepository,
+      projectsService as unknown as ProjectsService,
+    );
+  });
+
+  it('creates diagram after project diagram-creation access check', async () => {
+    const diagram = { id: 'diagram-id', name: 'System Map' };
+    repository.create.mockResolvedValue(diagram as never);
+
+    await expect(
+      service.create(
+        'project-id',
+        { name: ' System Map ', description: ' MVP map ' },
+        'user-id',
+      ),
+    ).resolves.toEqual(diagram);
+
+    expect(projectsService.assertCreateDiagramAccess).toHaveBeenCalledWith(
+      'project-id',
+      'user-id',
+    );
+    expect(repository.create).toHaveBeenCalledWith({
+      projectId: 'project-id',
+      name: 'System Map',
+      description: 'MVP map',
+    });
+  });
+
+  it('lists diagrams after project access check', async () => {
+    const diagrams = [{ id: 'diagram-id' }];
+    repository.findManyForProject.mockResolvedValue(diagrams as never);
+
+    await expect(
+      service.findManyForProject('project-id', 'user-id'),
+    ).resolves.toEqual(diagrams);
+
+    expect(projectsService.assertAccess).toHaveBeenCalledWith(
+      'project-id',
+      'user-id',
+    );
+  });
+
+  it('returns diagram for workspace member', async () => {
+    const diagram = { id: 'diagram-id' };
+    repository.findByIdForUser.mockResolvedValue(diagram as never);
+
+    await expect(
+      service.findByIdForUser('diagram-id', 'user-id'),
+    ).resolves.toEqual(diagram);
+  });
+
+  it('hides missing or inaccessible diagram', async () => {
+    repository.findByIdForUser.mockResolvedValue(null);
+
+    await expect(
+      service.findByIdForUser('diagram-id', 'user-id'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

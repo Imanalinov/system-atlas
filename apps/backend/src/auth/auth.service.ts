@@ -1,0 +1,315 @@
+// Отвечает за регистрацию, вход и выпуск auth tokens.
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { EmailVerificationPurpose } from '../../generated/prisma/enums';
+import { User } from '../../generated/prisma/client';
+import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
+import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
+import { UsersService } from '../core/users/users.service';
+import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
+import { ResendConfirmationCodeDto } from './dto/resend-confirmation-code.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RegistrationProvisioningRepository } from './registration-provisioning.repository';
+import {
+  AuthResponseWithRefreshToken,
+  EmailVerificationRequiredResponse,
+  PasswordResetCodeSentResponse,
+  PasswordResetCompletedResponse,
+  VerificationCodeResponse,
+  VerificationSentResponse,
+} from './types/auth-response.type';
+import { JwtPayload } from './types/jwt-payload.type';
+
+@Injectable()
+export class AuthService {
+  private readonly passwordSaltRounds = 12;
+  private readonly passwordResetCodeTtlMinutes = 15;
+
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly emailVerificationCodesService: EmailVerificationCodesService,
+    private readonly refreshSessionsService: RefreshSessionsService,
+    private readonly jwtService: JwtService,
+    private readonly registrationProvisioningRepository: RegistrationProvisioningRepository,
+  ) {}
+
+  async register(registerDto: RegisterDto) {
+    const email = this.normalizeEmail(registerDto.email);
+
+    if (registerDto.password !== registerDto.confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
+
+    const existingUser = await this.usersService.findByEmail(email);
+
+    if (existingUser) {
+      return this.buildVerificationSentResponse();
+    }
+
+    const passwordHash = await bcrypt.hash(
+      registerDto.password,
+      this.passwordSaltRounds,
+    );
+
+    const name = registerDto.name.trim();
+    const user =
+      await this.registrationProvisioningRepository.createUserWithPersonalWorkspace(
+        {
+          email,
+          name,
+          passwordHash,
+          workspaceName: this.buildPersonalWorkspaceName(name),
+        },
+      );
+
+    const verificationCode = await this.createAccountCreationCodeForUser(
+      user.id,
+    );
+
+    return this.buildVerificationSentResponse(verificationCode);
+  }
+
+  private buildPersonalWorkspaceName(name: string) {
+    return `${name}'s Workspace`;
+  }
+
+  async login(loginDto: LoginDto) {
+    const email = this.normalizeEmail(loginDto.email);
+
+    const user = await this.usersService.findByEmail(email);
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.passwordHash,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    if (!user.isEmailVerified) {
+      const verificationCode = await this.createAccountCreationCodeForUser(
+        user.id,
+      );
+
+      return this.buildEmailVerificationRequiredResponse(
+        user,
+        verificationCode,
+      );
+    }
+
+    return this.buildAuthResponse(user);
+  }
+
+  async confirmEmail(confirmEmailDto: ConfirmEmailDto) {
+    const email = this.normalizeEmail(confirmEmailDto.email);
+    const user = await this.usersService.findByEmail(email);
+
+    if (!user) {
+      throw new BadRequestException('Invalid confirmation code');
+    }
+
+    if (user.isEmailVerified) {
+      return this.buildAuthResponse(user);
+    }
+
+    const isCodeValid = await this.emailVerificationCodesService.verifyForUser({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+      code: confirmEmailDto.code,
+    });
+
+    if (!isCodeValid) {
+      throw new BadRequestException('Invalid confirmation code');
+    }
+
+    const verifiedUser = await this.usersService.markEmailVerified(user.id);
+
+    return this.buildAuthResponse(verifiedUser);
+  }
+
+  async resendConfirmationCode(
+    resendConfirmationCodeDto: ResendConfirmationCodeDto,
+  ) {
+    const email = this.normalizeEmail(resendConfirmationCodeDto.email);
+    const user = await this.usersService.findByEmail(email);
+    let verificationCode: VerificationCodeResponse | undefined;
+
+    if (user && !user.isEmailVerified) {
+      verificationCode = await this.createAccountCreationCodeForUser(user.id);
+    }
+
+    return this.buildVerificationSentResponse(verificationCode);
+  }
+
+  async requestPasswordReset(
+    requestPasswordResetDto: RequestPasswordResetDto,
+  ): Promise<PasswordResetCodeSentResponse> {
+    const email = this.normalizeEmail(requestPasswordResetDto.email);
+    const user = await this.usersService.findByEmail(email);
+    let verificationCode: VerificationCodeResponse | undefined;
+
+    if (user) {
+      verificationCode = await this.emailVerificationCodesService.createForUser(
+        {
+          userId: user.id,
+          purpose: EmailVerificationPurpose.PASSWORD_RESET,
+          ttlMinutes: this.passwordResetCodeTtlMinutes,
+        },
+      );
+    }
+
+    return this.buildPasswordResetCodeSentResponse(verificationCode);
+  }
+
+  async resetPassword(
+    resetPasswordDto: ResetPasswordDto,
+  ): Promise<PasswordResetCompletedResponse> {
+    const email = this.normalizeEmail(resetPasswordDto.email);
+
+    if (resetPasswordDto.password !== resetPasswordDto.confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
+
+    const user = await this.usersService.findByEmail(email);
+
+    if (!user) {
+      throw new BadRequestException('Invalid password reset code');
+    }
+
+    const isCodeValid = await this.emailVerificationCodesService.verifyForUser({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.PASSWORD_RESET,
+      code: resetPasswordDto.code,
+    });
+
+    if (!isCodeValid) {
+      throw new BadRequestException('Invalid password reset code');
+    }
+
+    const passwordHash = await bcrypt.hash(
+      resetPasswordDto.password,
+      this.passwordSaltRounds,
+    );
+
+    await this.usersService.updatePasswordHash(user.id, passwordHash);
+    await this.refreshSessionsService.revokeAllForUser(user.id);
+
+    return this.buildPasswordResetCompletedResponse();
+  }
+
+  async refresh(refreshToken: string) {
+    const refreshSession =
+      await this.refreshSessionsService.rotate(refreshToken);
+
+    return this.buildAuthResponse(refreshSession.user, {
+      refreshToken: refreshSession.refreshToken,
+      refreshTokenExpiresAt: refreshSession.refreshTokenExpiresAt,
+    });
+  }
+
+  async logout(refreshToken: string) {
+    await this.refreshSessionsService.revoke(refreshToken);
+  }
+
+  async me(userId: string) {
+    const user = await this.usersService.updateLastSignedInAt(userId);
+
+    return this.usersService.toPublicUser(user);
+  }
+
+  async validateUser(payload: JwtPayload) {
+    const user = await this.usersService.findById(payload.sub);
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return this.usersService.toPublicUser(user);
+  }
+
+  private buildVerificationSentResponse(
+    verificationCode?: VerificationCodeResponse,
+  ): VerificationSentResponse {
+    return {
+      status: 'verification_sent',
+      message: 'Мы отправили код подтверждения.',
+      ...(verificationCode ? { verificationCode } : {}),
+    };
+  }
+
+  private buildPasswordResetCodeSentResponse(
+    verificationCode?: VerificationCodeResponse,
+  ): PasswordResetCodeSentResponse {
+    return {
+      status: 'password_reset_code_sent',
+      message: 'Если аккаунт существует, мы отправили код сброса пароля.',
+      ...(verificationCode ? { verificationCode } : {}),
+    };
+  }
+
+  private buildPasswordResetCompletedResponse(): PasswordResetCompletedResponse {
+    return {
+      status: 'password_reset_completed',
+      message: 'Пароль обновлён.',
+    };
+  }
+
+  private buildEmailVerificationRequiredResponse(
+    user: User,
+    verificationCode?: VerificationCodeResponse,
+  ): EmailVerificationRequiredResponse {
+    return {
+      status: 'email_verification_required',
+      message: 'Мы отправили код подтверждения.',
+      user: this.usersService.toPublicUser(user),
+      ...(verificationCode ? { verificationCode } : {}),
+    };
+  }
+
+  private createAccountCreationCodeForUser(userId: string) {
+    return this.emailVerificationCodesService.createForUser({
+      userId,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+    });
+  }
+
+  private async buildAuthResponse(
+    user: User,
+    existingRefreshSession?: {
+      refreshToken: string;
+      refreshTokenExpiresAt: Date;
+    },
+  ): Promise<AuthResponseWithRefreshToken> {
+    const publicUser = this.usersService.toPublicUser(user);
+    const refreshSession =
+      existingRefreshSession ??
+      (await this.refreshSessionsService.createForUser(user.id));
+
+    return {
+      accessToken: this.jwtService.sign({
+        sub: user.id,
+        email: user.email,
+      }),
+      refreshToken: refreshSession.refreshToken,
+      refreshTokenExpiresAt: refreshSession.refreshTokenExpiresAt,
+      user: publicUser,
+    };
+  }
+
+  private normalizeEmail(email: string) {
+    return email.trim().toLowerCase();
+  }
+}

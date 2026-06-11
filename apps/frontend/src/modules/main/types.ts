@@ -1,0 +1,63 @@
+// Отвечает за типы workspace, project, diagram и invitations.
+
+import type { WorkspaceRole } from '../../shared/types/roles';
+
+export type Workspace = {
+  id: string;
+  name: string;
+  role: WorkspaceRole;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type Project = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  description?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type DiagramSummary = {
+  id: string;
+  projectId: string;
+  name: string;
+  description?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type WorkspaceInvitation = {
+  id: string;
+  workspaceId: string;
+  email: string;
+  role: Exclude<WorkspaceRole, 'OWNER'>;
+  status?: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'CANCELLED';
+  inviteToken?: string;
+  createdAt?: string;
+  expiresAt?: string;
+};
+
+export type CreateWorkspacePayload = {
+  name: string;
+};
+
+export type CreateProjectPayload = {
+  name: string;
+  description?: string;
+};
+
+export type CreateDiagramPayload = {
+  name: string;
+  description?: string;
+};
+
+export type CreateInvitationPayload = {
+  email: string;
+  role: Exclude<WorkspaceRole, 'OWNER'>;
+};
+
+export type AcceptInvitationResponse = {
+  workspace: Workspace;
+};

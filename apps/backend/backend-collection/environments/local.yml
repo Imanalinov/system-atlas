@@ -1,0 +1,5 @@
+# Отвечает за локальные переменные HTTP-коллекции backend.
+name: local
+variables:
+  - name: baseUrl
+    value: '{{API_BASE_URL}}'

@@ -1,0 +1,22 @@
+info:
+  name: Success Create User
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/auth/register?email=test@test.kz&password=123123"
+  params:
+    - name: email
+      value: test@test.kz
+      type: query
+    - name: password
+      value: "123123"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

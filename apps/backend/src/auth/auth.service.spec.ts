@@ -1,0 +1,361 @@
+// Проверяет бизнес-логику авторизации без HTTP слоя и базы данных.
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { EmailVerificationPurpose } from '../../generated/prisma/enums';
+import { User } from '../../generated/prisma/client';
+import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
+import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
+import { UsersService } from '../core/users/users.service';
+import { AuthService } from './auth.service';
+import { RegistrationProvisioningRepository } from './registration-provisioning.repository';
+
+jest.mock('bcrypt', () => ({
+  compare: jest.fn(),
+  hash: jest.fn(),
+}));
+
+const bcryptMock = bcrypt as jest.Mocked<typeof bcrypt>;
+
+describe('AuthService', () => {
+  const now = new Date('2026-06-07T00:00:00.000Z');
+  const refreshTokenExpiresAt = new Date('2026-07-07T00:00:00.000Z');
+  const verificationCodeExpiresAt = new Date('2026-06-07T00:30:00.000Z');
+  const verificationCode = {
+    code: '123456',
+    expiresAt: verificationCodeExpiresAt,
+  };
+
+  let authService: AuthService;
+  let usersService: jest.Mocked<
+    Pick<
+      UsersService,
+      | 'findByEmail'
+      | 'findById'
+      | 'markEmailVerified'
+      | 'updatePasswordHash'
+      | 'updateLastSignedInAt'
+      | 'toPublicUser'
+    >
+  >;
+  let emailVerificationCodesService: jest.Mocked<
+    Pick<EmailVerificationCodesService, 'createForUser' | 'verifyForUser'>
+  >;
+  let refreshSessionsService: jest.Mocked<
+    Pick<
+      RefreshSessionsService,
+      'createForUser' | 'rotate' | 'revoke' | 'revokeAllForUser'
+    >
+  >;
+  let registrationProvisioningRepository: jest.Mocked<
+    Pick<RegistrationProvisioningRepository, 'createUserWithPersonalWorkspace'>
+  >;
+  let jwtService: {
+    sign: jest.Mock;
+  };
+
+  const buildUser = (overrides: Partial<User> = {}): User => ({
+    id: 'user-id',
+    email: 'user@example.com',
+    name: 'User',
+    passwordHash: 'password-hash',
+    createdAt: now,
+    updatedAt: now,
+    lastSignedInAt: null,
+    isEmailVerified: true,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    usersService = {
+      findByEmail: jest.fn(),
+      findById: jest.fn(),
+      markEmailVerified: jest.fn(),
+      updatePasswordHash: jest.fn(),
+      updateLastSignedInAt: jest.fn(),
+      toPublicUser: jest.fn((user: User) => {
+        const { passwordHash: privatePasswordHash, ...publicUser } = user;
+        void privatePasswordHash;
+
+        return publicUser;
+      }),
+    };
+
+    emailVerificationCodesService = {
+      createForUser: jest.fn().mockResolvedValue(verificationCode),
+      verifyForUser: jest.fn(),
+    };
+
+    refreshSessionsService = {
+      createForUser: jest.fn(),
+      rotate: jest.fn(),
+      revoke: jest.fn(),
+      revokeAllForUser: jest.fn(),
+    };
+
+    registrationProvisioningRepository = {
+      createUserWithPersonalWorkspace: jest.fn(),
+    };
+
+    jwtService = {
+      sign: jest.fn(() => 'access-token'),
+    };
+
+    bcryptMock.hash.mockResolvedValue('hashed-secret' as never);
+    bcryptMock.compare.mockResolvedValue(true as never);
+    refreshSessionsService.createForUser.mockResolvedValue({
+      refreshToken: 'refresh-token',
+      refreshTokenExpiresAt,
+    });
+
+    authService = new AuthService(
+      usersService as unknown as UsersService,
+      emailVerificationCodesService as unknown as EmailVerificationCodesService,
+      refreshSessionsService as unknown as RefreshSessionsService,
+      jwtService as unknown as JwtService,
+      registrationProvisioningRepository as unknown as RegistrationProvisioningRepository,
+    );
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('register creates user and account creation code', async () => {
+    const user = buildUser({ isEmailVerified: false });
+
+    usersService.findByEmail.mockResolvedValue(null);
+    registrationProvisioningRepository.createUserWithPersonalWorkspace.mockResolvedValue(
+      user,
+    );
+
+    await expect(
+      authService.register({
+        email: ' User@Example.com ',
+        name: ' User ',
+        password: 'password123',
+        confirmPassword: 'password123',
+      }),
+    ).resolves.toEqual({
+      status: 'verification_sent',
+      message: 'Мы отправили код подтверждения.',
+      verificationCode,
+    });
+
+    expect(bcryptMock.hash).toHaveBeenCalledWith('password123', 12);
+    expect(
+      registrationProvisioningRepository.createUserWithPersonalWorkspace,
+    ).toHaveBeenCalledWith({
+      email: 'user@example.com',
+      name: 'User',
+      passwordHash: 'hashed-secret',
+      workspaceName: "User's Workspace",
+    });
+    expect(emailVerificationCodesService.createForUser).toHaveBeenCalledWith({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+    });
+  });
+
+  it('register returns neutral response for existing email', async () => {
+    usersService.findByEmail.mockResolvedValue(buildUser());
+
+    await expect(
+      authService.register({
+        email: 'user@example.com',
+        name: 'User',
+        password: 'password123',
+        confirmPassword: 'password123',
+      }),
+    ).resolves.toEqual({
+      status: 'verification_sent',
+      message: 'Мы отправили код подтверждения.',
+    });
+
+    expect(
+      registrationProvisioningRepository.createUserWithPersonalWorkspace,
+    ).not.toHaveBeenCalled();
+    expect(emailVerificationCodesService.createForUser).not.toHaveBeenCalled();
+  });
+
+  it('login returns email verification required for unverified user', async () => {
+    const user = buildUser({ isEmailVerified: false });
+
+    usersService.findByEmail.mockResolvedValue(user);
+
+    await expect(
+      authService.login({
+        email: 'user@example.com',
+        password: 'password123',
+      }),
+    ).resolves.toEqual({
+      status: 'email_verification_required',
+      message: 'Мы отправили код подтверждения.',
+      user: usersService.toPublicUser(user),
+      verificationCode,
+    });
+
+    expect(refreshSessionsService.createForUser).not.toHaveBeenCalled();
+    expect(emailVerificationCodesService.createForUser).toHaveBeenCalledWith({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+    });
+  });
+
+  it('login returns auth response for verified user', async () => {
+    const user = buildUser();
+
+    usersService.findByEmail.mockResolvedValue(user);
+
+    await expect(
+      authService.login({
+        email: 'user@example.com',
+        password: 'password123',
+      }),
+    ).resolves.toEqual({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      refreshTokenExpiresAt,
+      user: usersService.toPublicUser(user),
+    });
+
+    expect(jwtService.sign).toHaveBeenCalledWith({
+      sub: user.id,
+      email: user.email,
+    });
+    expect(refreshSessionsService.createForUser).toHaveBeenCalledWith(user.id);
+  });
+
+  it('login rejects invalid password', async () => {
+    usersService.findByEmail.mockResolvedValue(buildUser());
+    bcryptMock.compare.mockResolvedValue(false as never);
+
+    await expect(
+      authService.login({
+        email: 'user@example.com',
+        password: 'wrong-password',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('confirmEmail verifies code and marks user email verified', async () => {
+    const user = buildUser({ isEmailVerified: false });
+    const verifiedUser = buildUser({ isEmailVerified: true });
+
+    usersService.findByEmail.mockResolvedValue(user);
+    usersService.markEmailVerified.mockResolvedValue(verifiedUser);
+    emailVerificationCodesService.verifyForUser.mockResolvedValue(true);
+
+    await expect(
+      authService.confirmEmail({
+        email: 'user@example.com',
+        code: '123456',
+      }),
+    ).resolves.toMatchObject({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      user: usersService.toPublicUser(verifiedUser),
+    });
+
+    expect(emailVerificationCodesService.verifyForUser).toHaveBeenCalledWith({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+      code: '123456',
+    });
+    expect(usersService.markEmailVerified).toHaveBeenCalledWith(user.id);
+  });
+
+  it('confirmEmail rejects invalid code', async () => {
+    usersService.findByEmail.mockResolvedValue(
+      buildUser({ isEmailVerified: false }),
+    );
+    emailVerificationCodesService.verifyForUser.mockResolvedValue(false);
+
+    await expect(
+      authService.confirmEmail({
+        email: 'user@example.com',
+        code: '000000',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('requestPasswordReset creates password reset code for existing user', async () => {
+    const user = buildUser();
+
+    usersService.findByEmail.mockResolvedValue(user);
+
+    await expect(
+      authService.requestPasswordReset({
+        email: 'user@example.com',
+      }),
+    ).resolves.toEqual({
+      status: 'password_reset_code_sent',
+      message: 'Если аккаунт существует, мы отправили код сброса пароля.',
+      verificationCode,
+    });
+
+    expect(emailVerificationCodesService.createForUser).toHaveBeenCalledWith({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.PASSWORD_RESET,
+      ttlMinutes: 15,
+    });
+  });
+
+  it('resetPassword updates password and revokes refresh sessions', async () => {
+    const user = buildUser();
+
+    usersService.findByEmail.mockResolvedValue(user);
+    emailVerificationCodesService.verifyForUser.mockResolvedValue(true);
+
+    await expect(
+      authService.resetPassword({
+        email: 'user@example.com',
+        code: '123456',
+        password: 'newPassword123',
+        confirmPassword: 'newPassword123',
+      }),
+    ).resolves.toEqual({
+      status: 'password_reset_completed',
+      message: 'Пароль обновлён.',
+    });
+
+    expect(emailVerificationCodesService.verifyForUser).toHaveBeenCalledWith({
+      userId: user.id,
+      purpose: EmailVerificationPurpose.PASSWORD_RESET,
+      code: '123456',
+    });
+    expect(usersService.updatePasswordHash).toHaveBeenCalledWith(
+      user.id,
+      'hashed-secret',
+    );
+    expect(refreshSessionsService.revokeAllForUser).toHaveBeenCalledWith(
+      user.id,
+    );
+  });
+
+  it('refresh rotates refresh session and returns auth response', async () => {
+    const user = buildUser();
+
+    refreshSessionsService.rotate.mockResolvedValue({
+      user,
+      refreshToken: 'next-refresh-token',
+      refreshTokenExpiresAt,
+    });
+
+    await expect(authService.refresh('refresh-token')).resolves.toEqual({
+      accessToken: 'access-token',
+      refreshToken: 'next-refresh-token',
+      refreshTokenExpiresAt,
+      user: usersService.toPublicUser(user),
+    });
+
+    expect(refreshSessionsService.rotate).toHaveBeenCalledWith('refresh-token');
+    expect(refreshSessionsService.createForUser).not.toHaveBeenCalled();
+  });
+
+  it('logout revokes refresh session', async () => {
+    await authService.logout('refresh-token');
+
+    expect(refreshSessionsService.revoke).toHaveBeenCalledWith('refresh-token');
+  });
+});

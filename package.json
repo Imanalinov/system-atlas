@@ -1,0 +1,14 @@
+{
+  "name": "system-atlas-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev:frontend": "pnpm --dir apps/frontend dev",
+    "dev:backend": "pnpm --dir apps/backend start:dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter system-atlas-backend test",
+    "prisma:generate": "pnpm --filter system-atlas-backend prisma:generate"
+  }
+}

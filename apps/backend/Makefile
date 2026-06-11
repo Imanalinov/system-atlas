@@ -1,0 +1,52 @@
+# Описывает команды для локальной Docker-инфраструктуры backend.
+
+.DEFAULT_GOAL := help
+
+COMPOSE := docker compose
+API_SERVICE := api
+DB_SERVICE := postgres
+
+-include .env
+
+.PHONY: help build up up-d api-recreate down restart ps logs api-logs db-logs shell db-shell health
+
+help: ## Показать список доступных команд
+	@awk 'BEGIN {FS = ":.*##"; printf "Доступные команды:\n"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+build: ## Собрать Docker images
+	$(COMPOSE) build
+
+up: ## Запустить backend и PostgreSQL в foreground
+	$(COMPOSE) up --build
+
+up-d: ## Запустить backend и PostgreSQL в background
+	$(COMPOSE) up -d --build
+
+api-recreate: ## Пересоздать backend API container с переменными из .env
+	$(COMPOSE) up -d --force-recreate $(API_SERVICE)
+
+down: ## Остановить Docker-инфраструктуру
+	$(COMPOSE) down
+
+restart: down up-d ## Перезапустить Docker-инфраструктуру
+
+ps: ## Показать состояние services
+	$(COMPOSE) ps
+
+logs: ## Смотреть логи всех services
+	$(COMPOSE) logs -f
+
+api-logs: ## Смотреть логи backend API
+	$(COMPOSE) logs -f $(API_SERVICE)
+
+db-logs: ## Смотреть логи PostgreSQL
+	$(COMPOSE) logs -f $(DB_SERVICE)
+
+shell: ## Открыть shell внутри backend container
+	$(COMPOSE) run --rm $(API_SERVICE) sh
+
+db-shell: ## Открыть psql внутри PostgreSQL container
+	$(COMPOSE) exec $(DB_SERVICE) psql -U $${POSTGRES_USER:-system_atlas} -d $${POSTGRES_DB:-system_atlas}
+
+health: ## Проверить health endpoint
+	curl -s http://127.0.0.1:$(PORT)/health

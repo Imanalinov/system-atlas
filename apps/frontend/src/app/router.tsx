@@ -1,0 +1,94 @@
+// Отвечает за маршруты приложения и auth guard.
+
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { LoginPage } from '../modules/auth/pages/LoginPage';
+import { RegisterPage } from '../modules/auth/pages/RegisterPage';
+import { ConfirmEmailPage } from '../modules/auth/pages/ConfirmEmailPage';
+import { useAuth } from '../modules/auth/authContext';
+import { DiagramPage } from '../modules/editor/pages/DiagramPage';
+import { AcceptInvitationPage } from '../modules/main/pages/AcceptInvitationPage';
+import { HomeRedirectPage } from '../modules/main/pages/HomeRedirectPage';
+import { ProjectDiagramsPage } from '../modules/main/pages/ProjectDiagramsPage';
+import { WorkspaceInvitationsPage } from '../modules/main/pages/WorkspaceInvitationsPage';
+import { WorkspaceProjectsPage } from '../modules/main/pages/WorkspaceProjectsPage';
+import { EditorPage } from '../pages/EditorPage';
+import { PublicDiagramPage } from '../pages/PublicDiagramPage';
+
+function RequireAuth({ children }: { children: JSX.Element }) {
+  const { isAuthenticated, isBootstrapping } = useAuth();
+
+  if (isBootstrapping) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card">
+          <p className="eyebrow">System Atlas</p>
+          <h1>Loading</h1>
+        </div>
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return children;
+}
+
+export function AppRouter() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <HomeRedirectPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/workspaces/:workspaceId/projects"
+        element={
+          <RequireAuth>
+            <WorkspaceProjectsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/workspaces/:workspaceId/settings/invitations"
+        element={
+          <RequireAuth>
+            <WorkspaceInvitationsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/projects/:projectId/diagrams"
+        element={
+          <RequireAuth>
+            <ProjectDiagramsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/diagrams/:diagramId"
+        element={
+          <RequireAuth>
+            <DiagramPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/invitations/accept"
+        element={
+          <RequireAuth>
+            <AcceptInvitationPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/editor" element={<EditorPage />} />
+      <Route path="/editor/:diagramId" element={<EditorPage />} />
+      <Route path="/d/:publicId" element={<PublicDiagramPage />} />
+    </Routes>
+  );
+}

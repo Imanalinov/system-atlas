@@ -1,0 +1,109 @@
+// Отвечает за HTTP-запросы к backend REST API System Atlas.
+
+import { ApiError } from './errors';
+
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+type RequestOptions = {
+  method?: HttpMethod;
+  body?: unknown;
+  skipAuth?: boolean;
+  skipRefresh?: boolean;
+};
+
+type AuthRuntime = {
+  getAccessToken: () => string | null;
+  setAccessToken: (token: string | null) => void;
+  onUnauthorized: () => void;
+};
+
+type RefreshResponse = {
+  accessToken: string;
+};
+
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? '';
+export const API_BASE_URL = rawBaseUrl.endsWith('/api/v1') ? rawBaseUrl : `${rawBaseUrl}/api/v1`;
+const ACCESS_TOKEN_KEY = 'system-atlas:access-token';
+
+let authRuntime: AuthRuntime = {
+  getAccessToken: () => localStorage.getItem(ACCESS_TOKEN_KEY),
+  setAccessToken: (token) => {
+    if (token) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  },
+  onUnauthorized: () => undefined,
+};
+
+export const configureHttpAuth = (runtime: AuthRuntime) => {
+  authRuntime = runtime;
+};
+
+const parseResponse = async <T>(response: Response): Promise<T> => {
+  if (response.status === 204) return undefined as T;
+
+  const text = await response.text();
+  if (!text) return undefined as T;
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return text as T;
+  }
+};
+
+const buildHeaders = (skipAuth?: boolean) => {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const token = authRuntime.getAccessToken();
+
+  if (!skipAuth && token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  return headers;
+};
+
+const refreshAccessToken = async () => {
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  if (!response.ok) {
+    authRuntime.setAccessToken(null);
+    authRuntime.onUnauthorized();
+    throw new ApiError(response.status, 'Нужно войти в аккаунт');
+  }
+
+  const data = await parseResponse<RefreshResponse>(response);
+  authRuntime.setAccessToken(data.accessToken);
+  return data.accessToken;
+};
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: options.method ?? 'GET',
+    credentials: 'include',
+    headers: buildHeaders(options.skipAuth),
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+
+  if (response.status === 401 && !options.skipAuth && !options.skipRefresh) {
+    await refreshAccessToken();
+    return apiRequest<T>(path, { ...options, skipRefresh: true });
+  }
+
+  if (!response.ok) {
+    const details = await parseResponse<unknown>(response).catch(() => undefined);
+    const message =
+      typeof details === 'object' && details && 'message' in details
+        ? String((details as { message: unknown }).message)
+        : `API request failed: ${response.status}`;
+    throw new ApiError(response.status, message, details);
+  }
+
+  return parseResponse<T>(response);
+}
