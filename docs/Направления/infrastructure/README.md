@@ -5,7 +5,6 @@
 Связанные файлы:
 
 - [../../README.md](../../README.md) - главная навигация и история принятых решений.
-- [../../Видение проекта System Atlas.md](../../Видение%20проекта%20System%20Atlas.md) - общее видение проекта.
 - [../system-map/README.md](../system-map/README.md) - внутренняя карта системы.
 - [../diagrams/README.md](../diagrams/README.md) - публичные схемы для документаций.
 
@@ -80,4 +79,3 @@
 3. Нужно ли это направление строить вручную или через импорт из Docker/Kubernetes/Terraform?
 4. Как связать infrastructure layer с public diagrams?
 5. Какие данные нельзя показывать в публичных схемах?
-

@@ -5,7 +5,6 @@
 Связанные файлы:
 
 - [../../README.md](../../README.md) - главная навигация и история принятых решений.
-- [../../Видение проекта System Atlas.md](../../Видение%20проекта%20System%20Atlas.md) - общее видение проекта.
 - [../system-map/README.md](../system-map/README.md) - внутренняя карта системы.
 - [../infrastructure/README.md](../infrastructure/README.md) - инфраструктура и деплой.
 
@@ -103,4 +102,3 @@
 3. Как показывать details в public iframe?
 4. Нужны ли details для payment flow diagrams в MVP?
 5. Как потом генерировать details автоматически из кода?
-
