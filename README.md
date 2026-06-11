@@ -39,8 +39,10 @@ packages:
 Содержательная память проекта хранится в `docs`:
 
 - [docs/AGENTS.md](docs/AGENTS.md)
-- [docs/Технические решения/frontend.md](docs/Технические%20решения/frontend.md)
-- [docs/Технические решения/backend.md](docs/Технические%20решения/backend.md)
+- [docs/Направления/diagrams/README.md](docs/Направления/diagrams/README.md)
+- [docs/Направления/diagrams/business.md](docs/Направления/diagrams/business.md)
+- [docs/Направления/diagrams/frontend.md](docs/Направления/diagrams/frontend.md)
+- [docs/Направления/diagrams/backend.md](docs/Направления/diagrams/backend.md)
 
 Видение проекта всегда хранится в [docs/Видение проекта System Atlas.md](docs/Видение%20проекта%20System%20Atlas.md).
 
