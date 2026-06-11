@@ -31,3 +31,17 @@ pnpm test
 packages:
   - "apps/*"
 ```
+
+## Инструкции для AI
+
+Главная инструкция для AI-агентов находится в [AGENTS.md](AGENTS.md).
+
+Содержательная память проекта хранится в `docs`:
+
+- [docs/AGENTS.md](docs/AGENTS.md)
+- [docs/Технические решения/frontend.md](docs/Технические%20решения/frontend.md)
+- [docs/Технические решения/backend.md](docs/Технические%20решения/backend.md)
+
+Видение проекта всегда хранится в [docs/Видение проекта System Atlas.md](docs/Видение%20проекта%20System%20Atlas.md).
+
+Локальные `apps/frontend/AGENTS.md` и `apps/backend/AGENTS.md` оставлены только как короткие указатели.

@@ -1,0 +1,175 @@
+<!-- Описывает backend-архитектуру, API и технические правила System Atlas. -->
+
+# Backend
+
+Коротко о ситуации: этот документ хранит техническую память backend-проекта `apps/backend`. Локальный `apps/backend/AGENTS.md` должен оставаться только указателем на этот документ и корневые правила.
+
+Связанные файлы:
+
+- [../../AGENTS.md](../../AGENTS.md) - общие правила AI в монорепозитории.
+- [../Архитектура приложения.md](../Архитектура%20приложения.md) - продуктовая архитектура приложения.
+- [../Бизнес и продукт.md](../Бизнес%20и%20продукт.md) - продуктовые и бизнес-решения.
+
+## Границы backend
+
+- Backend находится в `apps/backend`.
+- Backend является MVP backend-пакетом System Atlas.
+- Не добавлять frontend-код в backend.
+- Backend строится как модульный монолит.
+- Использовать REST, не GraphQL.
+- Guest mode должен оставаться доступным; регистрация не обязательна в MVP.
+- Хранить diagrams, nodes, edges и canvas layout отдельно.
+- Не схлопывать nodes, edges и canvas layout в один JSON blob на `diagrams`.
+- Если backend-изменение меняет API-контракт, роли, permissions, auth flow, workspace/project/diagram ownership или бизнес-логику, обновлять соответствующий документ в `docs/`.
+
+## Роль AI при backend-работе
+
+- Codex действует как team lead и technical lead для backend-работ.
+- Codex предлагает архитектуру, порядок реализации, API-контракты, security considerations и trade-offs до написания кода.
+- Codex объясняет, почему выбранный подход подходит для MVP и границ репозитория.
+- Пользователь пишет production code сам, если явно не просит Codex реализовать изменения.
+- Codex ревьюит пользовательский код, подсвечивает риски, missing tests, architectural drift и предлагает короткие исправления.
+
+## Архитектура
+
+Следовать цепочке:
+
+```text
+controller -> service -> repository
+```
+
+Текущие модули:
+
+- `auth`
+- `core`
+- `users`
+- `email-verification-codes`
+- `workspaces`
+- `projects`
+- `diagrams`
+- `templates`
+- `publishing`
+- `embeds`
+- `guests`
+
+Publishing и embed routes сейчас остаются тонкими flows внутри diagrams controller/service, чтобы MVP был небольшим.
+
+## API Contract
+
+- Использовать OpenAPI/Swagger как главный REST API contract для frontend-интеграции.
+- Swagger UI доступен на `GET /api/docs`.
+- OpenAPI JSON доступен на `GET /api/docs-json`.
+- При добавлении или изменении REST endpoints аннотировать request и response DTO для Swagger.
+- Refresh tokens остаются только в `httpOnly` cookie `refreshToken`; не показывать их как JSON fields в Swagger response examples.
+
+## Workspaces and Projects
+
+- `Workspace` - ownership и access container для collaboration.
+- `WorkspaceMember` хранит роль пользователя внутри workspace.
+- Workspace roles: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER`.
+- `OWNER` и `ADMIN` могут создавать projects.
+- `OWNER`, `ADMIN` и `MEMBER` могут создавать diagrams.
+- `VIEWER` может читать доступные workspace/project/diagram data, но не может создавать projects или diagrams.
+- `Project` принадлежит workspace и является parent container для diagrams.
+- Stage 1 API:
+  - `POST /workspaces`
+  - `GET /workspaces`
+  - `GET /workspaces/:workspaceId`
+  - `POST /workspaces/:workspaceId/projects`
+  - `GET /workspaces/:workspaceId/projects`
+  - `GET /projects/:projectId`
+- Пользователь может создавать и читать projects только внутри workspaces, где он является member.
+- Если пользователь не является workspace member, возвращать `404`, чтобы не раскрывать существование workspace или project.
+- Если workspace member имеет недостаточную роль для write action, возвращать `403`.
+- Workspace invitations должны использовать hashed invite tokens, похоже на email verification codes.
+
+## Workspace Invitations
+
+- `OWNER` и `ADMIN` могут создавать и смотреть pending workspace invitations.
+- Нельзя приглашать пользователя как `OWNER`; ownership transfer - отдельный future flow.
+- Хранить только `tokenHash` для workspace invitations.
+- Temporary MVP behavior: пока `email-sender` не реализован, invitation creation может возвращать plaintext `inviteToken` в JSON для frontend development.
+- Accepting an invitation требует authenticated user, email которого совпадает с invitation email.
+- `POST /workspace-invitations/accept` создает `WorkspaceMember` с invited role и помечает invitation как accepted.
+
+## Diagrams
+
+- `Diagram` принадлежит `Project`.
+- Diagram access проверяется через `diagram -> project -> workspace -> WorkspaceMember`.
+- Если пользователь не является workspace member для project диаграммы, возвращать `404`.
+- Stage 2 diagram API:
+  - `POST /projects/:projectId/diagrams`
+  - `GET /projects/:projectId/diagrams`
+  - `GET /diagrams/:diagramId`
+- Хранить diagram nodes в `DiagramNode`, edges в `DiagramEdge`, canvas layout в `DiagramCanvasLayout`.
+- Не хранить nodes, edges или canvas layout как один JSON blob на `Diagram`.
+
+## Core Module
+
+- `CoreModule` группирует reusable backend services для feature modules.
+- Держать `users`, `email-verification-codes`, `refresh-sessions` и future `email-sender` в `CoreModule` или за ним.
+- `AuthModule` должен использовать shared capabilities через `CoreModule`.
+- Не помещать product feature modules вроде diagrams, publishing, embeds или templates в `CoreModule`.
+
+## Current Auth Flow
+
+- Registration создает user в базе сразу после validation и business checks.
+- New users стартуют с `isEmailVerified = false`.
+- Successful registration создает personal workspace named `{name}'s Workspace` и добавляет пользователя как `OWNER`.
+- После создания пользователя backend создает `ACCOUNT_CREATION` email verification code и отправляет код на email пользователя.
+- Temporary MVP behavior: пока `email-sender` не реализован, responses that create verification codes могут включать plaintext `verificationCode` в JSON для frontend development.
+- Frontend показывает code confirmation form после registration.
+- `POST /auth/confirm-email` проверяет `ACCOUNT_CREATION` code и выставляет `isEmailVerified = true`.
+- Если user логинится до email verification, backend возвращает `email_verification_required`, создает новый `ACCOUNT_CREATION` code и не выдает `accessToken` или `refreshToken`; frontend должен показать code confirmation form.
+- Если unverified user пытается register again с тем же email, backend должен вернуть тот же neutral verification response без создания нового confirmation code.
+- `POST /auth/resend-confirmation-code` явно перевыпускает `ACCOUNT_CREATION` code для unverified user и возвращает тот же neutral verification response для missing, verified и unverified emails.
+- `GET /auth/me` обновляет `lastSignedInAt` и возвращает public user.
+- Password reset использует ту же email verification code infrastructure с `PASSWORD_RESET`.
+- `POST /auth/request-password-reset` принимает email, создает short-lived `PASSWORD_RESET` code если account exists и всегда возвращает neutral response.
+- `POST /auth/reset-password` проверяет `PASSWORD_RESET` code, обновляет password, revokes all user refresh sessions, не выдает auth tokens и не выставляет `isEmailVerified = true`.
+- Refresh sessions - отдельный reusable module, exposed через `CoreModule` и used by `AuthModule`.
+- Login for verified users, email confirmation и refresh responses выдают `accessToken` в JSON и хранят refresh token в `httpOnly` cookie.
+- Refresh tokens используют формат `sessionId.secret`; database stores only hash of secret, frontend JavaScript не должен читать refresh token.
+- `POST /auth/refresh` читает refresh token из cookie, rotates refresh sessions, revokes old session и sets new refresh cookie.
+- `POST /auth/logout` читает refresh token из cookie, revokes provided refresh session и clears refresh cookie.
+
+## Auth Response Contracts
+
+- `verification_sent`: `{ status: 'verification_sent', message: string, verificationCode?: { code: string, expiresAt: Date } }`.
+- `email_verification_required`: `{ status: 'email_verification_required', message: string, user: PublicUser, verificationCode?: { code: string, expiresAt: Date } }`.
+- Auth success response: `{ accessToken: string, refreshTokenExpiresAt: Date, user: PublicUser }`; refresh token хранится только в `httpOnly` cookie и не возвращается в JSON.
+- `password_reset_code_sent`: `{ status: 'password_reset_code_sent', message: string, verificationCode?: { code: string, expiresAt: Date } }`.
+- `password_reset_completed`: `{ status: 'password_reset_completed', message: string }`.
+
+## Production Auth Cleanup
+
+- Убрать plaintext `verificationCode` из всех auth JSON responses перед production.
+- Реализовать `email-sender` в `CoreModule` и отправлять `ACCOUNT_CREATION` и `PASSWORD_RESET` codes по email вместо возврата в API responses.
+- Продолжать хранить только hashed verification codes в PostgreSQL.
+- После удаления plaintext codes сохранить neutral responses, чтобы auth endpoints не раскрывали, существует ли email.
+
+## Auth Feature Backlog
+
+- Создать Prisma migrations для auth schema changes, включая `isEmailVerified`, `EmailVerificationCode` и `RefreshSession`.
+- Добавить dedicated cron cleanup module/service для expired `EmailVerificationCode` и expired `RefreshSession` records.
+- Добавить e2e/controller tests для auth HTTP behavior: cookies, refresh, logout, validation pipe и rate limit smoke checks.
+- Настроить CORS с `credentials: true`, когда frontend работает на другом origin.
+- Проверить production cookie settings для реальных frontend/backend domains; cross-site deployments may require `sameSite: 'none'` and `secure: true`.
+- Реализовать `email-sender` перед production и убрать plaintext verification codes из JSON responses.
+- Recommended order: migrations, cron cleanup, e2e tests, CORS/cookie config, затем email sender и production cleanup.
+
+## Auth Security
+
+- Применять rate limiting к auth endpoints, которые создают codes, verify codes, check credentials, rotate tokens или revoke sessions.
+- Держать stricter limits на `register`, `login`, `confirm-email`, `resend-confirmation-code`, `request-password-reset` и `reset-password`, чем default global API limit.
+- Держать moderate limits на `refresh` и `logout`, чтобы защитить token/session endpoints без поломки normal client retries.
+- Когда backend работает за одним trusted proxy, включать Express `trust proxy`, чтобы rate limiting использовал real client IP из proxy headers.
+- Не выставлять backend напрямую в интернет при доверии forwarded IP headers; proxy должен быть public entrypoint.
+
+## Cron Tasks
+
+- Документировать каждую согласованную scheduled backend task в этом разделе перед реализацией.
+- Держать scheduled task orchestration в dedicated cron service/module, а не внутри feature modules.
+- Future cron service должен вызывать existing core services или repositories для cleanup work и не должен содержать registration, login или product business logic.
+- Planned: clean expired `EmailVerificationCode` records.
+- Planned: clean expired `RefreshSession` records.
