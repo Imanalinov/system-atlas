@@ -1,0 +1,113 @@
+// Описывает общие сущности владения, доступа и контейнеров проектов.
+
+/// Описывает роль пользователя внутри workspace.
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+
+  @@schema("core")
+}
+
+/// Описывает продуктовый тип проекта внутри workspace.
+enum ProjectType {
+  DIAGRAM
+  SYSTEM_MAP
+  INFRASTRUCTURE
+  ENTITY_DETAILS
+  AI_ASSISTANT
+
+  @@schema("core")
+}
+
+model User {
+  id                     String                  @id @default(uuid(7)) @db.Uuid
+  email                  String                  @unique
+  name                   String
+  passwordHash           String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  lastSignedInAt         DateTime?
+  isEmailVerified        Boolean                 @default(false)
+  emailVerificationCodes EmailVerificationCode[]
+  refreshSessions        RefreshSession[]
+  ownedWorkspaces        Workspace[]             @relation("WorkspaceOwner")
+  workspaceMemberships   WorkspaceMember[]
+  createdProjects        Project[]
+  sentWorkspaceInvites   WorkspaceInvitation[]   @relation("WorkspaceInvitationInviter")
+
+  @@schema("core")
+}
+
+/// Хранит контейнер владения и доступа для проектов.
+model Workspace {
+  id          String                @id @default(uuid(7)) @db.Uuid
+  name        String
+  ownerId     String                @db.Uuid
+  owner       User                  @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members     WorkspaceMember[]
+  projects    Project[]
+  invitations WorkspaceInvitation[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([ownerId])
+  @@schema("core")
+}
+
+/// Хранит роль пользователя внутри workspace для будущей совместной работы.
+model WorkspaceMember {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  workspaceId String        @db.Uuid
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String        @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@schema("core")
+}
+
+/// Хранит приглашение пользователя в workspace с hash invite token.
+model WorkspaceInvitation {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  workspaceId String        @db.Uuid
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email       String
+  role        WorkspaceRole
+  tokenHash   String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  invitedById String        @db.Uuid
+  invitedBy   User          @relation("WorkspaceInvitationInviter", fields: [invitedById], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@index([workspaceId])
+  @@index([email])
+  @@index([expiresAt])
+  @@schema("core")
+}
+
+/// Хранит общий проект внутри workspace, поверх которого направления строят свои модели.
+model Project {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  workspaceId String      @db.Uuid
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  type        ProjectType @default(DIAGRAM)
+  name        String
+  description String?
+  createdById String      @db.Uuid
+  createdBy   User        @relation(fields: [createdById], references: [id])
+  diagrams    Diagram[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([workspaceId])
+  @@index([type])
+  @@index([createdById])
+  @@schema("core")
+}

@@ -1,0 +1,44 @@
+// Описывает auth-сущности, которые живут в core database schema.
+
+/// Описывает причину выпуска одноразового email-кода.
+enum EmailVerificationPurpose {
+  ACCOUNT_CREATION
+  PASSWORD_RESET
+
+  @@schema("core")
+}
+
+/// Хранит одноразовые email-коды для подтверждения важных действий пользователя.
+/// Код привязан к пользователю, хранится только в виде hash и ограничен сроком жизни.
+model EmailVerificationCode {
+  id         String                   @id @default(uuid(7)) @db.Uuid
+  userId     String                   @db.Uuid
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  purpose    EmailVerificationPurpose
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int                      @default(0)
+  createdAt  DateTime                 @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@schema("core")
+}
+
+/// Хранит refresh-сессии пользователя для обновления access token без повторного входа.
+/// В базе хранится только hash секрета refresh token; сам token показывается клиенту один раз.
+model RefreshSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@schema("core")
+}

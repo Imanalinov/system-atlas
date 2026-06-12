@@ -1,0 +1,81 @@
+// Отвечает за HTTP-запросы диаграмм.
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { RequestUser } from '../../auth/types/request-user.type';
+import { DiagramsService } from './diagrams.service';
+import { CreateDiagramDto } from './dto/create-diagram.dto';
+import {
+  DiagramDetailResponseDto,
+  DiagramResponseDto,
+} from './dto/diagram-response.dto';
+
+type AuthenticatedRequest = Request & {
+  user: RequestUser;
+};
+
+@Controller()
+@UseGuards(JwtAuthGuard)
+@ApiTags('diagrams')
+@ApiBearerAuth('access-token')
+@ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+@ApiForbiddenResponse({ description: 'Insufficient workspace role' })
+@ApiNotFoundResponse({
+  description: 'Diagram/project not found or inaccessible',
+})
+export class DiagramsController {
+  constructor(private readonly diagramsService: DiagramsService) {}
+
+  @Post('projects/:projectId/diagrams')
+  @ApiOperation({ summary: 'Create diagram inside a project' })
+  @ApiCreatedResponse({ type: DiagramResponseDto })
+  create(
+    @Param('projectId') projectId: string,
+    @Body() createDiagramDto: CreateDiagramDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.create(
+      projectId,
+      createDiagramDto,
+      request.user.id,
+    );
+  }
+
+  @Get('projects/:projectId/diagrams')
+  @ApiOperation({ summary: 'List diagrams inside a project' })
+  @ApiOkResponse({ type: [DiagramResponseDto] })
+  findManyForProject(
+    @Param('projectId') projectId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.findManyForProject(projectId, request.user.id);
+  }
+
+  @Get('diagrams/:diagramId')
+  @ApiOperation({ summary: 'Get diagram by id' })
+  @ApiOkResponse({ type: DiagramDetailResponseDto })
+  findById(
+    @Param('diagramId') diagramId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.findByIdForUser(diagramId, request.user.id);
+  }
+}

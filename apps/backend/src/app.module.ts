@@ -3,11 +3,11 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
-import { DiagramsModule } from './diagrams/diagrams.module';
+import { ProjectsModule } from './core/projects/projects.module';
+import { WorkspaceInvitationsModule } from './core/workspace-invitations/workspace-invitations.module';
+import { WorkspacesModule } from './core/workspaces/workspaces.module';
+import { DiagramsModule } from './directions/diagrams/diagrams.module';
 import { HealthController } from './health.controller';
-import { ProjectsModule } from './projects/projects.module';
-import { WorkspaceInvitationsModule } from './workspace-invitations/workspace-invitations.module';
-import { WorkspacesModule } from './workspaces/workspaces.module';
 
 @Module({
   imports: [

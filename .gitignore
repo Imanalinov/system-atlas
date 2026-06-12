@@ -5,7 +5,6 @@ coverage/
 .env
 .env.*
 !.env.example
-.obsidian/
 
 # Logs
 *.log
@@ -16,6 +15,7 @@ pnpm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+.obsidian/
 
 # Prisma/local data
 *.db

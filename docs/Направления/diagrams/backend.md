@@ -40,21 +40,84 @@
 controller -> service -> repository
 ```
 
-Текущие модули:
+Backend строится как модульный монолит с direction modules. Каждое большое направление должно жить в отдельном модуле, чтобы в будущем его можно было вынести в отдельное приложение.
+
+Текущая структура:
+
+```text
+apps/backend/src/
+  core/
+    users/
+    workspaces/
+    workspace-invitations/
+    projects/
+  directions/
+    diagrams/
+```
+
+`core` хранит общие понятия:
+
+- `User`;
+- `Workspace`;
+- `WorkspaceMember`;
+- `WorkspaceInvitation`;
+- `Project`;
+- auth-support сущности: email verification codes и refresh sessions.
+
+`Project` является общим контейнером внутри workspace и имеет `type`. Direction modules строят свои данные поверх `Project`.
+
+Текущие backend modules:
 
 - `auth`
 - `core`
 - `users`
 - `email-verification-codes`
+- `refresh-sessions`
 - `workspaces`
+- `workspace-invitations`
 - `projects`
 - `diagrams`
+
+Publishing и embed routes сейчас остаются тонкими flows внутри diagrams controller/service, чтобы MVP был небольшим.
+
+Future direction modules:
+
 - `templates`
 - `publishing`
 - `embeds`
 - `guests`
+- `system-map`
+- `infrastructure`
+- `entity-details`
+- `ai-assistant`
 
-Publishing и embed routes сейчас остаются тонкими flows внутри diagrams controller/service, чтобы MVP был небольшим.
+Direction modules не должны импортировать друг друга напрямую. Если `diagrams` нужно ссылаться на сущность из future `system-map`, связь должна идти через явный shared contract или canonical model, а не через прямой импорт соседнего direction module.
+
+## Prisma and Database Schemas
+
+Prisma schema делится по доменам:
+
+```text
+apps/backend/prisma/
+  schema.prisma
+  models/
+    auth.prisma
+    core.prisma
+    diagrams.prisma
+```
+
+PostgreSQL schemas используются как database namespaces:
+
+- `core` - users, workspaces, access, projects и auth-support сущности;
+- `diagrams` - diagram-specific сущности.
+
+Если появляется новое большое направление, для него можно добавлять отдельный Prisma model file и отдельную PostgreSQL schema.
+
+Важно: повторяющиеся на первый взгляд сущности не нужно преждевременно схлопывать в одну таблицу. Например:
+
+- `SystemEntity` в future `system-map` будет canonical знанием о сервисе;
+- `DiagramNode` в `diagrams` остается визуальным представлением узла на конкретной схеме;
+- связь между ними должна быть optional reference, когда canonical model появится.
 
 ## API Contract
 
@@ -73,6 +136,8 @@ Publishing и embed routes сейчас остаются тонкими flows в
 - `OWNER`, `ADMIN` и `MEMBER` могут создавать diagrams.
 - `VIEWER` может читать доступные workspace/project/diagram data, но не может создавать projects или diagrams.
 - `Project` принадлежит workspace и является parent container для diagrams.
+- `Project.type` описывает тип продукта внутри workspace: `DIAGRAM`, `SYSTEM_MAP`, `INFRASTRUCTURE`, `ENTITY_DETAILS` или `AI_ASSISTANT`.
+- Старые и MVP-запросы создания project могут создавать `DIAGRAM` project по умолчанию.
 - Stage 1 API:
   - `POST /workspaces`
   - `GET /workspaces`

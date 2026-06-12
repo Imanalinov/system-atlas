@@ -1,0 +1,43 @@
+// Отвечает за доступ к данным проектов через Prisma.
+import { Injectable } from '@nestjs/common';
+import { ProjectType } from '../../../generated/prisma/enums';
+import { PrismaService } from '../../prisma/prisma.service';
+
+@Injectable()
+export class ProjectsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(data: {
+    workspaceId: string;
+    type: ProjectType;
+    name: string;
+    description?: string;
+    createdById: string;
+  }) {
+    return this.prisma.project.create({
+      data,
+    });
+  }
+
+  findManyForWorkspace(workspaceId: string) {
+    return this.prisma.project.findMany({
+      where: { workspaceId },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  findByIdForUser(id: string, userId: string) {
+    return this.prisma.project.findFirst({
+      where: {
+        id,
+        workspace: {
+          members: {
+            some: { userId },
+          },
+        },
+      },
+    });
+  }
+}
