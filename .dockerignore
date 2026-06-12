@@ -1,0 +1,17 @@
+# Исключает локальные артефакты из Docker build context монорепозитория.
+
+.git
+.DS_Store
+.idea
+.obsidian
+
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

@@ -8,7 +8,7 @@ DB_SERVICE := postgres
 
 -include .env
 
-.PHONY: help build up up-d api-recreate down restart ps logs api-logs db-logs shell db-shell health
+.PHONY: help build up up-d migrate migrate-status api-recreate down restart ps logs api-logs db-logs shell db-shell health
 
 help: ## Показать список доступных команд
 	@awk 'BEGIN {FS = ":.*##"; printf "Доступные команды:\n"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,6 +21,12 @@ up: ## Запустить backend и PostgreSQL в foreground
 
 up-d: ## Запустить backend и PostgreSQL в background
 	$(COMPOSE) up -d --build
+
+migrate: ## Применить Prisma migrations через Docker Compose
+	$(COMPOSE) run --rm migrate
+
+migrate-status: ## Показать статус Prisma migrations через Docker Compose
+	$(COMPOSE) run --rm migrate pnpm --filter system-atlas-backend exec prisma migrate status
 
 api-recreate: ## Пересоздать backend API container с переменными из .env
 	$(COMPOSE) up -d --force-recreate $(API_SERVICE)

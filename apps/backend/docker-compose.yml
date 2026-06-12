@@ -1,18 +1,37 @@
 # Запускает NestJS backend и PostgreSQL для локальной разработки.
 services:
   api:
-    build: .
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: runtime
     env_file:
       - .env
     ports:
       - '${PORT:-8000}:${PORT:-8000}'
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: ${PORT:-8000}
       DATABASE_URL: ${DATABASE_URL:-postgresql://system_atlas:system_atlas@postgres:5432/system_atlas}
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: build
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://system_atlas:system_atlas@postgres:5432/system_atlas}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: pnpm --filter system-atlas-backend exec prisma migrate deploy
 
   postgres:
     image: postgres:16-alpine
