@@ -7,8 +7,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class WorkspacesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  createForOwner(data: { name: string; ownerId: string }) {
-    return this.prisma.workspace.create({
+  async createForOwner(data: { name: string; ownerId: string }) {
+    const workspace = await this.prisma.workspace.create({
       data: {
         name: data.name,
         ownerId: data.ownerId,
@@ -20,10 +20,13 @@ export class WorkspacesRepository {
         },
       },
     });
+
+    // Создатель всегда становится владельцем workspace.
+    return { ...workspace, role: WorkspaceRole.OWNER };
   }
 
-  findManyForUser(userId: string) {
-    return this.prisma.workspace.findMany({
+  async findManyForUser(userId: string) {
+    const workspaces = await this.prisma.workspace.findMany({
       where: {
         members: {
           some: { userId },
@@ -32,18 +35,42 @@ export class WorkspacesRepository {
       orderBy: {
         createdAt: 'desc',
       },
+      include: {
+        members: {
+          where: { userId },
+          select: { role: true },
+        },
+      },
     });
+
+    return workspaces.map(({ members, ...workspace }) => ({
+      ...workspace,
+      role: members[0]?.role,
+    }));
   }
 
-  findByIdForUser(id: string, userId: string) {
-    return this.prisma.workspace.findFirst({
+  async findByIdForUser(id: string, userId: string) {
+    const workspace = await this.prisma.workspace.findFirst({
       where: {
         id,
         members: {
           some: { userId },
         },
       },
+      include: {
+        members: {
+          where: { userId },
+          select: { role: true },
+        },
+      },
     });
+
+    if (!workspace) {
+      return null;
+    }
+
+    const { members, ...rest } = workspace;
+    return { ...rest, role: members[0]?.role };
   }
 
   async isMember(id: string, userId: string) {

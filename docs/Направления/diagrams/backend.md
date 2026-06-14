@@ -132,6 +132,7 @@ PostgreSQL schemas используются как database namespaces:
 - `Workspace` - ownership и access container для collaboration.
 - `WorkspaceMember` хранит роль пользователя внутри workspace.
 - Workspace roles: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER`.
+- Ответы workspace API (`POST /workspaces`, `GET /workspaces`, `GET /workspaces/:workspaceId`) включают `role` - роль текущего пользователя в этом workspace, чтобы frontend мог гейтить действия без отдельного запроса.
 - `OWNER` и `ADMIN` могут создавать projects.
 - `OWNER`, `ADMIN` и `MEMBER` могут создавать diagrams.
 - `VIEWER` может читать доступные workspace/project/diagram data, но не может создавать projects или diagrams.

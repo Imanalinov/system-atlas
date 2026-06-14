@@ -1,5 +1,6 @@
 // Описывает Swagger-схему ответа workspace API.
 import { ApiProperty } from '@nestjs/swagger';
+import { WorkspaceRole } from '../../../../generated/prisma/enums';
 
 export class WorkspaceResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -16,4 +17,10 @@ export class WorkspaceResponseDto {
 
   @ApiProperty({ format: 'date-time' })
   updatedAt: Date;
+
+  @ApiProperty({
+    enum: WorkspaceRole,
+    description: 'Роль текущего пользователя в workspace',
+  })
+  role: WorkspaceRole;
 }
