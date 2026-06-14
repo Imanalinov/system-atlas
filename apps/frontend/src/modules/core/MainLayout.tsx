@@ -1,11 +1,22 @@
 // Отвечает за рабочий layout, workspace switcher и основную навигацию.
 
-import { LogOut, Plus, Settings, Users } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../shared/api/errors';
-import { canManageInvitations } from '../../shared/types/roles';
-import { StatusMessage } from '../../shared/ui/StatusMessage';
+import { FolderKanban, Hexagon, LogOut, Plus, Settings } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { canManageInvitations } from '@/shared/types/roles';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { useAuth } from '../auth/authContext';
 import { mainApi } from './api';
 import type { Workspace } from './types';
@@ -13,6 +24,33 @@ import type { Workspace } from './types';
 type Props = {
   children: ReactNode;
 };
+
+function NavItem({
+  to,
+  icon: Icon,
+  children,
+}: {
+  to: string;
+  icon: ComponentType<{ className?: string }>;
+  children: ReactNode;
+}) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+          isActive
+            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
+        )
+      }
+    >
+      <Icon className="size-4" />
+      {children}
+    </NavLink>
+  );
+}
 
 export function MainLayout({ children }: Props) {
   const { workspaceId } = useParams();
@@ -69,70 +107,102 @@ export function MainLayout({ children }: Props) {
     }
   };
 
+  const initials = (currentUser?.name ?? '?')
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
   return (
-    <div className="app-shell">
-      <aside className="workspace-sidebar">
-        <Link className="workspace-brand" to="/">
-          System Atlas
+    <div className="bg-background flex min-h-screen">
+      <aside className="bg-sidebar border-sidebar-border flex w-64 shrink-0 flex-col gap-4 border-r p-4">
+        <Link to="/" className="flex items-center gap-2 px-1 py-1">
+          <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg shadow-sm">
+            <Hexagon className="size-[18px]" />
+          </span>
+          <span className="font-semibold tracking-tight">System Atlas</span>
         </Link>
 
-        <div className="workspace-user">
-          <span>{currentUser?.name}</span>
-          <small>{currentUser?.email}</small>
-        </div>
-
-        <label className="field">
-          <span>Workspace</span>
-          <select
+        <div className="grid gap-1.5">
+          <span className="text-muted-foreground text-xs font-medium">Workspace</span>
+          <Select
             value={selectedWorkspace?.id ?? ''}
-            onChange={(event) => switchWorkspace(event.target.value)}
+            onValueChange={switchWorkspace}
             disabled={!workspaces.length}
           >
-            {workspaces.map((workspace) => (
-              <option key={workspace.id} value={workspace.id}>
-                {workspace.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select workspace" />
+            </SelectTrigger>
+            <SelectContent>
+              {workspaces.map((workspace) => (
+                <SelectItem key={workspace.id} value={workspace.id}>
+                  {workspace.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-        <div className="inline-create">
-          <input
+        <div className="flex gap-2">
+          <Input
             aria-label="New workspace name"
             maxLength={80}
             placeholder="New workspace"
             value={newWorkspaceName}
             onChange={(event) => setNewWorkspaceName(event.target.value)}
           />
-          <button type="button" onClick={createWorkspace} disabled={isCreatingWorkspace} aria-label="Create workspace">
-            <Plus size={16} />
-          </button>
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            onClick={createWorkspace}
+            disabled={isCreatingWorkspace}
+            aria-label="Create workspace"
+          >
+            <Plus />
+          </Button>
         </div>
 
         {selectedWorkspace ? (
-          <nav className="side-nav">
-            <Link to={`/workspaces/${selectedWorkspace.id}/projects`}>
-              <Users size={16} />
+          <nav className="grid gap-1">
+            <NavItem to={`/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
               Projects
-            </Link>
+            </NavItem>
             {canManageInvitations(selectedWorkspace.role) ? (
-              <Link to={`/workspaces/${selectedWorkspace.id}/settings/invitations`}>
-                <Settings size={16} />
+              <NavItem to={`/workspaces/${selectedWorkspace.id}/settings/invitations`} icon={Settings}>
                 Invitations
-              </Link>
+              </NavItem>
             ) : null}
           </nav>
         ) : null}
 
         <StatusMessage message={error} tone="error" />
 
-        <button className="sidebar-logout" type="button" onClick={logout}>
-          <LogOut size={16} />
-          Logout
-        </button>
+        <div className="mt-auto grid gap-3">
+          <div className="bg-card flex items-center gap-3 rounded-lg border p-2.5">
+            <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{currentUser?.name}</p>
+              <p className="text-muted-foreground truncate text-xs">{currentUser?.email}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="sm" onClick={logout}>
+              <LogOut />
+              Logout
+            </Button>
+            <ThemeToggle />
+          </div>
+        </div>
       </aside>
 
-      <main className="main-content">{children}</main>
+      <main className="flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">{children}</div>
+      </main>
     </div>
   );
 }

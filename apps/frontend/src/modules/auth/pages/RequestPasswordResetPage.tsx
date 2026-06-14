@@ -3,9 +3,12 @@
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import { authApi } from '../api';
+import { AuthShell } from '../components/AuthShell';
 
 export function RequestPasswordResetPage() {
   const navigate = useNavigate();
@@ -34,26 +37,44 @@ export function RequestPasswordResetPage() {
   };
 
   return (
-    <main className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <p className="eyebrow">System Atlas</p>
-        <h1>Reset password</h1>
-        <label className="field">
-          <span>Email</span>
-          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <StatusMessage message={error} tone="error" />
-        <button className="primary-button" type="submit" disabled={isSubmitting}>
-          <KeyRound size={18} />
+    <AuthShell
+      title="Reset password"
+      description="Укажите email — отправим код для сброса пароля."
+      footer={
+        <>
+          Back to{' '}
+          <Link to="/login" className="text-foreground font-medium hover:underline">
+            login
+          </Link>
+        </>
+      }
+    >
+      <form className="grid gap-4" onSubmit={submit}>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+
+        {error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <KeyRound />
           {isSubmitting ? 'Sending...' : 'Send reset code'}
-        </button>
-        <p className="auth-switch">
-          Already have a code? <Link to="/reset-password">Enter code</Link>
-        </p>
-        <p className="auth-switch">
-          Back to <Link to="/login">login</Link>
-        </p>
+        </Button>
+        <Button asChild type="button" variant="ghost" className="w-full">
+          <Link to="/reset-password">Already have a code?</Link>
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

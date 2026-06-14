@@ -3,10 +3,14 @@
 import { MailCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { authApi } from '../api';
 import { useAuth } from '../authContext';
+import { AuthShell } from '../components/AuthShell';
 
 export function ConfirmEmailPage() {
   const navigate = useNavigate();
@@ -58,31 +62,55 @@ export function ConfirmEmailPage() {
   };
 
   return (
-    <main className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <p className="eyebrow">System Atlas</p>
-        <h1>Confirm email</h1>
-        <label className="field">
-          <span>Email</span>
-          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Code</span>
-          <input value={code} onChange={(event) => setCode(event.target.value)} />
-        </label>
-        <StatusMessage message={error} tone="error" />
+    <AuthShell
+      title="Confirm email"
+      description="Введите код, который мы отправили на ваш email."
+      footer={
+        <>
+          Back to{' '}
+          <Link to="/login" className="text-foreground font-medium hover:underline">
+            login
+          </Link>
+        </>
+      }
+    >
+      <form className="grid gap-4" onSubmit={submit}>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="code">Code</Label>
+          <Input
+            id="code"
+            inputMode="numeric"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </div>
+
+        {error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
         <StatusMessage message={message} tone="success" />
-        <button className="primary-button" type="submit" disabled={isSubmitting}>
-          <MailCheck size={18} />
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <MailCheck />
           {isSubmitting ? 'Confirming...' : 'Confirm email'}
-        </button>
-        <button className="link-button" type="button" onClick={resend}>
+        </Button>
+        <Button type="button" variant="ghost" className="w-full" onClick={resend}>
           Resend code
-        </button>
-        <p className="auth-switch">
-          Back to <Link to="/login">login</Link>
-        </p>
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

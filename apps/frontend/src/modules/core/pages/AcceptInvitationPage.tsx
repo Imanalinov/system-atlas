@@ -3,9 +3,14 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent } from '@/shared/ui/card';
+import { Label } from '@/shared/ui/label';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { Textarea } from '@/shared/ui/textarea';
 import { MainLayout } from '../MainLayout';
+import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 
 export function AcceptInvitationPage() {
@@ -37,24 +42,27 @@ export function AcceptInvitationPage() {
 
   return (
     <MainLayout>
-      <section className="content-header">
-        <div>
-          <p className="eyebrow">Invitation</p>
-          <h1>Accept workspace invite</h1>
-        </div>
-      </section>
+      <PageHeader eyebrow="Invitation" title="Accept workspace invite" />
 
-      <form className="create-panel create-panel--narrow" onSubmit={submit}>
-        <label className="field">
-          <span>Invite token</span>
-          <textarea value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />
-        </label>
-        <StatusMessage message={error} tone="error" />
-        <button className="primary-button" type="submit" disabled={isSubmitting}>
-          <CheckCircle2 size={18} />
-          {isSubmitting ? 'Accepting...' : 'Accept invitation'}
-        </button>
-      </form>
+      <Card className="max-w-xl">
+        <CardContent>
+          <form className="grid gap-4" onSubmit={submit}>
+            <div className="grid gap-2">
+              <Label htmlFor="invite-token">Invite token</Label>
+              <Textarea
+                id="invite-token"
+                value={inviteToken}
+                onChange={(event) => setInviteToken(event.target.value)}
+              />
+            </div>
+            <StatusMessage message={error} tone="error" />
+            <Button type="submit" disabled={isSubmitting} className="justify-self-start">
+              <CheckCircle2 />
+              {isSubmitting ? 'Accepting...' : 'Accept invitation'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </MainLayout>
   );
 }

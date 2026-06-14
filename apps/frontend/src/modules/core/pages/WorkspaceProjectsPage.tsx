@@ -1,12 +1,19 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
 import { FolderKanban, Lock, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { canCreateProject } from '../../../shared/types/roles';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { canCreateProject } from '@/shared/types/roles';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { Textarea } from '@/shared/ui/textarea';
 import { MainLayout } from '../MainLayout';
+import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
@@ -21,10 +28,6 @@ export function WorkspaceProjectsPage() {
   const [isCreating, setIsCreating] = useState(false);
 
   const canCreate = canCreateProject(workspace?.role);
-  const disabledReason = useMemo(() => {
-    if (!workspace) return '';
-    return canCreate ? '' : 'Только OWNER или ADMIN могут создавать проекты';
-  }, [canCreate, workspace]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -80,63 +83,90 @@ export function WorkspaceProjectsPage() {
 
   return (
     <MainLayout>
-      <section className="content-header">
-        <div>
-          <p className="eyebrow">Workspace</p>
-          <h1>{workspace?.name ?? 'Projects'}</h1>
-          {workspace ? <p className="muted">Your role: {workspace.role}</p> : null}
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Workspace"
+        title={workspace?.name ?? 'Projects'}
+        description={
+          workspace ? (
+            <span className="inline-flex items-center gap-2">
+              Your role
+              <Badge variant="secondary">{workspace.role}</Badge>
+            </span>
+          ) : null
+        }
+      />
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="work-grid">
-        <form className="create-panel" onSubmit={createProject}>
-          <div className="panel-heading">
-            <FolderKanban size={18} />
-            <h2>Create project</h2>
-          </div>
-          <label className="field">
-            <span>Name</span>
-            <input value={name} maxLength={120} onChange={(event) => setName(event.target.value)} disabled={!canCreate} />
-          </label>
-          <label className="field">
-            <span>Description</span>
-            <textarea
-              value={description}
-              maxLength={500}
-              onChange={(event) => setDescription(event.target.value)}
-              disabled={!canCreate}
-            />
-          </label>
-          {disabledReason ? (
-            <p className="permission-note">
-              <Lock size={15} />
-              {disabledReason}
-            </p>
-          ) : null}
-          <button className="primary-button" type="submit" disabled={!canCreate || isCreating}>
-            <Plus size={18} />
-            {isCreating ? 'Creating...' : 'Create project'}
-          </button>
-        </form>
+      <section className="mt-4 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FolderKanban className="size-4" />
+              Create project
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={createProject}>
+              <div className="grid gap-2">
+                <Label htmlFor="project-name">Name</Label>
+                <Input
+                  id="project-name"
+                  value={name}
+                  maxLength={120}
+                  onChange={(event) => setName(event.target.value)}
+                  disabled={!canCreate}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="project-description">Description</Label>
+                <Textarea
+                  id="project-description"
+                  value={description}
+                  maxLength={500}
+                  onChange={(event) => setDescription(event.target.value)}
+                  disabled={!canCreate}
+                />
+              </div>
+              {!canCreate && workspace ? (
+                <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                  <Lock className="size-3.5" />
+                  Только OWNER или ADMIN могут создавать проекты
+                </p>
+              ) : null}
+              <Button type="submit" disabled={!canCreate || isCreating}>
+                <Plus />
+                {isCreating ? 'Creating...' : 'Create project'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-        <div className="list-panel">
-          <div className="panel-heading">
-            <FolderKanban size={18} />
-            <h2>Projects</h2>
-          </div>
-          {isLoading ? <p className="muted">Loading projects...</p> : null}
-          {!isLoading && !projects.length ? <p className="muted">No projects yet.</p> : null}
-          <div className="resource-list">
-            {projects.map((project) => (
-              <Link className="resource-row" key={project.id} to={`/projects/${project.id}/diagrams`}>
-                <strong>{project.name}</strong>
-                <span>{project.description || 'No description'}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Projects</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
+            {!isLoading && !projects.length ? (
+              <p className="text-muted-foreground text-sm">No projects yet.</p>
+            ) : null}
+            <div className="grid gap-2">
+              {projects.map((project) => (
+                <Link
+                  key={project.id}
+                  to={`/projects/${project.id}/diagrams`}
+                  className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
+                >
+                  <strong className="text-sm font-medium">{project.name}</strong>
+                  <span className="text-muted-foreground truncate text-sm">
+                    {project.description || 'No description'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </section>
     </MainLayout>
   );

@@ -1,3 +1,5 @@
+// Отвечает за редактор payment-схемы: canvas, блоки и свойства.
+
 import {
   addEdge,
   Background,
@@ -10,9 +12,13 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Eye, Link2, Plus, Save, Trash2 } from 'lucide-react';
+import { Eye, Hexagon, Link2, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { createPaymentTemplate } from '../data/paymentTemplate';
 import { PaymentNodeComponent } from '../components/PaymentNode';
@@ -196,50 +202,67 @@ export function EditorPage() {
   };
 
   return (
-    <main className="editor-page">
-      <header className="editor-topbar">
-        <Link className="brand-link" to="/">
-          System Atlas
+    <main className="bg-background flex h-screen flex-col">
+      <header className="flex items-center gap-3 border-b px-4 py-2.5">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-md">
+            <Hexagon className="size-4" />
+          </span>
+          <span className="hidden text-sm font-semibold tracking-tight sm:inline">System Atlas</span>
         </Link>
-        <input
-          className="title-input"
+
+        <Input
           aria-label="Diagram title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+          className="max-w-xs"
         />
-        <div className="topbar-actions">
-          <span className="save-status">{status}</span>
+
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-muted-foreground mr-1 text-xs">{status}</span>
           {diagram.publicId ? (
-            <Link className="icon-text-button" to={`/d/${diagram.publicId}`} target="_blank">
-              <Eye size={17} />
-              View
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link to={`/d/${diagram.publicId}`} target="_blank">
+                <Eye />
+                View
+              </Link>
+            </Button>
           ) : null}
-          <button className="icon-text-button" type="button" onClick={save}>
-            <Save size={17} />
+          <Button variant="outline" size="sm" type="button" onClick={save}>
+            <Save />
             Save
-          </button>
-          <button className="primary-button primary-button--small" type="button" onClick={share}>
-            <Link2 size={17} />
+          </Button>
+          <Button size="sm" type="button" onClick={share}>
+            <Link2 />
             Share
-          </button>
+          </Button>
+          <ThemeToggle />
         </div>
       </header>
 
-      <div className="editor-layout">
-        <aside className="left-panel">
-          <p className="panel-title">Blocks</p>
-          <div className="block-list">
+      <div className="flex min-h-0 flex-1">
+        <aside className="bg-sidebar w-56 shrink-0 overflow-auto border-r p-3">
+          <p className="text-muted-foreground mb-2 px-1 text-xs font-medium tracking-wide uppercase">
+            Blocks
+          </p>
+          <div className="grid gap-1.5">
             {blockKinds.map((block) => (
-              <button key={block.kind} type="button" onClick={() => addBlock(block.kind, block.label)}>
-                <Plus size={16} />
+              <Button
+                key={block.kind}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="justify-start"
+                onClick={() => addBlock(block.kind, block.label)}
+              >
+                <Plus />
                 {block.label}
-              </button>
+              </Button>
             ))}
           </div>
         </aside>
 
-        <section className="canvas-shell">
+        <section className="bg-muted/30 min-w-0 flex-1">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -255,58 +278,66 @@ export function EditorPage() {
               markerEnd: { type: MarkerType.ArrowClosed },
             }}
           >
-            <Background color="#d8dee7" gap={24} />
+            <Background className="!bg-transparent" gap={24} />
             <MiniMap pannable zoomable />
             <Controls />
           </ReactFlow>
         </section>
 
-        <aside className="right-panel">
-          <div className="panel-header">
-            <p className="panel-title">Properties</p>
-            {(selectedNode || selectedEdge) && (
-              <button className="icon-button icon-button--danger" type="button" onClick={deleteSelected} aria-label="Delete selected">
-                <Trash2 size={17} />
-              </button>
-            )}
+        <aside className="w-72 shrink-0 overflow-auto border-l p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Properties
+            </p>
+            {selectedNode || selectedEdge ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                onClick={deleteSelected}
+                aria-label="Delete selected"
+                className="text-destructive hover:text-destructive"
+              >
+                <Trash2 />
+              </Button>
+            ) : null}
           </div>
 
           {selectedNode ? (
-            <div className="properties">
-              <label className="field">
-                <span>Block label</span>
-                <input
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="block-label">Block label</Label>
+                <Input
+                  id="block-label"
                   value={selectedNode.data.label}
                   onChange={(event) => updateSelectedNode({ label: event.target.value })}
                 />
-              </label>
-              <label className="field">
-                <span>Note</span>
-                <input
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="block-note">Note</Label>
+                <Input
+                  id="block-note"
                   value={selectedNode.data.note ?? ''}
                   onChange={(event) => updateSelectedNode({ note: event.target.value })}
                 />
-              </label>
+              </div>
             </div>
           ) : selectedEdge ? (
-            <div className="properties">
-              <label className="field">
-                <span>Arrow label</span>
-                <input
-                  value={(selectedEdge.data?.label ?? selectedEdge.label ?? '').toString()}
-                  onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
-                />
-              </label>
+            <div className="grid gap-2">
+              <Label htmlFor="arrow-label">Arrow label</Label>
+              <Input
+                id="arrow-label"
+                value={(selectedEdge.data?.label ?? selectedEdge.label ?? '').toString()}
+                onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
+              />
             </div>
           ) : (
-            <div className="empty-state">
-              <p>Select a block or arrow.</p>
-            </div>
+            <p className="text-muted-foreground text-sm">Select a block or arrow.</p>
           )}
         </aside>
       </div>
 
-      {isShareOpen ? <ShareModal diagram={diagram} onClose={() => setIsShareOpen(false)} /> : null}
+      <ShareModal diagram={diagram} open={isShareOpen} onOpenChange={setIsShareOpen} />
     </main>
   );
 }

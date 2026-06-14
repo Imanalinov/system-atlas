@@ -3,10 +3,16 @@
 import { FilePlus2, Layers, Lock } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { canCreateDiagram } from '../../../shared/types/roles';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { canCreateDiagram } from '@/shared/types/roles';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { Textarea } from '@/shared/ui/textarea';
 import { MainLayout } from '../MainLayout';
+import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { DiagramSummary, Project, Workspace } from '../types';
 
@@ -81,68 +87,93 @@ export function ProjectDiagramsPage() {
 
   return (
     <MainLayout>
-      <section className="content-header">
-        <div>
-          <p className="eyebrow">Project</p>
-          <h1>{project?.name ?? 'Diagrams'}</h1>
-          {project?.description ? <p className="muted">{project.description}</p> : null}
-        </div>
-        {workspace ? (
-          <Link className="icon-text-button" to={`/workspaces/${workspace.id}/projects`}>
-            Back to projects
-          </Link>
-        ) : null}
-      </section>
+      <PageHeader
+        eyebrow="Project"
+        title={project?.name ?? 'Diagrams'}
+        description={project?.description ?? null}
+        action={
+          workspace ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/workspaces/${workspace.id}/projects`}>Back to projects</Link>
+            </Button>
+          ) : null
+        }
+      />
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="work-grid">
-        <form className="create-panel" onSubmit={createDiagram}>
-          <div className="panel-heading">
-            <FilePlus2 size={18} />
-            <h2>Create diagram</h2>
-          </div>
-          <label className="field">
-            <span>Name</span>
-            <input value={name} maxLength={120} onChange={(event) => setName(event.target.value)} disabled={!canCreate} />
-          </label>
-          <label className="field">
-            <span>Description</span>
-            <textarea
-              value={description}
-              maxLength={500}
-              onChange={(event) => setDescription(event.target.value)}
-              disabled={!canCreate}
-            />
-          </label>
-          {!canCreate && workspace ? (
-            <p className="permission-note">
-              <Lock size={15} />
-              VIEWER может только читать диаграммы
-            </p>
-          ) : null}
-          <button className="primary-button" type="submit" disabled={!canCreate || isCreating}>
-            <FilePlus2 size={18} />
-            {isCreating ? 'Creating...' : 'Create diagram'}
-          </button>
-        </form>
+      <section className="mt-4 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FilePlus2 className="size-4" />
+              Create diagram
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={createDiagram}>
+              <div className="grid gap-2">
+                <Label htmlFor="diagram-name">Name</Label>
+                <Input
+                  id="diagram-name"
+                  value={name}
+                  maxLength={120}
+                  onChange={(event) => setName(event.target.value)}
+                  disabled={!canCreate}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="diagram-description">Description</Label>
+                <Textarea
+                  id="diagram-description"
+                  value={description}
+                  maxLength={500}
+                  onChange={(event) => setDescription(event.target.value)}
+                  disabled={!canCreate}
+                />
+              </div>
+              {!canCreate && workspace ? (
+                <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                  <Lock className="size-3.5" />
+                  VIEWER может только читать диаграммы
+                </p>
+              ) : null}
+              <Button type="submit" disabled={!canCreate || isCreating}>
+                <FilePlus2 />
+                {isCreating ? 'Creating...' : 'Create diagram'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-        <div className="list-panel">
-          <div className="panel-heading">
-            <Layers size={18} />
-            <h2>Diagram pages</h2>
-          </div>
-          {isLoading ? <p className="muted">Loading diagrams...</p> : null}
-          {!isLoading && !diagrams.length ? <p className="muted">No diagrams yet.</p> : null}
-          <div className="resource-list">
-            {diagrams.map((diagram) => (
-              <Link className="resource-row" key={diagram.id} to={`/diagrams/${diagram.id}`}>
-                <strong>{diagram.name}</strong>
-                <span>{diagram.description || 'Canvas ready'}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Layers className="size-4" />
+              Diagram pages
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? <p className="text-muted-foreground text-sm">Loading diagrams...</p> : null}
+            {!isLoading && !diagrams.length ? (
+              <p className="text-muted-foreground text-sm">No diagrams yet.</p>
+            ) : null}
+            <div className="grid gap-2">
+              {diagrams.map((diagram) => (
+                <Link
+                  key={diagram.id}
+                  to={`/diagrams/${diagram.id}`}
+                  className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
+                >
+                  <strong className="text-sm font-medium">{diagram.name}</strong>
+                  <span className="text-muted-foreground truncate text-sm">
+                    {diagram.description || 'Canvas ready'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </section>
     </MainLayout>
   );

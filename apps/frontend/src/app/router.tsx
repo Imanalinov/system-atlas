@@ -1,5 +1,6 @@
 // Отвечает за маршруты приложения и auth guard.
 
+import { Loader2 } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { RegisterPage } from '../modules/auth/pages/RegisterPage';
@@ -21,10 +22,10 @@ function RequireAuth({ children }: { children: JSX.Element }) {
 
   if (isBootstrapping) {
     return (
-      <main className="auth-page">
-        <div className="auth-card">
-          <p className="eyebrow">System Atlas</p>
-          <h1>Loading</h1>
+      <main className="bg-background flex min-h-screen items-center justify-center">
+        <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <Loader2 className="size-4 animate-spin" />
+          Loading...
         </div>
       </main>
     );

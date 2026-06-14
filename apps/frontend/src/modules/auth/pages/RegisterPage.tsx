@@ -3,9 +3,12 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import { useAuth } from '../authContext';
+import { AuthShell } from '../components/AuthShell';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -48,48 +51,73 @@ export function RegisterPage() {
   };
 
   return (
-    <main className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <p className="eyebrow">System Atlas</p>
-        <h1>Register</h1>
-        <label className="field">
-          <span>Name</span>
-          <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Email</span>
-          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
+    <AuthShell
+      title="Create account"
+      description="Заведите аккаунт, чтобы создавать и публиковать схемы."
+      footer={
+        <>
+          Have an account?{' '}
+          <Link to="/login" className="text-foreground font-medium hover:underline">
+            Login
+          </Link>
+        </>
+      }
+    >
+      <form className="grid gap-4" onSubmit={submit}>
+        <div className="grid gap-2">
+          <Label htmlFor="name">Name</Label>
+          <Input
+            id="name"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
-        </label>
-        <label className="field">
-          <span>Confirm password</span>
-          <input
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <Input
+            id="confirmPassword"
             type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
-        </label>
-        <StatusMessage message={error} tone="error" />
-        <button className="primary-button" type="submit" disabled={isSubmitting}>
+        </div>
+
+        {error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Creating...' : 'Create account'}
-          <ArrowRight size={18} />
-        </button>
-        <p className="auth-switch">
-          Have an account? <Link to="/login">Login</Link>
-        </p>
-        <p className="auth-switch">
-          Need email confirmation? <Link to="/confirm-email">Confirm email</Link>
-        </p>
+          <ArrowRight />
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,4 +1,7 @@
+// Отвечает за публичный просмотр опубликованной схемы.
+
 import { Background, ReactFlow } from '@xyflow/react';
+import { Hexagon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicDiagram } from '../api/diagrams';
@@ -19,34 +22,32 @@ export function PublicDiagramPage() {
       .catch(() => setError('Diagram not found'));
   }, [publicId]);
 
-  const nodes = useMemo(() => diagram?.nodes.map((node) => ({ ...node, draggable: false })) ?? [], [diagram]);
+  const nodes = useMemo(
+    () => diagram?.nodes.map((node) => ({ ...node, draggable: false })) ?? [],
+    [diagram],
+  );
   const edges = diagram?.edges ?? [];
 
-  if (error) {
+  if (error || !diagram) {
     return (
-      <main className="public-page">
-        <div className="public-empty">{error}</div>
-      </main>
-    );
-  }
-
-  if (!diagram) {
-    return (
-      <main className="public-page">
-        <div className="public-empty">Loading diagram...</div>
+      <main className="bg-background flex min-h-screen items-center justify-center">
+        <p className="text-muted-foreground text-sm">{error || 'Loading diagram...'}</p>
       </main>
     );
   }
 
   return (
-    <main className="public-page">
-      <header className="public-header">
+    <main className="bg-background flex min-h-screen flex-col">
+      <header className="flex items-center justify-between border-b px-6 py-4">
         <div>
-          <p className="eyebrow">Payment flow</p>
-          <h1>{diagram.title}</h1>
+          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            Payment flow
+          </p>
+          <h1 className="text-lg font-semibold tracking-tight">{diagram.title}</h1>
         </div>
       </header>
-      <section className="public-canvas" aria-label={diagram.title}>
+
+      <section className="flex-1" aria-label={diagram.title}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -62,10 +63,17 @@ export function PublicDiagramPage() {
           zoomOnDoubleClick={false}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#edf1f6" gap={28} />
+          <Background className="!bg-transparent" gap={28} />
         </ReactFlow>
       </section>
-      <a className="public-branding" href={window.location.origin} target="_blank" rel="noreferrer">
+
+      <a
+        className="text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 border-t py-3 text-xs transition-colors"
+        href={window.location.origin}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <Hexagon className="size-3.5" />
         Powered by System Atlas
       </a>
     </main>

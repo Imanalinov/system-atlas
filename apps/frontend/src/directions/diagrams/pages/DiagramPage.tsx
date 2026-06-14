@@ -4,13 +4,24 @@ import { Background, Controls, MarkerType, MiniMap, ReactFlow, type Edge, type V
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
-import { MainLayout } from '../../../modules/core/MainLayout';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { MainLayout } from '@/modules/core/MainLayout';
+import { PageHeader } from '@/modules/core/components/PageHeader';
 import { editorApi } from '../api/editor';
 import { DiagramCanvasNode } from '../components/DiagramCanvasNode';
 import type { CanvasFlowNode, DiagramDetail } from '../types/editor';
-import type { Project, Workspace } from '../../../modules/core/types';
+import type { Project, Workspace } from '@/modules/core/types';
+
+function MetaItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-card rounded-lg border px-3 py-2">
+      <span className="text-muted-foreground text-xs">{label}</span>
+      <strong className="block truncate text-sm font-medium">{value}</strong>
+    </div>
+  );
+}
 
 const nodeTypes = { diagramNode: DiagramCanvasNode };
 
@@ -87,75 +98,68 @@ export function DiagramPage() {
 
   return (
     <MainLayout>
-      <section className="diagram-page">
-        <header className="content-header">
-          <div>
-            <p className="eyebrow">Diagram</p>
-            <h1>{diagram?.name ?? 'Diagram canvas'}</h1>
-            {diagram?.description ? <p className="muted">{diagram.description}</p> : null}
+      <PageHeader
+        eyebrow="Diagram"
+        title={diagram?.name ?? 'Diagram canvas'}
+        description={diagram?.description ?? null}
+        action={
+          project ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/projects/${project.id}/diagrams`}>
+                <ChevronLeft />
+                Pages
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+
+      <StatusMessage message={error} tone="error" />
+
+      {isLoading ? <p className="text-muted-foreground text-sm">Loading diagram...</p> : null}
+
+      {diagram ? (
+        <div className="grid gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <MetaItem label="Workspace" value={workspace?.name ?? 'Unknown'} />
+            <MetaItem label="Project" value={project?.name ?? 'Unknown'} />
+            <MetaItem label="Access" value={workspace?.role ?? 'VIEWER'} />
+            <MetaItem label="Canvas" value={`${nodes.length} nodes / ${edges.length} edges`} />
           </div>
-          {project ? (
-            <Link className="icon-text-button" to={`/projects/${project.id}/diagrams`}>
-              <ChevronLeft size={16} />
-              Pages
-            </Link>
-          ) : null}
-        </header>
 
-        <StatusMessage message={error} tone="error" />
-
-        {isLoading ? <p className="muted">Loading diagram...</p> : null}
-
-        {diagram ? (
-          <section className="diagram-workspace">
-            <div className="diagram-meta">
-              <div>
-                <span>Workspace</span>
-                <strong>{workspace?.name ?? 'Unknown'}</strong>
+          <section
+            className="bg-muted/30 h-[68vh] min-h-[420px] overflow-hidden rounded-xl border"
+            aria-label={`${diagram.name} canvas`}
+          >
+            {nodes.length ? (
+              <ReactFlow
+                key={diagram.id}
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                defaultViewport={initialViewport}
+                fitView={!initialViewport}
+                fitViewOptions={{ padding: 0.2 }}
+                nodesDraggable={false}
+                nodesConnectable={false}
+                elementsSelectable={false}
+                proOptions={{ hideAttribution: true }}
+              >
+                <Background className="!bg-transparent" gap={24} />
+                <MiniMap pannable zoomable />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
+                <strong className="text-sm font-medium">{diagram.name}</strong>
+                <span className="text-muted-foreground text-sm">
+                  Backend вернул пустой canvas без nodes.
+                </span>
               </div>
-              <div>
-                <span>Project</span>
-                <strong>{project?.name ?? 'Unknown'}</strong>
-              </div>
-              <div>
-                <span>Access</span>
-                <strong>{workspace?.role ?? 'VIEWER'}</strong>
-              </div>
-              <div>
-                <span>Canvas</span>
-                <strong>{nodes.length} nodes / {edges.length} edges</strong>
-              </div>
-            </div>
-
-            <section className="diagram-canvas" aria-label={`${diagram.name} canvas`}>
-              {nodes.length ? (
-                <ReactFlow
-                  key={diagram.id}
-                  nodes={nodes}
-                  edges={edges}
-                  nodeTypes={nodeTypes}
-                  defaultViewport={initialViewport}
-                  fitView={!initialViewport}
-                  fitViewOptions={{ padding: 0.2 }}
-                  nodesDraggable={false}
-                  nodesConnectable={false}
-                  elementsSelectable={false}
-                  proOptions={{ hideAttribution: true }}
-                >
-                  <Background color="#d8dee7" gap={24} />
-                  <MiniMap pannable zoomable />
-                  <Controls showInteractive={false} />
-                </ReactFlow>
-              ) : (
-                <div className="empty-canvas">
-                  <strong>{diagram.name}</strong>
-                  <span>Backend вернул пустой canvas без nodes.</span>
-                </div>
-              )}
-            </section>
+            )}
           </section>
-        ) : null}
-      </section>
+        </div>
+      ) : null}
     </MainLayout>
   );
 }

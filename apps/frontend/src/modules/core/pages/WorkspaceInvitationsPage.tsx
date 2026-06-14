@@ -3,10 +3,23 @@
 import { Copy, Send, ShieldAlert } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { canManageInvitations, invitationRoles, type WorkspaceRole } from '../../../shared/types/roles';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { canManageInvitations, invitationRoles, type WorkspaceRole } from '@/shared/types/roles';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { MainLayout } from '../MainLayout';
+import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { Workspace, WorkspaceInvitation } from '../types';
 
@@ -83,75 +96,103 @@ export function WorkspaceInvitationsPage() {
 
   return (
     <MainLayout>
-      <section className="content-header">
-        <div>
-          <p className="eyebrow">Workspace settings</p>
-          <h1>Invitations</h1>
-          {workspace ? <p className="muted">{workspace.name}</p> : null}
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Workspace settings"
+        title="Invitations"
+        description={workspace?.name ?? null}
+      />
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="work-grid">
-        <form className="create-panel" onSubmit={createInvitation}>
-          <div className="panel-heading">
-            <Send size={18} />
-            <h2>Invite member</h2>
-          </div>
-          <label className="field">
-            <span>Email</span>
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Role</span>
-            <select value={role} onChange={(event) => setRole(event.target.value as Exclude<WorkspaceRole, 'OWNER'>)}>
-              {invitationRoles.map((availableRole) => (
-                <option key={availableRole} value={availableRole}>
-                  {availableRole}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="permission-note">
-            <ShieldAlert size={15} />
-            OWNER нельзя выбрать для invitation
-          </p>
-          <button className="primary-button" type="submit" disabled={isCreating}>
-            <Send size={18} />
-            {isCreating ? 'Creating...' : 'Create invitation'}
-          </button>
-
-          {lastInviteToken ? (
-            <div className="token-box">
-              <span>Invite token</span>
-              <code>{lastInviteToken}</code>
-              <button className="icon-text-button" type="button" onClick={copyToken}>
-                <Copy size={16} />
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-          ) : null}
-        </form>
-
-        <div className="list-panel">
-          <div className="panel-heading">
-            <Send size={18} />
-            <h2>Pending invitations</h2>
-          </div>
-          {isLoading ? <p className="muted">Loading invitations...</p> : null}
-          {!isLoading && !invitations.length ? <p className="muted">No pending invitations.</p> : null}
-          <div className="resource-list">
-            {invitations.map((invitation) => (
-              <div className="resource-row" key={invitation.id}>
-                <strong>{invitation.email}</strong>
-                <span>
-                  {invitation.role} · {invitation.status ?? 'PENDING'}
-                </span>
+      <section className="mt-4 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Send className="size-4" />
+              Invite member
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={createInvitation}>
+              <div className="grid gap-2">
+                <Label htmlFor="invite-email">Email</Label>
+                <Input
+                  id="invite-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="grid gap-2">
+                <Label>Role</Label>
+                <Select
+                  value={role}
+                  onValueChange={(value) => setRole(value as Exclude<WorkspaceRole, 'OWNER'>)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {invitationRoles.map((availableRole) => (
+                      <SelectItem key={availableRole} value={availableRole}>
+                        {availableRole}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                <ShieldAlert className="size-3.5" />
+                OWNER нельзя выбрать для invitation
+              </p>
+              <Button type="submit" disabled={isCreating}>
+                <Send />
+                {isCreating ? 'Creating...' : 'Create invitation'}
+              </Button>
+
+              {lastInviteToken ? (
+                <div className="bg-muted/50 grid gap-2 rounded-lg border p-3">
+                  <span className="text-muted-foreground text-xs font-medium">Invite token</span>
+                  <code className="text-foreground break-all text-xs">{lastInviteToken}</code>
+                  <Button type="button" variant="outline" size="sm" onClick={copyToken}>
+                    <Copy />
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                </div>
+              ) : null}
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Pending invitations</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <p className="text-muted-foreground text-sm">Loading invitations...</p>
+            ) : null}
+            {!isLoading && !invitations.length ? (
+              <p className="text-muted-foreground text-sm">No pending invitations.</p>
+            ) : null}
+            <div className="grid gap-2">
+              {invitations.map((invitation) => (
+                <div
+                  key={invitation.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                >
+                  <div className="min-w-0">
+                    <strong className="block truncate text-sm font-medium">{invitation.email}</strong>
+                    <span className="text-muted-foreground text-xs">
+                      {invitation.status ?? 'PENDING'}
+                    </span>
+                  </div>
+                  <Badge variant="secondary">{invitation.role}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </section>
     </MainLayout>
   );

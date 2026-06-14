@@ -16,6 +16,9 @@
 
 - Frontend находится в `apps/frontend`.
 - Стек: Vite, React, TypeScript.
+- UI: Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (Radix-примитивы в `src/shared/ui`, `cn()` в `src/shared/lib/utils.ts`, конфиг `components.json`, алиас `@/*` → `src`).
+- Дизайн-токены бренда и light/dark тема описаны в `src/styles.css` (CSS-переменные + oklch); тему переключает `ThemeProvider`/`ThemeToggle` через класс `dark` на `html`.
+- Иконки — `lucide-react`. Новые компоненты добавлять через `npx shadcn add <name>` (ляжет в `src/shared/ui`).
 - Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
 - Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
 - Frontend отвечает за editor UI, canvas, share modal, public diagram viewer, auth flow и основные пользовательские сценарии.

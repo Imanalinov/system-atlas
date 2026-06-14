@@ -1,9 +1,10 @@
 // Отвечает за стартовый authenticated маршрут и выбор первого workspace.
 
+import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { useAuth } from '../../auth/authContext';
 import { mainApi } from '../api';
 
@@ -28,10 +29,12 @@ export function HomeRedirectPage() {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return (
-    <main className="auth-page">
-      <div className="auth-card">
-        <p className="eyebrow">System Atlas</p>
-        <h1>Loading workspace</h1>
+    <main className="bg-background flex min-h-screen items-center justify-center px-4">
+      <div className="grid max-w-sm gap-4 text-center">
+        <div className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+          <Loader2 className="size-4 animate-spin" />
+          Loading workspace...
+        </div>
         <StatusMessage message={error} tone="error" />
       </div>
     </main>

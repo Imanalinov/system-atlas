@@ -1,13 +1,27 @@
-import { Check, Copy, X } from 'lucide-react';
+// Отвечает за модалку публикации схемы и копирования embed-кода.
+
+import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Button } from '@/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { Textarea } from '@/shared/ui/textarea';
 import type { Diagram } from '../types/payment';
 
 type Props = {
   diagram: Diagram;
-  onClose: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
-export function ShareModal({ diagram, onClose }: Props) {
+export function ShareModal({ diagram, open, onOpenChange }: Props) {
   const [copied, setCopied] = useState<'url' | 'embed' | null>(null);
   const publicUrl = useMemo(() => {
     const id = diagram.publicId ?? diagram.id ?? 'draft';
@@ -23,38 +37,45 @@ export function ShareModal({ diagram, onClose }: Props) {
   };
 
   return (
-    <div className="modal-backdrop" role="presentation">
-      <div className="share-modal" role="dialog" aria-modal="true" aria-label="Share diagram">
-        <div className="share-modal__header">
-          <div>
-            <p className="eyebrow">Share</p>
-            <h2>Public embed</h2>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Public embed</DialogTitle>
+          <DialogDescription>Поделитесь публичной ссылкой или встройте схему через iframe.</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-2">
+          <Label htmlFor="public-url">Public URL</Label>
+          <div className="flex gap-2">
+            <Input id="public-url" readOnly value={publicUrl} />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => copy(publicUrl, 'url')}
+              aria-label="Copy public URL"
+            >
+              {copied === 'url' ? <Check /> : <Copy />}
+            </Button>
           </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
         </div>
 
-        <label className="field">
-          <span>Public URL</span>
-          <div className="copy-row">
-            <input readOnly value={publicUrl} />
-            <button type="button" onClick={() => copy(publicUrl, 'url')} aria-label="Copy public URL">
-              {copied === 'url' ? <Check size={17} /> : <Copy size={17} />}
-            </button>
+        <div className="grid gap-2">
+          <Label htmlFor="embed-code">Iframe code</Label>
+          <div className="flex gap-2">
+            <Textarea id="embed-code" readOnly value={embedCode} className="font-mono text-xs" />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => copy(embedCode, 'embed')}
+              aria-label="Copy iframe code"
+            >
+              {copied === 'embed' ? <Check /> : <Copy />}
+            </Button>
           </div>
-        </label>
-
-        <label className="field">
-          <span>Iframe code</span>
-          <div className="copy-row copy-row--textarea">
-            <textarea readOnly value={embedCode} />
-            <button type="button" onClick={() => copy(embedCode, 'embed')} aria-label="Copy iframe code">
-              {copied === 'embed' ? <Check size={17} /> : <Copy size={17} />}
-            </button>
-          </div>
-        </label>
-      </div>
-    </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

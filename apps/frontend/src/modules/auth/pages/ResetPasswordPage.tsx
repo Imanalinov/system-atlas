@@ -3,9 +3,12 @@
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '../../../shared/api/errors';
-import { StatusMessage } from '../../../shared/ui/StatusMessage';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import { authApi } from '../api';
+import { AuthShell } from '../components/AuthShell';
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -49,45 +52,73 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <main className="auth-page">
-      <form className="auth-card" onSubmit={submit}>
-        <p className="eyebrow">System Atlas</p>
-        <h1>New password</h1>
-        <label className="field">
-          <span>Email</span>
-          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Code</span>
-          <input value={code} onChange={(event) => setCode(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
+    <AuthShell
+      title="New password"
+      description="Введите код из письма и придумайте новый пароль."
+      footer={
+        <>
+          Back to{' '}
+          <Link to="/login" className="text-foreground font-medium hover:underline">
+            login
+          </Link>
+        </>
+      }
+    >
+      <form className="grid gap-4" onSubmit={submit}>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="code">Code</Label>
+          <Input
+            id="code"
+            inputMode="numeric"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
-        </label>
-        <label className="field">
-          <span>Confirm password</span>
-          <input
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <Input
+            id="confirmPassword"
             type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
-        </label>
-        <StatusMessage message={error} tone="error" />
-        <button className="primary-button" type="submit" disabled={isSubmitting}>
-          <KeyRound size={18} />
+        </div>
+
+        {error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <KeyRound />
           {isSubmitting ? 'Saving...' : 'Set new password'}
-        </button>
-        <p className="auth-switch">
-          Back to <Link to="/login">login</Link>
-        </p>
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }
