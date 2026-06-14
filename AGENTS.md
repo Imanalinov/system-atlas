@@ -88,6 +88,30 @@ apps/
 docs/
 ```
 
+Frontend-архитектура зеркалит backend (`core` + `directions`):
+
+```text
+apps/frontend/src/
+  app/                 bootstrap: router, providers, App
+  modules/
+    auth/              базовый модуль авторизации
+    core/              базовый модуль: workspaces, projects, invitations
+  directions/
+    diagrams/          активное направление
+    system-map/        заглушки будущих направлений
+    infrastructure/
+    entity-details/
+    ai-assistant/
+  shared/              общий слой: api, ui, types (без бизнес-логики)
+```
+
+Правила frontend-модулей:
+
+- базовых модуля два: `auth` и `core`; каждое направление - отдельный модуль в `directions/`;
+- модули направлений не импортируют друг друга напрямую; общее выносится в `shared/` или `core/`;
+- `shared/` не содержит бизнес-логику направлений;
+- структура `core` + `directions` совпадает с backend, чтобы направление можно было развивать как самостоятельный модуль.
+
 Пакетный менеджер:
 
 - использовать `pnpm`;

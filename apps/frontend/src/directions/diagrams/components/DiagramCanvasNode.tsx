@@ -2,7 +2,7 @@
 
 import { Box, Component, Database, Globe2, Server } from 'lucide-react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import type { CanvasFlowNode } from '../types';
+import type { CanvasFlowNode } from '../types/editor';
 
 const iconByType: Record<string, typeof Box> = {
   service: Server,

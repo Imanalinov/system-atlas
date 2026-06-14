@@ -1,5 +1,5 @@
 import { createPaymentTemplate } from '../data/paymentTemplate';
-import type { Diagram } from '../types';
+import type { Diagram } from '../types/payment';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? '';
 const STORAGE_PREFIX = 'system-atlas:diagram:';

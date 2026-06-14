@@ -1,6 +1,6 @@
 import { Check, Copy, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { Diagram } from '../types';
+import type { Diagram } from '../types/payment';
 
 type Props = {
   diagram: Diagram;

@@ -1,4 +1,4 @@
-import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeKind } from '../types';
+import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeKind } from '../types/payment';
 
 const node = (
   id: string,

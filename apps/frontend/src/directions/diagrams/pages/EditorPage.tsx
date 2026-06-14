@@ -17,7 +17,7 @@ import { getDiagram, saveDiagram } from '../api/diagrams';
 import { createPaymentTemplate } from '../data/paymentTemplate';
 import { PaymentNodeComponent } from '../components/PaymentNode';
 import { ShareModal } from '../components/ShareModal';
-import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types';
+import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types/payment';
 
 const nodeTypes = { paymentNode: PaymentNodeComponent };
 

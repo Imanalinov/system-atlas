@@ -5,14 +5,14 @@ import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { RegisterPage } from '../modules/auth/pages/RegisterPage';
 import { ConfirmEmailPage } from '../modules/auth/pages/ConfirmEmailPage';
 import { useAuth } from '../modules/auth/authContext';
-import { DiagramPage } from '../modules/editor/pages/DiagramPage';
-import { AcceptInvitationPage } from '../modules/main/pages/AcceptInvitationPage';
-import { HomeRedirectPage } from '../modules/main/pages/HomeRedirectPage';
-import { ProjectDiagramsPage } from '../modules/main/pages/ProjectDiagramsPage';
-import { WorkspaceInvitationsPage } from '../modules/main/pages/WorkspaceInvitationsPage';
-import { WorkspaceProjectsPage } from '../modules/main/pages/WorkspaceProjectsPage';
-import { EditorPage } from '../pages/EditorPage';
-import { PublicDiagramPage } from '../pages/PublicDiagramPage';
+import { DiagramPage } from '../directions/diagrams/pages/DiagramPage';
+import { AcceptInvitationPage } from '../modules/core/pages/AcceptInvitationPage';
+import { HomeRedirectPage } from '../modules/core/pages/HomeRedirectPage';
+import { ProjectDiagramsPage } from '../modules/core/pages/ProjectDiagramsPage';
+import { WorkspaceInvitationsPage } from '../modules/core/pages/WorkspaceInvitationsPage';
+import { WorkspaceProjectsPage } from '../modules/core/pages/WorkspaceProjectsPage';
+import { EditorPage } from '../directions/diagrams/pages/EditorPage';
+import { PublicDiagramPage } from '../directions/diagrams/pages/PublicDiagramPage';
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { isAuthenticated, isBootstrapping } = useAuth();

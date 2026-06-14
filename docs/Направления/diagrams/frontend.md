@@ -16,6 +16,8 @@
 
 - Frontend находится в `apps/frontend`.
 - Стек: Vite, React, TypeScript.
+- Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
+- Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
 - Frontend отвечает за editor UI, canvas, share modal, public diagram viewer, auth flow и основные пользовательские сценарии.
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.

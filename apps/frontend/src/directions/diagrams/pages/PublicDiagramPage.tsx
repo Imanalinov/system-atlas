@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicDiagram } from '../api/diagrams';
 import { PaymentNodeComponent } from '../components/PaymentNode';
-import type { Diagram } from '../types';
+import type { Diagram } from '../types/payment';
 
 const nodeTypes = { paymentNode: PaymentNodeComponent };
 

@@ -6,11 +6,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '../../../shared/api/errors';
 import { StatusMessage } from '../../../shared/ui/StatusMessage';
-import { MainLayout } from '../../main/MainLayout';
-import { editorApi } from '../api';
+import { MainLayout } from '../../../modules/core/MainLayout';
+import { editorApi } from '../api/editor';
 import { DiagramCanvasNode } from '../components/DiagramCanvasNode';
-import type { CanvasFlowNode, DiagramDetail } from '../types';
-import type { Project, Workspace } from '../../main/types';
+import type { CanvasFlowNode, DiagramDetail } from '../types/editor';
+import type { Project, Workspace } from '../../../modules/core/types';
 
 const nodeTypes = { diagramNode: DiagramCanvasNode };
 

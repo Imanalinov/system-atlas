@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import type { PaymentNode } from '../types';
+import type { PaymentNode } from '../types/payment';
 
 const icons = {
   actor: User,
