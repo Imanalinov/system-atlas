@@ -80,7 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let mounted = true;
 
     async function bootstrap() {
-      if (!accessToken) {
+      // Восстанавливаем сессию по сохранённому токену только при старте приложения.
+      const storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      if (!storedToken) {
         setIsBootstrapping(false);
         return;
       }
@@ -101,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [accessToken, loadMe, setAccessToken]);
+  }, [loadMe, setAccessToken]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
