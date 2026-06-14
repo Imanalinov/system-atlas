@@ -1,8 +1,0 @@
-# Исключает generated, local и secret файлы из version control.
-node_modules
-dist
-.env
-.DS_Store
-npm-debug.log*
-
-/generated/prisma
