@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { configureHttpAuth } from '../../shared/api/http';
 import { authApi } from './api';
 import { AuthContext, type AuthContextValue } from './authContext';
-import type { AuthResponse, CurrentUser, LoginPayload, RegisterPayload } from './types';
+import { isAuthSuccess } from './types';
+import type { AuthSuccessResponse, CurrentUser, LoginPayload, RegisterPayload } from './types';
 
 const ACCESS_TOKEN_KEY = 'system-atlas:access-token';
 
@@ -42,31 +43,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSession = useCallback(
-    async (response: AuthResponse) => {
+    (response: AuthSuccessResponse) => {
       setAccessToken(response.accessToken);
-      if (response.user) {
-        setCurrentUser(response.user);
-        return;
-      }
-      await loadMe();
+      setCurrentUser(response.user);
     },
-    [loadMe, setAccessToken],
+    [setAccessToken],
   );
 
   const login = useCallback(
     async (payload: LoginPayload) => {
       const response = await authApi.login(payload);
-      await setSession(response);
+      if (isAuthSuccess(response)) {
+        setSession(response);
+      }
+      return response;
     },
     [setSession],
   );
 
   const register = useCallback(
-    async (payload: RegisterPayload) => {
-      const response = await authApi.register(payload);
-      await setSession(response);
-    },
-    [setSession],
+    async (payload: RegisterPayload) => authApi.register(payload),
+    [],
   );
 
   const logout = useCallback(async () => {

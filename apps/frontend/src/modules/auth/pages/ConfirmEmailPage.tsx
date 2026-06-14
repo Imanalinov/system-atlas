@@ -2,7 +2,7 @@
 
 import { MailCheck } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '../../../shared/api/errors';
 import { StatusMessage } from '../../../shared/ui/StatusMessage';
 import { authApi } from '../api';
@@ -10,8 +10,10 @@ import { useAuth } from '../authContext';
 
 export function ConfirmEmailPage() {
   const navigate = useNavigate();
-  const { setSession, loadMe } = useAuth();
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const { setSession } = useAuth();
+  const prefilledEmail = (location.state as { email?: string } | null)?.email ?? '';
+  const [email, setEmail] = useState(prefilledEmail);
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -30,11 +32,7 @@ export function ConfirmEmailPage() {
     setIsSubmitting(true);
     try {
       const response = await authApi.confirmEmail({ email, code });
-      if (response.accessToken) {
-        await setSession(response);
-      } else {
-        await loadMe();
-      }
+      setSession(response);
       navigate('/', { replace: true });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));

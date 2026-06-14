@@ -4,6 +4,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../modules/auth/pages/LoginPage';
 import { RegisterPage } from '../modules/auth/pages/RegisterPage';
 import { ConfirmEmailPage } from '../modules/auth/pages/ConfirmEmailPage';
+import { RequestPasswordResetPage } from '../modules/auth/pages/RequestPasswordResetPage';
+import { ResetPasswordPage } from '../modules/auth/pages/ResetPasswordPage';
 import { useAuth } from '../modules/auth/authContext';
 import { DiagramPage } from '../directions/diagrams/pages/DiagramPage';
 import { AcceptInvitationPage } from '../modules/core/pages/AcceptInvitationPage';
@@ -38,6 +40,8 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+      <Route path="/request-password-reset" element={<RequestPasswordResetPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/"
         element={

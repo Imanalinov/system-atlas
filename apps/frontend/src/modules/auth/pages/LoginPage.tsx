@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '../../../shared/api/errors';
 import { StatusMessage } from '../../../shared/ui/StatusMessage';
 import { useAuth } from '../authContext';
+import { isAuthSuccess } from '../types';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -26,8 +27,12 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await login({ email, password });
-      navigate('/', { replace: true });
+      const response = await login({ email, password });
+      if (isAuthSuccess(response)) {
+        navigate('/', { replace: true });
+      } else {
+        navigate('/confirm-email', { state: { email } });
+      }
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -60,6 +65,9 @@ export function LoginPage() {
         </button>
         <p className="auth-switch">
           No account? <Link to="/register">Register</Link>
+        </p>
+        <p className="auth-switch">
+          Forgot password? <Link to="/request-password-reset">Reset password</Link>
         </p>
       </form>
     </main>

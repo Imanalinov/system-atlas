@@ -13,6 +13,7 @@ export function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -20,15 +21,25 @@ export function RegisterPage() {
     event.preventDefault();
     setError('');
 
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !confirmPassword) {
       setError('Заполните имя, email и пароль');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Пароль должен быть не короче 8 символов');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Пароли не совпадают');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await register({ name, email, password });
-      navigate('/', { replace: true });
+      await register({ name, email, password, confirmPassword });
+      navigate('/confirm-email', { state: { email } });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -56,6 +67,15 @@ export function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Confirm password</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
           />
         </label>
         <StatusMessage message={error} tone="error" />
