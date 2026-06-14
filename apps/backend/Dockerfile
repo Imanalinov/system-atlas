@@ -15,6 +15,17 @@ COPY apps/backend apps/backend
 RUN pnpm --filter system-atlas-backend build
 RUN test -f apps/backend/dist/src/main.js
 
+# Dev-стейдж для локальной разработки с hot reload через nest --watch.
+FROM deps AS dev
+ENV NODE_ENV=development
+ENV PORT=8000
+COPY apps/backend apps/backend
+WORKDIR /repo/apps/backend
+# Prisma engine платформозависим, генерируем под образ (linux-musl).
+RUN pnpm prisma:generate
+EXPOSE ${PORT}
+CMD ["pnpm", "start:dev"]
+
 FROM base AS runtime
 ENV NODE_ENV=production
 ENV PORT=8000

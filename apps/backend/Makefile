@@ -3,12 +3,13 @@
 .DEFAULT_GOAL := help
 
 COMPOSE := docker compose
+COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 API_SERVICE := api
 DB_SERVICE := postgres
 
 -include .env
 
-.PHONY: help build up up-d migrate migrate-status api-recreate down restart ps logs api-logs db-logs shell db-shell health
+.PHONY: help build up up-d up-dev up-dev-d migrate migrate-status api-recreate down restart ps logs api-logs db-logs shell db-shell health
 
 help: ## Показать список доступных команд
 	@awk 'BEGIN {FS = ":.*##"; printf "Доступные команды:\n"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,6 +22,12 @@ up: ## Запустить backend и PostgreSQL в foreground
 
 up-d: ## Запустить backend и PostgreSQL в background
 	$(COMPOSE) up -d --build
+
+up-dev: ## Запустить backend с hot reload (nest --watch) в foreground
+	$(COMPOSE_DEV) up --build
+
+up-dev-d: ## Запустить backend с hot reload в background
+	$(COMPOSE_DEV) up -d --build
 
 migrate: ## Применить Prisma migrations через Docker Compose
 	$(COMPOSE) run --rm migrate
