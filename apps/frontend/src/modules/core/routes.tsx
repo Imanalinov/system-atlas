@@ -18,12 +18,22 @@ export const mainRoutes: RouteObject = {
   ),
   children: [
     {
-      path: 'workspaces/:workspaceId/projects',
-      element: <WorkspaceProjectsPage />
-    },
-    {
-      path: 'workspaces/:workspaceId/settings/invitations',
-      element: <WorkspaceInvitationsPage />
+      path: 'workspaces/:workspaceId',
+      children: [
+        {
+          path: 'projects',
+          element: <WorkspaceProjectsPage />
+        },
+        {
+          path: 'settings',
+          children: [
+            {
+              path: 'invitations',
+              element: <WorkspaceInvitationsPage />
+            }
+          ]
+        }
+      ]
     },
     {
       path: 'projects/:projectId/diagrams',
