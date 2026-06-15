@@ -2,18 +2,18 @@
 
 import type { RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
-import { AppLayout } from './AppLayout';
+import { MainOutlet } from './MainOutlet';
 import { WorkspaceProjectsPage } from './pages/WorkspaceProjectsPage';
 import { WorkspaceInvitationsPage } from './pages/WorkspaceInvitationsPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
 
-// Layout модуля main — это AppLayout с сайдбаром; общего shell между модулями нет.
+// Layout модуля main — это MainOutlet с сайдбаром; общего shell между модулями нет.
 export const mainRoutes: RouteObject = {
   path: 'main',
   element: (
     <RequireAuth>
-      <AppLayout />
+      <MainOutlet />
     </RequireAuth>
   ),
   children: [

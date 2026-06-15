@@ -1,4 +1,4 @@
-// Отвечает за app layout-роут: workspace switcher, основную навигацию и router outlet.
+// Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
 import { FolderKanban, Hexagon, LogOut, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
@@ -48,7 +48,7 @@ function NavItem({
   );
 }
 
-export function AppLayout() {
+export function MainOutlet() {
   const { workspaceId } = useParams();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
@@ -167,8 +167,11 @@ export function AppLayout() {
               Projects
             </NavItem>
             {canManageInvitations(selectedWorkspace.role) ? (
-              <NavItem to={`/main/workspaces/${selectedWorkspace.id}/settings/invitations`} icon={Settings}>
-                Invitations
+              <NavItem
+                to={`/main/workspaces/${selectedWorkspace.id}/settings/invitations`}
+                icon={Settings}
+              >
+                Settings
               </NavItem>
             ) : null}
           </nav>
