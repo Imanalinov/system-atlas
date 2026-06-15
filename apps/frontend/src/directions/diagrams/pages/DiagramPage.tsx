@@ -7,7 +7,6 @@ import { Link, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { MainLayout } from '@/modules/core/MainLayout';
 import { PageHeader } from '@/modules/core/components/PageHeader';
 import { editorApi } from '../api/editor';
 import { DiagramCanvasNode } from '../components/DiagramCanvasNode';
@@ -97,7 +96,7 @@ export function DiagramPage() {
   const initialViewport = useMemo(() => (diagram ? toInitialViewport(diagram) : undefined), [diagram]);
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         eyebrow="Diagram"
         title={diagram?.name ?? 'Diagram canvas'}
@@ -160,6 +159,6 @@ export function DiagramPage() {
           </section>
         </div>
       ) : null}
-    </MainLayout>
+    </>
   );
 }

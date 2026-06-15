@@ -12,7 +12,6 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { Textarea } from '@/shared/ui/textarea';
-import { MainLayout } from '../MainLayout';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
@@ -82,7 +81,7 @@ export function WorkspaceProjectsPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         eyebrow="Workspace"
         title={workspace?.name ?? 'Projects'}
@@ -168,6 +167,6 @@ export function WorkspaceProjectsPage() {
           </CardContent>
         </Card>
       </section>
-    </MainLayout>
+    </>
   );
 }

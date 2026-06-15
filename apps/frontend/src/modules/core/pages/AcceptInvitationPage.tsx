@@ -9,7 +9,6 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { Textarea } from '@/shared/ui/textarea';
-import { MainLayout } from '../MainLayout';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 
@@ -41,7 +40,7 @@ export function AcceptInvitationPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <PageHeader eyebrow="Invitation" title="Accept workspace invite" />
 
       <Card className="max-w-xl">
@@ -63,6 +62,6 @@ export function AcceptInvitationPage() {
           </form>
         </CardContent>
       </Card>
-    </MainLayout>
+    </>
   );
 }

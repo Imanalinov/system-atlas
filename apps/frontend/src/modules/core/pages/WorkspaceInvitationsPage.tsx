@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { MainLayout } from '../MainLayout';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { Workspace, WorkspaceInvitation } from '../types';
@@ -95,7 +94,7 @@ export function WorkspaceInvitationsPage() {
   }
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         eyebrow="Workspace settings"
         title="Invitations"
@@ -194,6 +193,6 @@ export function WorkspaceInvitationsPage() {
           </CardContent>
         </Card>
       </section>
-    </MainLayout>
+    </>
   );
 }

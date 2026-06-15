@@ -1,8 +1,8 @@
-// Отвечает за рабочий layout, workspace switcher и основную навигацию.
+// Отвечает за app layout-роут: workspace switcher, основную навигацию и router outlet.
 
 import { FolderKanban, Hexagon, LogOut, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canManageInvitations } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
@@ -20,10 +20,6 @@ import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { useAuth } from '../auth/authContext';
 import { mainApi } from './api';
 import type { Workspace } from './types';
-
-type Props = {
-  children: ReactNode;
-};
 
 function NavItem({
   to,
@@ -52,7 +48,7 @@ function NavItem({
   );
 }
 
-export function MainLayout({ children }: Props) {
+export function AppLayout() {
   const { workspaceId } = useParams();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
@@ -201,7 +197,9 @@ export function MainLayout({ children }: Props) {
       </aside>
 
       <main className="flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">{children}</div>
+        <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

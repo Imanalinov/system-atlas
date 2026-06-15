@@ -11,7 +11,6 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { Textarea } from '@/shared/ui/textarea';
-import { MainLayout } from '../MainLayout';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { DiagramSummary, Project, Workspace } from '../types';
@@ -86,7 +85,7 @@ export function ProjectDiagramsPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         eyebrow="Project"
         title={project?.name ?? 'Diagrams'}
@@ -175,6 +174,6 @@ export function ProjectDiagramsPage() {
           </CardContent>
         </Card>
       </section>
-    </MainLayout>
+    </>
   );
 }
