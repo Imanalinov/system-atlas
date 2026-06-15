@@ -1,13 +1,30 @@
 // Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
 import { FolderKanban, Hexagon, LogOut, Plus, Settings } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canManageInvitations } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import {
   Select,
   SelectContent,
@@ -20,6 +37,9 @@ import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { useAuth } from '../auth/authContext';
 import { mainApi } from './api';
 import type { Workspace } from './types';
+
+// Спец-значение пункта списка для создания нового workspace.
+const CREATE_WORKSPACE_VALUE = '__create-workspace__';
 
 function NavItem({
   to,
@@ -53,8 +73,10 @@ export function MainOutlet() {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [error, setError] = useState('');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newWorkspaceName, setNewWorkspaceName] = useState('');
+  const [createError, setCreateError] = useState('');
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
 
   const selectedWorkspace = useMemo(
@@ -78,26 +100,41 @@ export function MainOutlet() {
     loadWorkspaces();
   }, [loadWorkspaces]);
 
-  const switchWorkspace = (id: string) => {
-    navigate(`/main/workspaces/${id}/projects`);
+  const handleSelectChange = (value: string) => {
+    if (value === CREATE_WORKSPACE_VALUE) {
+      // Откладываем открытие, чтобы Radix Select успел закрыться и не перехватил фокус.
+      setTimeout(() => setIsCreateOpen(true), 0);
+      return;
+    }
+    navigate(`/main/workspaces/${value}/projects`);
   };
 
-  const createWorkspace = async () => {
+  const handleCreateOpenChange = (open: boolean) => {
+    setIsCreateOpen(open);
+    if (!open) {
+      setNewWorkspaceName('');
+      setCreateError('');
+    }
+  };
+
+  const createWorkspace = async (event: FormEvent) => {
+    event.preventDefault();
     const name = newWorkspaceName.trim();
     if (!name || name.length > 80) {
-      setError('Название workspace обязательно, максимум 80 символов');
+      setCreateError('Название workspace обязательно, максимум 80 символов');
       return;
     }
 
     setIsCreatingWorkspace(true);
-    setError('');
+    setCreateError('');
     try {
       const workspace = await mainApi.createWorkspace({ name });
       setNewWorkspaceName('');
+      setIsCreateOpen(false);
       await loadWorkspaces();
       navigate(`/main/workspaces/${workspace.id}/projects`);
     } catch (caught) {
-      setError(getFriendlyErrorMessage(caught));
+      setCreateError(getFriendlyErrorMessage(caught));
     } finally {
       setIsCreatingWorkspace(false);
     }
@@ -123,11 +160,7 @@ export function MainOutlet() {
 
         <div className="grid gap-1.5">
           <span className="text-muted-foreground text-xs font-medium">Workspace</span>
-          <Select
-            value={selectedWorkspace?.id ?? ''}
-            onValueChange={switchWorkspace}
-            disabled={!workspaces.length}
-          >
+          <Select value={selectedWorkspace?.id ?? ''} onValueChange={handleSelectChange}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select workspace" />
             </SelectTrigger>
@@ -137,28 +170,15 @@ export function MainOutlet() {
                   {workspace.name}
                 </SelectItem>
               ))}
+              <SelectItem
+                value={CREATE_WORKSPACE_VALUE}
+                className="text-muted-foreground border-border mt-1 border-t"
+              >
+                <Plus />
+                New workspace
+              </SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2">
-          <Input
-            aria-label="New workspace name"
-            maxLength={80}
-            placeholder="New workspace"
-            value={newWorkspaceName}
-            onChange={(event) => setNewWorkspaceName(event.target.value)}
-          />
-          <Button
-            type="button"
-            size="icon"
-            variant="secondary"
-            onClick={createWorkspace}
-            disabled={isCreatingWorkspace}
-            aria-label="Create workspace"
-          >
-            <Plus />
-          </Button>
         </div>
 
         {selectedWorkspace ? (
@@ -204,6 +224,41 @@ export function MainOutlet() {
           <Outlet />
         </div>
       </main>
+
+      <Dialog open={isCreateOpen} onOpenChange={handleCreateOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New workspace</DialogTitle>
+          </DialogHeader>
+          <form className="grid gap-4" onSubmit={createWorkspace}>
+            <div className="grid gap-2">
+              <Label htmlFor="new-workspace-name">Name</Label>
+              <Input
+                id="new-workspace-name"
+                autoFocus
+                maxLength={80}
+                placeholder="Workspace name"
+                value={newWorkspaceName}
+                onChange={(event) => setNewWorkspaceName(event.target.value)}
+              />
+            </div>
+
+            <StatusMessage message={createError} tone="error" />
+
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={isCreatingWorkspace}>
+                <Plus />
+                {isCreatingWorkspace ? 'Creating...' : 'Create'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
