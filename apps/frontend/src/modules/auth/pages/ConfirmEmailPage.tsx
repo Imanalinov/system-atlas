@@ -68,7 +68,7 @@ export function ConfirmEmailPage() {
       footer={
         <>
           Back to{' '}
-          <Link to="/login" className="text-foreground font-medium hover:underline">
+          <Link to="/auth/login" className="text-foreground font-medium hover:underline">
             login
           </Link>
         </>

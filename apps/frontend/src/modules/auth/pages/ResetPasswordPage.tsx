@@ -43,7 +43,7 @@ export function ResetPasswordPage() {
     setIsSubmitting(true);
     try {
       await authApi.resetPassword({ email, code, password, confirmPassword });
-      navigate('/login', { replace: true });
+      navigate('/auth/login', { replace: true });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -58,7 +58,7 @@ export function ResetPasswordPage() {
       footer={
         <>
           Back to{' '}
-          <Link to="/login" className="text-foreground font-medium hover:underline">
+          <Link to="/auth/login" className="text-foreground font-medium hover:underline">
             login
           </Link>
         </>

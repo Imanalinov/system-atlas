@@ -25,7 +25,6 @@ export type PaymentEdge = Edge<PaymentEdgeData>;
 
 export type Diagram = {
   id?: string;
-  publicId?: string;
   title: string;
   nodes: PaymentNode[];
   edges: PaymentEdge[];

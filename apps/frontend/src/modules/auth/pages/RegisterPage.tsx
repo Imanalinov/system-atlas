@@ -42,7 +42,7 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register({ name, email, password, confirmPassword });
-      navigate('/confirm-email', { state: { email } });
+      navigate('/auth/confirm-email', { state: { email } });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -57,7 +57,7 @@ export function RegisterPage() {
       footer={
         <>
           Have an account?{' '}
-          <Link to="/login" className="text-foreground font-medium hover:underline">
+          <Link to="/auth/login" className="text-foreground font-medium hover:underline">
             Login
           </Link>
         </>

@@ -96,15 +96,16 @@ export function DiagramPage() {
   const initialViewport = useMemo(() => (diagram ? toInitialViewport(diagram) : undefined), [diagram]);
 
   return (
-    <>
-      <PageHeader
+    <main className="bg-background min-h-screen">
+      <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">
+        <PageHeader
         eyebrow="Diagram"
         title={diagram?.name ?? 'Diagram canvas'}
         description={diagram?.description ?? null}
         action={
           project ? (
             <Button asChild variant="outline" size="sm">
-              <Link to={`/projects/${project.id}/diagrams`}>
+              <Link to={`/main/projects/${project.id}/diagrams`}>
                 <ChevronLeft />
                 Pages
               </Link>
@@ -159,6 +160,7 @@ export function DiagramPage() {
           </section>
         </div>
       ) : null}
-    </>
+      </div>
+    </main>
   );
 }

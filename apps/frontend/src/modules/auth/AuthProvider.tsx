@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken,
       onUnauthorized: () => {
         setCurrentUser(null);
-        navigate('/login', { replace: true });
+        navigate('/auth/login', { replace: true });
       },
     });
   }, [navigate, setAccessToken]);
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccessToken(null);
       setCurrentUser(null);
-      navigate('/login', { replace: true });
+      navigate('/auth/login', { replace: true });
     }
   }, [navigate, setAccessToken]);
 

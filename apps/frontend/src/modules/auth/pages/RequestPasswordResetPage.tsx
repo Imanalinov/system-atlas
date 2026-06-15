@@ -28,7 +28,7 @@ export function RequestPasswordResetPage() {
     setIsSubmitting(true);
     try {
       await authApi.requestPasswordReset({ email });
-      navigate('/reset-password', { state: { email } });
+      navigate('/auth/reset-password', { state: { email } });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -43,7 +43,7 @@ export function RequestPasswordResetPage() {
       footer={
         <>
           Back to{' '}
-          <Link to="/login" className="text-foreground font-medium hover:underline">
+          <Link to="/auth/login" className="text-foreground font-medium hover:underline">
             login
           </Link>
         </>
@@ -72,7 +72,7 @@ export function RequestPasswordResetPage() {
           {isSubmitting ? 'Sending...' : 'Send reset code'}
         </Button>
         <Button asChild type="button" variant="ghost" className="w-full">
-          <Link to="/reset-password">Already have a code?</Link>
+          <Link to="/auth/reset-password">Already have a code?</Link>
         </Button>
       </form>
     </AuthShell>

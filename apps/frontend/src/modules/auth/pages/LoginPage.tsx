@@ -34,7 +34,7 @@ export function LoginPage() {
       if (isAuthSuccess(response)) {
         navigate('/', { replace: true });
       } else {
-        navigate('/confirm-email', { state: { email } });
+        navigate('/auth/confirm-email', { state: { email } });
       }
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
@@ -50,7 +50,7 @@ export function LoginPage() {
       footer={
         <>
           No account?{' '}
-          <Link to="/register" className="text-foreground font-medium hover:underline">
+          <Link to="/auth/register" className="text-foreground font-medium hover:underline">
             Register
           </Link>
         </>
@@ -72,7 +72,7 @@ export function LoginPage() {
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
             <Link
-              to="/request-password-reset"
+              to="/auth/request-password-reset"
               className="text-muted-foreground text-xs hover:underline"
             >
               Forgot password?

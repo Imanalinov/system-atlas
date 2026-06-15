@@ -1,21 +1,18 @@
-// Отвечает за сборку маршрутов приложения из модульных роутов.
+// Отвечает за сборку маршрутов приложения из модульных префикс-роутов.
 
 import { createBrowserRouter } from 'react-router-dom';
-import { authRoutes } from '../modules/auth/routes';
-import { RequireAuth } from '../modules/auth/RequireAuth';
-import { AppLayout } from '../modules/core/AppLayout';
-import { coreLayoutRoutes } from '../modules/core/routes';
-import { HomePage } from '../modules/core/pages/HomePage';
-import { HomeRedirectPage } from '../modules/core/pages/HomeRedirectPage';
-import { diagramsAppRoutes, diagramsPublicRoutes } from '../directions/diagrams/routes';
+import { RouterProviders } from './RouterProviders';
+import { authRoutes } from '@/modules/auth/routes';
+import { RequireAuth } from '@/modules/auth/RequireAuth';
+import { mainRoutes } from '@/modules/core/routes';
+import { HomeRedirectPage } from '@/modules/core/pages/HomeRedirectPage';
+import { diagramsRoutes } from '@/directions/diagrams/routes';
 
 export const router: ReturnType<typeof createBrowserRouter> = createBrowserRouter([
   {
-    // Корневой layout-less outlet + router-зависимые провайдеры.
-    element: <HomePage />,
+    // Корень: только router-зависимые провайдеры + точка монтирования модулей.
+    element: <RouterProviders />,
     children: [
-      ...authRoutes,
-      ...diagramsPublicRoutes,
       {
         index: true,
         element: (
@@ -24,15 +21,9 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
           </RequireAuth>
         ),
       },
-      {
-        // App layout-роут: sidebar + auth guard для всех вложенных страниц.
-        element: (
-          <RequireAuth>
-            <AppLayout />
-          </RequireAuth>
-        ),
-        children: [...coreLayoutRoutes, ...diagramsAppRoutes],
-      },
+      authRoutes,
+      mainRoutes,
+      diagramsRoutes,
     ],
   },
 ]);

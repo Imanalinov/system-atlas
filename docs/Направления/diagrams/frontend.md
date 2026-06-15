@@ -21,7 +21,8 @@
 - Иконки — `lucide-react`. Новые компоненты добавлять через `npx shadcn add <name>` (ляжет в `src/shared/ui`).
 - Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
 - Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
-- Frontend отвечает за editor UI, canvas, share modal, public diagram viewer, auth flow и основные пользовательские сценарии.
+- Frontend отвечает за editor UI, canvas, auth flow и основные пользовательские сценарии.
+- Share modal и public diagram viewer временно убраны с фронта (код и публичный роут `/d/:publicId` удалены). Продуктовый фокус публичных схем/embed при этом не меняется — см. [business.md](business.md); это техническое временное состояние, реализацию share нужно будет вернуть.
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
 

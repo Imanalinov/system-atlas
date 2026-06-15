@@ -20,13 +20,13 @@ export function HomeRedirectPage() {
       .getWorkspaces()
       .then((workspaces) => {
         if (workspaces[0]) {
-          navigate(`/workspaces/${workspaces[0].id}/projects`, { replace: true });
+          navigate(`/main/workspaces/${workspaces[0].id}/projects`, { replace: true });
         }
       })
       .catch((caught) => setError(getFriendlyErrorMessage(caught)));
   }, [isAuthenticated, navigate]);
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
 
   return (
     <main className="bg-background flex min-h-screen items-center justify-center px-4">

@@ -67,7 +67,7 @@ export function AppLayout() {
       const data = await mainApi.getWorkspaces();
       setWorkspaces(data);
       if (!workspaceId && data[0]) {
-        navigate(`/workspaces/${data[0].id}/projects`, { replace: true });
+        navigate(`/main/workspaces/${data[0].id}/projects`, { replace: true });
       }
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
@@ -79,7 +79,7 @@ export function AppLayout() {
   }, [loadWorkspaces]);
 
   const switchWorkspace = (id: string) => {
-    navigate(`/workspaces/${id}/projects`);
+    navigate(`/main/workspaces/${id}/projects`);
   };
 
   const createWorkspace = async () => {
@@ -95,7 +95,7 @@ export function AppLayout() {
       const workspace = await mainApi.createWorkspace({ name });
       setNewWorkspaceName('');
       await loadWorkspaces();
-      navigate(`/workspaces/${workspace.id}/projects`);
+      navigate(`/main/workspaces/${workspace.id}/projects`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -163,11 +163,11 @@ export function AppLayout() {
 
         {selectedWorkspace ? (
           <nav className="grid gap-1">
-            <NavItem to={`/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
+            <NavItem to={`/main/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
               Projects
             </NavItem>
             {canManageInvitations(selectedWorkspace.role) ? (
-              <NavItem to={`/workspaces/${selectedWorkspace.id}/settings/invitations`} icon={Settings}>
+              <NavItem to={`/main/workspaces/${selectedWorkspace.id}/settings/invitations`} icon={Settings}>
                 Invitations
               </NavItem>
             ) : null}

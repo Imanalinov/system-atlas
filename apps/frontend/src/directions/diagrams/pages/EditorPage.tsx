@@ -12,7 +12,7 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Eye, Hexagon, Link2, Plus, Save, Trash2 } from 'lucide-react';
+import { Hexagon, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -22,7 +22,6 @@ import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { createPaymentTemplate } from '../data/paymentTemplate';
 import { PaymentNodeComponent } from '../components/PaymentNode';
-import { ShareModal } from '../components/ShareModal';
 import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types/payment';
 
 const nodeTypes = { paymentNode: PaymentNodeComponent };
@@ -41,14 +40,13 @@ const blockKinds: Array<{ kind: PaymentNodeKind; label: string }> = [
 export function EditorPage() {
   const { diagramId } = useParams();
   const navigate = useNavigate();
-  const [diagramMeta, setDiagramMeta] = useState<Pick<Diagram, 'id' | 'publicId' | 'createdAt' | 'updatedAt'>>({});
+  const [diagramMeta, setDiagramMeta] = useState<Pick<Diagram, 'id' | 'createdAt' | 'updatedAt'>>({});
   const [title, setTitle] = useState('One-stage card payment');
   const [nodes, setNodes, onNodesChange] = useNodesState<PaymentNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<PaymentEdge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [status, setStatus] = useState('Ready');
-  const [isShareOpen, setIsShareOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -60,7 +58,6 @@ export function EditorPage() {
         if (!mounted) return;
         setDiagramMeta({
           id: diagram.id,
-          publicId: diagram.publicId,
           createdAt: diagram.createdAt,
           updatedAt: diagram.updatedAt,
         });
@@ -176,7 +173,6 @@ export function EditorPage() {
     const saved = await saveDiagram(diagram);
     setDiagramMeta({
       id: saved.id,
-      publicId: saved.publicId,
       createdAt: saved.createdAt,
       updatedAt: saved.updatedAt,
     });
@@ -186,19 +182,8 @@ export function EditorPage() {
     setStatus('Saved');
 
     if (!diagramId && saved.id) {
-      navigate(`/editor/${saved.id}`, { replace: true });
+      navigate(`/diagrams/editor/${saved.id}`, { replace: true });
     }
-  };
-
-  const share = async () => {
-    const saved = diagram.id ? diagram : await saveDiagram(diagram);
-    setDiagramMeta({
-      id: saved.id,
-      publicId: saved.publicId,
-      createdAt: saved.createdAt,
-      updatedAt: saved.updatedAt,
-    });
-    setIsShareOpen(true);
   };
 
   return (
@@ -220,21 +205,9 @@ export function EditorPage() {
 
         <div className="ml-auto flex items-center gap-2">
           <span className="text-muted-foreground mr-1 text-xs">{status}</span>
-          {diagram.publicId ? (
-            <Button asChild variant="ghost" size="sm">
-              <Link to={`/d/${diagram.publicId}`} target="_blank">
-                <Eye />
-                View
-              </Link>
-            </Button>
-          ) : null}
           <Button variant="outline" size="sm" type="button" onClick={save}>
             <Save />
             Save
-          </Button>
-          <Button size="sm" type="button" onClick={share}>
-            <Link2 />
-            Share
           </Button>
           <ThemeToggle />
         </div>
@@ -336,8 +309,6 @@ export function EditorPage() {
           )}
         </aside>
       </div>
-
-      <ShareModal diagram={diagram} open={isShareOpen} onOpenChange={setIsShareOpen} />
     </main>
   );
 }

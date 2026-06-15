@@ -18,6 +18,6 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     );
   }
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
   return children;
 }
