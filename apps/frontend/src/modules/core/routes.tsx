@@ -17,9 +17,21 @@ export const mainRoutes: RouteObject = {
     </RequireAuth>
   ),
   children: [
-    { path: 'workspaces/:workspaceId/projects', element: <WorkspaceProjectsPage /> },
-    { path: 'workspaces/:workspaceId/settings/invitations', element: <WorkspaceInvitationsPage /> },
-    { path: 'projects/:projectId/diagrams', element: <ProjectDiagramsPage /> },
-    { path: 'invitations/accept', element: <AcceptInvitationPage /> },
-  ],
+    {
+      path: 'workspaces/:workspaceId/projects',
+      element: <WorkspaceProjectsPage />
+    },
+    {
+      path: 'workspaces/:workspaceId/settings/invitations',
+      element: <WorkspaceInvitationsPage />
+    },
+    {
+      path: 'projects/:projectId/diagrams',
+      element: <ProjectDiagramsPage />
+    },
+    {
+      path: 'invitations/accept',
+      element: <AcceptInvitationPage />
+    }
+  ]
 };
