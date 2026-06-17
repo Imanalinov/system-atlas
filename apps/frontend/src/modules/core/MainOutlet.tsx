@@ -199,8 +199,8 @@ export function MainOutlet() {
 
         <StatusMessage message={error} tone="error" />
 
-        <div className="mt-auto grid gap-3">
-          <div className="bg-card flex items-center gap-3 rounded-lg border p-2.5">
+        <div className="mt-auto grid min-w-0 gap-3">
+          <div className="bg-card flex min-w-0 items-center gap-3 rounded-lg border p-2.5">
             <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
               {initials}
             </div>
@@ -209,7 +209,7 @@ export function MainOutlet() {
               <p className="text-muted-foreground truncate text-xs">{currentUser?.email}</p>
             </div>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex min-w-0 items-center justify-between">
             <Button variant="ghost" size="sm" onClick={logout}>
               <LogOut />
               Logout
