@@ -13,6 +13,7 @@ export type Workspace = {
 export type Project = {
   id: string;
   workspaceId: string;
+  type?: ProjectType;
   name: string;
   description?: string | null;
   createdAt?: string;
@@ -46,6 +47,7 @@ export type CreateWorkspacePayload = {
 export type CreateProjectPayload = {
   name: string;
   description?: string;
+  type?: ProjectType;
 };
 
 export type CreateDiagramPayload = {
@@ -61,3 +63,10 @@ export type CreateInvitationPayload = {
 export type AcceptInvitationResponse = {
   workspace: Workspace;
 };
+
+export type ProjectType =
+  | 'DIAGRAM'
+  | 'SYSTEM_MAP'
+  | 'INFRASTRUCTURE'
+  | 'ENTITY_DETAILS'
+  | 'AI_ASSISTANT';

@@ -1,30 +1,32 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { FolderKanban, Lock, Plus } from 'lucide-react';
+import { ArrowRight, FolderKanban, Lock, Network, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/shared/ui/card';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { Textarea } from '@/shared/ui/textarea';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
 export function WorkspaceProjectsPage() {
   const { workspaceId = '' } = useParams();
+  const navigate = useNavigate();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
+  const [creatingProduct, setCreatingProduct] = useState<'diagrams' | null>(null);
 
   const canCreate = canCreateProject(workspace?.role);
 
@@ -49,34 +51,26 @@ export function WorkspaceProjectsPage() {
     if (workspaceId) load();
   }, [load, workspaceId]);
 
-  const createProject = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const createDiagramProject = async () => {
+    if (!workspace) return;
+
     setError('');
-
-    const trimmedName = name.trim();
-    const trimmedDescription = description.trim();
-    if (!trimmedName || trimmedName.length > 120) {
-      setError('Название проекта обязательно, максимум 120 символов');
-      return;
-    }
-    if (trimmedDescription.length > 500) {
-      setError('Описание проекта максимум 500 символов');
-      return;
-    }
-
-    setIsCreating(true);
+    setCreatingProduct('diagrams');
     try {
+      const createdAt = new Date();
+      const projectName = `Diagram project ${createdAt.toLocaleDateString('en-CA')}`;
       const project = await mainApi.createProject(workspaceId, {
-        name: trimmedName,
-        description: trimmedDescription || undefined,
+        name: projectName,
+        type: 'DIAGRAM',
       });
-      setProjects((current) => [project, ...current]);
-      setName('');
-      setDescription('');
+      const diagram = await mainApi.createDiagram(project.id, {
+        name: 'Payment flow',
+      });
+      navigate(`/diagrams/editor/${diagram.id}`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
-      setIsCreating(false);
+      setCreatingProduct(null);
     }
   };
 
@@ -97,53 +91,66 @@ export function WorkspaceProjectsPage() {
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="mt-4 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-        <Card>
+      <section className="mt-4 grid gap-6">
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">Products</h2>
+              <p className="text-muted-foreground text-sm">
+                Choose a product to create a project and open its editor.
+              </p>
+            </div>
+            {workspace ? (
+              <Badge variant="outline" className="gap-1.5">
+                <ShieldCheck className="size-3.5" />
+                Security-first workspace
+              </Badge>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <Card className="gap-4 rounded-lg py-5">
+              <CardHeader className="gap-2 px-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-md">
+                    <Network className="size-5" />
+                  </span>
+                  <Badge variant="secondary">MVP</Badge>
+                </div>
+                <div className="grid gap-1">
+                  <CardTitle className="text-base">Diagrams</CardTitle>
+                  <CardDescription>
+                    Payment flow схемы для документации, share и будущего embed.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="grid gap-3 px-5">
+                {!canCreate && workspace ? (
+                  <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                    <Lock className="size-3.5" />
+                    Только OWNER или ADMIN могут создавать проекты
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  onClick={createDiagramProject}
+                  disabled={!canCreate || creatingProduct === 'diagrams' || isLoading}
+                  className="w-full justify-between"
+                >
+                  <span>{creatingProduct === 'diagrams' ? 'Creating...' : 'Start diagram'}</span>
+                  <ArrowRight />
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <Card className="rounded-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <FolderKanban className="size-4" />
-              Create project
+              Existing projects
             </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="grid gap-4" onSubmit={createProject}>
-              <div className="grid gap-2">
-                <Label htmlFor="project-name">Name</Label>
-                <Input
-                  id="project-name"
-                  value={name}
-                  maxLength={120}
-                  onChange={(event) => setName(event.target.value)}
-                  disabled={!canCreate}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="project-description">Description</Label>
-                <Textarea
-                  id="project-description"
-                  value={description}
-                  maxLength={500}
-                  onChange={(event) => setDescription(event.target.value)}
-                  disabled={!canCreate}
-                />
-              </div>
-              {!canCreate && workspace ? (
-                <p className="text-muted-foreground flex items-center gap-2 text-xs">
-                  <Lock className="size-3.5" />
-                  Только OWNER или ADMIN могут создавать проекты
-                </p>
-              ) : null}
-              <Button type="submit" disabled={!canCreate || isCreating}>
-                <Plus />
-                {isCreating ? 'Creating...' : 'Create project'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Projects</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
@@ -154,12 +161,15 @@ export function WorkspaceProjectsPage() {
               {projects.map((project) => (
                 <Link
                   key={project.id}
-                  to={`/projects/${project.id}/diagrams`}
+                  to={`/main/projects/${project.id}/diagrams`}
                   className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
                 >
-                  <strong className="text-sm font-medium">{project.name}</strong>
+                  <span className="flex items-center justify-between gap-3">
+                    <strong className="text-sm font-medium">{project.name}</strong>
+                    <Badge variant="secondary">{project.type ?? 'DIAGRAM'}</Badge>
+                  </span>
                   <span className="text-muted-foreground truncate text-sm">
-                    {project.description || 'No description'}
+                    {project.description || 'Open project diagrams'}
                   </span>
                 </Link>
               ))}

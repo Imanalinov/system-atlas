@@ -2,11 +2,7 @@
 
 import {
   addEdge,
-  Background,
-  Controls,
   MarkerType,
-  MiniMap,
-  ReactFlow,
   useEdgesState,
   useNodesState,
   type Connection,
@@ -16,6 +12,7 @@ import { Hexagon, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
+import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
@@ -235,27 +232,21 @@ export function EditorPage() {
           </div>
         </aside>
 
-        <section className="bg-muted/30 min-w-0 flex-1">
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onSelectionChange={onSelectionChange}
-            fitView
-            fitViewOptions={{ padding: 0.18 }}
-            defaultEdgeOptions={{
-              type: 'smoothstep',
-              markerEnd: { type: MarkerType.ArrowClosed },
-            }}
-          >
-            <Background className="!bg-transparent" gap={24} />
-            <MiniMap pannable zoomable />
-            <Controls />
-          </ReactFlow>
-        </section>
+        <AtlasCanvas
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onSelectionChange={onSelectionChange}
+          fitView
+          fitViewOptions={{ padding: 0.18 }}
+          defaultEdgeOptions={{
+            type: 'smoothstep',
+            markerEnd: { type: MarkerType.ArrowClosed },
+          }}
+        />
 
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">
           <div className="mb-3 flex items-center justify-between">

@@ -93,7 +93,7 @@ export function ProjectDiagramsPage() {
         action={
           workspace ? (
             <Button asChild variant="outline" size="sm">
-              <Link to={`/workspaces/${workspace.id}/projects`}>Back to projects</Link>
+              <Link to={`/main/workspaces/${workspace.id}/projects`}>Back to projects</Link>
             </Button>
           ) : null
         }

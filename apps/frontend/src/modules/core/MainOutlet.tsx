@@ -149,8 +149,8 @@ export function MainOutlet() {
     .toUpperCase();
 
   return (
-    <div className="bg-background flex min-h-screen">
-      <aside className="bg-sidebar border-sidebar-border flex w-64 shrink-0 flex-col gap-4 border-r p-4">
+    <div className="bg-background flex min-h-screen flex-col md:flex-row">
+      <aside className="bg-sidebar border-sidebar-border flex w-full shrink-0 flex-col gap-4 border-b p-4 md:min-h-screen md:w-64 md:border-r md:border-b-0">
         <Link to="/" className="flex items-center gap-2 px-1 py-1">
           <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg shadow-sm">
             <Hexagon className="size-[18px]" />
@@ -219,7 +219,7 @@ export function MainOutlet() {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
+      <main className="min-w-0 flex-1 overflow-auto">
         <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">
           <Outlet />
         </div>
