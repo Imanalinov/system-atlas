@@ -234,6 +234,16 @@ PostgreSQL schemas используются как database namespaces:
 - Когда backend работает за одним trusted proxy, включать Express `trust proxy`, чтобы rate limiting использовал real client IP из proxy headers.
 - Не выставлять backend напрямую в интернет при доверии forwarded IP headers; proxy должен быть public entrypoint.
 
+## Product Security Priority
+
+Security-first подход является backend-приоритетом направления `diagrams`. Backend должен оставаться источником истины для access control, ownership, publish/share/embed правил и guest mode.
+
+Frontend-гейты используются только для UX и не считаются security boundary. Любое действие чтения или изменения workspace, project, diagram, public link, embed или guest draft должно проверяться на backend.
+
+Публичность схем должна быть явной. Publish/share/embed flows не должны случайно открывать private diagram data, workspace metadata или project metadata сверх нужного минимума для публичного просмотра.
+
+Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed, guest drafts, хранению чувствительных данных и auditability ключевых действий.
+
 ## Cron Tasks
 
 - Документировать каждую согласованную scheduled backend task в этом разделе перед реализацией.
