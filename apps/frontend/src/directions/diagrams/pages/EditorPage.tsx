@@ -19,9 +19,11 @@ import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { PaymentNodeComponent } from '../components/PaymentNode';
+import { LabeledEdge } from '../components/LabeledEdge';
 import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types/payment';
 
 const nodeTypes = { paymentNode: PaymentNodeComponent };
+const edgeTypes = { labeled: LabeledEdge };
 
 const blockKinds: Array<{ kind: PaymentNodeKind; label: string }> = [
   { kind: 'actor', label: 'Customer' },
@@ -104,9 +106,8 @@ export function EditorPage() {
           {
             ...connection,
             id: `e-${connection.source}-${connection.target}-${Date.now()}`,
-            type: 'smoothstep',
-            label: 'Next',
-            data: { label: 'Next' },
+            type: 'labeled',
+            data: { label: 'Next', labelPosition: 0.5 },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
           current,
@@ -236,6 +237,7 @@ export function EditorPage() {
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
@@ -243,7 +245,7 @@ export function EditorPage() {
           fitView
           fitViewOptions={{ padding: 0.18 }}
           defaultEdgeOptions={{
-            type: 'smoothstep',
+            type: 'labeled',
             markerEnd: { type: MarkerType.ArrowClosed },
           }}
         />

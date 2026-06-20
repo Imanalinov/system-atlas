@@ -18,6 +18,8 @@ export type PaymentNodeData = {
 
 export type PaymentEdgeData = {
   label?: string;
+  // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
+  labelPosition?: number;
 };
 
 export type PaymentNode = Node<PaymentNodeData>;

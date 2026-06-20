@@ -67,6 +67,19 @@
 - drag по пустому месту — рамка выделения;
 - drag по ноде — перемещение ноды.
 
+## Edge label
+
+Принятое решение:
+
+> Подпись связи (edge label) независима от геометрии линии и перемещается вдоль неё мышкой. Позиция подписи сохраняется на backend.
+
+Детали:
+
+- Связь рисует кастомный edge `components/LabeledEdge`: линия (`BaseEdge`) и подпись (`EdgeLabelRenderer`) — отдельные сущности, подпись больше не привязана к центру линии.
+- Позиция подписи хранится во фронте как `edge.data.labelPosition` (0..1 вдоль пути), drag проецирует курсор на ближайшую точку линии.
+- При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
+- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом payment-формы фронта в backend DTO; localStorage остаётся offline-fallback.
+
 ## Workspace product launcher
 
 Принятое решение:

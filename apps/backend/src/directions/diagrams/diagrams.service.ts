@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ProjectsService } from '../../core/projects/projects.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
+import { UpdateDiagramDto } from './dto/update-diagram.dto';
 
 @Injectable()
 export class DiagramsService {
@@ -23,6 +24,49 @@ export class DiagramsService {
       name: createDiagramDto.name.trim(),
       description: createDiagramDto.description?.trim(),
     });
+  }
+
+  async replaceContent(
+    diagramId: string,
+    updateDiagramDto: UpdateDiagramDto,
+    userId: string,
+  ) {
+    const existing = await this.diagramsRepository.findByIdForUser(
+      diagramId,
+      userId,
+    );
+
+    if (!existing) {
+      throw new NotFoundException('Diagram not found');
+    }
+
+    await this.projectsService.assertCreateDiagramAccess(
+      existing.projectId,
+      userId,
+    );
+
+    await this.diagramsRepository.replaceContent(diagramId, {
+      name: updateDiagramDto.name?.trim(),
+      nodes: updateDiagramDto.nodes.map((node) => ({
+        id: node.id,
+        type: node.type,
+        title: node.title.trim(),
+        description: node.description?.trim(),
+        positionX: node.positionX,
+        positionY: node.positionY,
+        metadata: node.metadata,
+      })),
+      edges: updateDiagramDto.edges.map((edge) => ({
+        id: edge.id,
+        sourceNodeId: edge.sourceNodeId,
+        targetNodeId: edge.targetNodeId,
+        label: edge.label?.trim(),
+        metadata: edge.metadata,
+      })),
+      layout: updateDiagramDto.layout,
+    });
+
+    return this.findByIdForUser(diagramId, userId);
   }
 
   async findManyForProject(projectId: string, userId: string) {

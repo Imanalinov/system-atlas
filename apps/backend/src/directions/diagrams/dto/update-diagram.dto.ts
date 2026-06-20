@@ -1,0 +1,128 @@
+// Описывает тело запроса полной замены контента диаграммы (nodes, edges, layout).
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+export class UpdateDiagramNodeDto {
+  @ApiProperty({ example: 'actor-1717000000000' })
+  @IsString()
+  @MinLength(1)
+  id: string;
+
+  @ApiProperty({ example: 'actor' })
+  @IsString()
+  type: string;
+
+  @ApiProperty({ example: 'Customer' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title: string;
+
+  @ApiPropertyOptional({ example: 'Initiates the payment.', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiProperty({ example: 120 })
+  @IsNumber()
+  positionX: number;
+
+  @ApiProperty({ example: 80 })
+  @IsNumber()
+  positionY: number;
+
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, nullable: true })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+}
+
+export class UpdateDiagramEdgeDto {
+  @ApiProperty({ example: 'e-actor-merchant-1717000000000' })
+  @IsString()
+  @MinLength(1)
+  id: string;
+
+  @ApiProperty({ example: 'actor-1717000000000' })
+  @IsString()
+  @MinLength(1)
+  sourceNodeId: string;
+
+  @ApiProperty({ example: 'merchant-1717000000001' })
+  @IsString()
+  @MinLength(1)
+  targetNodeId: string;
+
+  @ApiPropertyOptional({ example: 'Next', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  label?: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description: 'Произвольные данные связи, включая labelPosition (0..1).',
+  })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+}
+
+export class UpdateDiagramLayoutDto {
+  @ApiProperty({ example: 0 })
+  @IsNumber()
+  viewportX: number;
+
+  @ApiProperty({ example: 0 })
+  @IsNumber()
+  viewportY: number;
+
+  @ApiProperty({ example: 1 })
+  @IsNumber()
+  zoom: number;
+
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, nullable: true })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+}
+
+export class UpdateDiagramDto {
+  @ApiPropertyOptional({ example: 'Auth Flow', minLength: 1, maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiProperty({ type: [UpdateDiagramNodeDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UpdateDiagramNodeDto)
+  nodes: UpdateDiagramNodeDto[];
+
+  @ApiProperty({ type: [UpdateDiagramEdgeDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UpdateDiagramEdgeDto)
+  edges: UpdateDiagramEdgeDto[];
+
+  @ApiPropertyOptional({ type: UpdateDiagramLayoutDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UpdateDiagramLayoutDto)
+  layout?: UpdateDiagramLayoutDto;
+}

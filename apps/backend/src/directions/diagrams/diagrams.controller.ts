@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -23,6 +24,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { DiagramsService } from './diagrams.service';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
+import { UpdateDiagramDto } from './dto/update-diagram.dto';
 import {
   DiagramDetailResponseDto,
   DiagramResponseDto,
@@ -77,5 +79,20 @@ export class DiagramsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.findByIdForUser(diagramId, request.user.id);
+  }
+
+  @Put('diagrams/:diagramId')
+  @ApiOperation({ summary: 'Replace diagram content (nodes, edges, layout)' })
+  @ApiOkResponse({ type: DiagramDetailResponseDto })
+  replaceContent(
+    @Param('diagramId') diagramId: string,
+    @Body() updateDiagramDto: UpdateDiagramDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.replaceContent(
+      diagramId,
+      updateDiagramDto,
+      request.user.id,
+    );
   }
 }
