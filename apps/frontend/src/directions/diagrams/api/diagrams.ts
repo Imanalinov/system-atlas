@@ -1,9 +1,14 @@
-// Отвечает за загрузку и сохранение payment-диаграммы: backend через apiRequest + localStorage fallback.
+// Отвечает за загрузку и сохранение диаграммы: backend через apiRequest + localStorage fallback + маппинг.
 
 import { MarkerType } from '@xyflow/react';
 import { apiRequest } from '@/shared/api/http';
-import type { DiagramDetail } from '../types/editor';
-import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeKind } from '../types/payment';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  DiagramDetail,
+  DiagramNodeKind,
+  EditorDiagram,
+} from '../types/editor';
 
 const STORAGE_PREFIX = 'system-atlas:diagram:';
 
@@ -33,22 +38,23 @@ type UpdateDiagramPayload = {
   }>;
 };
 
-// backend DiagramDetail -> React Flow payment-диаграмма.
-const fromApi = (detail: DiagramDetail): Diagram => ({
+// backend DiagramDetail -> React Flow модель диаграммы.
+export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   id: detail.id,
+  projectId: detail.projectId,
   title: detail.name,
   createdAt: detail.createdAt,
   updatedAt: detail.updatedAt,
   nodes: detail.nodes.map((node) => ({
     id: node.id,
-    type: 'paymentNode',
+    type: 'diagramNode',
     position: { x: node.positionX, y: node.positionY },
     data: {
-      kind: node.type as PaymentNodeKind,
-      label: node.title,
-      note: node.description ?? undefined,
+      type: node.type as DiagramNodeKind,
+      title: node.title,
+      description: node.description ?? undefined,
     },
-  })) as PaymentNode[],
+  })) as CanvasFlowNode[],
   edges: detail.edges.map((edge) => ({
     id: edge.id,
     type: 'labeled',
@@ -62,17 +68,17 @@ const fromApi = (detail: DiagramDetail): Diagram => ({
           ? edge.metadata.labelPosition
           : undefined,
     },
-  })) as PaymentEdge[],
+  })) as CanvasFlowEdge[],
 });
 
-// React Flow payment-диаграмма -> тело запроса backend.
-const toUpdatePayload = (diagram: Diagram): UpdateDiagramPayload => ({
+// React Flow модель диаграммы -> тело запроса backend.
+export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
   name: diagram.title,
   nodes: diagram.nodes.map((node) => ({
     id: node.id,
-    type: node.data.kind,
-    title: node.data.label,
-    description: node.data.note,
+    type: node.data.type,
+    title: node.data.title,
+    description: node.data.description,
     positionX: node.position.x,
     positionY: node.position.y,
   })),
@@ -88,9 +94,9 @@ const toUpdatePayload = (diagram: Diagram): UpdateDiagramPayload => ({
   })),
 });
 
-const saveLocal = (diagram: Diagram): Diagram => {
+const saveLocal = (diagram: EditorDiagram): EditorDiagram => {
   const id = diagram.id ?? makeId('diagram');
-  const saved: Diagram = {
+  const saved: EditorDiagram = {
     ...diagram,
     id,
     createdAt: diagram.createdAt ?? now(),
@@ -101,20 +107,20 @@ const saveLocal = (diagram: Diagram): Diagram => {
   return saved;
 };
 
-export async function getDiagram(id: string): Promise<Diagram> {
+export async function getDiagram(id: string): Promise<EditorDiagram> {
   try {
     const detail = await apiRequest<DiagramDetail>(`/diagrams/${id}`);
-    return fromApi(detail);
+    return fromDetail(detail);
   } catch {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${id}`);
     if (!raw) {
       throw new Error('Diagram not found');
     }
-    return JSON.parse(raw) as Diagram;
+    return JSON.parse(raw) as EditorDiagram;
   }
 }
 
-export async function saveDiagram(diagram: Diagram): Promise<Diagram> {
+export async function saveDiagram(diagram: EditorDiagram): Promise<EditorDiagram> {
   // На backend сохраняем только существующую диаграмму: создание нового требует projectId.
   if (diagram.id) {
     try {
@@ -122,7 +128,7 @@ export async function saveDiagram(diagram: Diagram): Promise<Diagram> {
         method: 'PUT',
         body: toUpdatePayload(diagram),
       });
-      return fromApi(detail);
+      return fromDetail(detail);
     } catch {
       return saveLocal(diagram);
     }

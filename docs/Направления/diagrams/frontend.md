@@ -53,6 +53,12 @@
 
 Это решение важно для будущих продуктов: `system-map`, `infrastructure`, `entity-details` и `ai-assistant` смогут использовать тот же общий canvas, но собирать собственные editor screens со своей логикой и UX.
 
+Уточнение (единый экран): редактор и просмотр диаграммы — это один экран `pages/EditorPage`, а не два. Доступ к редактированию определяется ролью workspace: `VIEWER` получает read-only режим (без палитры блоков, без Save, ноды/подписи не двигаются), остальные роли (`canCreateDiagram`) — полноценное редактирование. Отдельной read-only страницы нет; старые ссылки `/diagrams/:diagramId` редиректят на `/diagrams/editor/:diagramId`.
+
+Каноничная модель данных canvas едина: типы в `types/editor.ts` (`CanvasFlowNode`, `CanvasFlowEdge`, `EditorDiagram`), маппинг backend ↔ React Flow в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`), один компонент ноды `components/DiagramNode` и edge `components/LabeledEdge`. Payment-специфичные типы и компоненты удалены.
+
+Таксономия типов нод генеричная (`DiagramNodeKind`: `service / database / external / component / queue / actor`) — общая для палитры, отрисовки и хранения; payment-виды (actor/merchant/bank/...) убраны вместе с payment-пресетом. См. [business.md](business.md).
+
 ## Canvas navigation
 
 Принятое решение:
@@ -77,8 +83,9 @@
 
 - Связь рисует кастомный edge `components/LabeledEdge`: линия (`BaseEdge`) и подпись (`EdgeLabelRenderer`) — отдельные сущности, подпись больше не привязана к центру линии.
 - Позиция подписи хранится во фронте как `edge.data.labelPosition` (0..1 вдоль пути), drag проецирует курсор на ближайшую точку линии.
+- В read-only режиме (`VIEWER`) подпись не перетаскивается: `edge.data.editable=false` отключает drag-хендлеры.
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
-- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом payment-формы фронта в backend DTO; localStorage остаётся offline-fallback.
+- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO; localStorage остаётся offline-fallback.
 
 ## Workspace product launcher
 

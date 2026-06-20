@@ -1,4 +1,4 @@
-// Отвечает за редактор payment-схемы: canvas, блоки и свойства.
+// Отвечает за единый экран диаграммы: canvas, блоки и свойства; read-only режим по роли workspace.
 
 import {
   addEdge,
@@ -8,7 +8,7 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Hexagon, Plus, Save, Trash2 } from 'lucide-react';
+import { Hexagon, Lock, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -16,33 +16,49 @@ import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
+import { mainApi } from '@/modules/core/api';
+import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { createBlankDiagram } from '../data/blankDiagram';
-import { PaymentNodeComponent } from '../components/PaymentNode';
+import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
-import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types/payment';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  CanvasNodeData,
+  DiagramNodeKind,
+  EditorDiagram,
+} from '../types/editor';
 
-const nodeTypes = { paymentNode: PaymentNodeComponent };
+const nodeTypes = { diagramNode: DiagramNode };
 const edgeTypes = { labeled: LabeledEdge };
 
-const blockKinds: Array<{ kind: PaymentNodeKind; label: string }> = [
-  { kind: 'actor', label: 'Customer' },
-  { kind: 'merchant', label: 'Checkout Page' },
-  { kind: 'backend', label: 'Merchant Backend' },
-  { kind: 'payment', label: 'Payment API' },
-  { kind: 'bank', label: 'Bank / Network' },
-  { kind: 'optional', label: 'Optional 3DS' },
-  { kind: 'webhook', label: 'Webhook Endpoint' },
-  { kind: 'database', label: 'Order System' },
+const blockKinds: Array<{ kind: DiagramNodeKind; label: string }> = [
+  { kind: 'service', label: 'Service' },
+  { kind: 'database', label: 'Database' },
+  { kind: 'external', label: 'External' },
+  { kind: 'component', label: 'Component' },
+  { kind: 'queue', label: 'Queue' },
+  { kind: 'actor', label: 'Actor' },
 ];
+
+type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
+
+type AccessMeta = {
+  workspaceName?: string;
+  projectName?: string;
+  role?: WorkspaceRole;
+};
 
 export function EditorPage() {
   const { diagramId } = useParams();
   const navigate = useNavigate();
-  const [diagramMeta, setDiagramMeta] = useState<Pick<Diagram, 'id' | 'createdAt' | 'updatedAt'>>({});
+  const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
+  const [access, setAccess] = useState<AccessMeta>({});
+  const [editable, setEditable] = useState(true);
   const [title, setTitle] = useState('Untitled diagram');
-  const [nodes, setNodes, onNodesChange] = useNodesState<PaymentNode>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<PaymentEdge>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasFlowEdge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [status, setStatus] = useState('Ready');
@@ -55,17 +71,42 @@ export function EditorPage() {
       try {
         const diagram = diagramId ? await getDiagram(diagramId) : createBlankDiagram();
         if (!mounted) return;
+
+        // Роль определяет, доступно ли редактирование (VIEWER — read-only).
+        let canEdit = true;
+        let accessMeta: AccessMeta = {};
+        if (diagram.projectId) {
+          try {
+            const project = await mainApi.getProject(diagram.projectId);
+            const workspace = await mainApi.getWorkspace(project.workspaceId);
+            if (!mounted) return;
+            canEdit = canCreateDiagram(workspace.role);
+            accessMeta = {
+              workspaceName: workspace.name,
+              projectName: project.name,
+              role: workspace.role,
+            };
+          } catch {
+            // Метаданные доступа не критичны для отображения диаграммы.
+          }
+        }
+
         setDiagramMeta({
           id: diagram.id,
+          projectId: diagram.projectId,
           createdAt: diagram.createdAt,
           updatedAt: diagram.updatedAt,
         });
+        setAccess(accessMeta);
+        setEditable(canEdit);
         setTitle(diagram.title);
         setNodes(diagram.nodes);
-        setEdges(diagram.edges);
-        setStatus('Ready');
+        setEdges(diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })));
+        setStatus(canEdit ? 'Ready' : 'Read-only');
       } catch {
         const fallback = createBlankDiagram();
+        if (!mounted) return;
+        setEditable(true);
         setTitle(fallback.title);
         setNodes(fallback.nodes);
         setEdges(fallback.edges);
@@ -80,21 +121,21 @@ export function EditorPage() {
   }, [diagramId, setEdges, setNodes]);
 
   const selectedNode = useMemo(
-    () => nodes.find((node) => node.id === selectedNodeId) as PaymentNode | undefined,
+    () => nodes.find((node) => node.id === selectedNodeId),
     [nodes, selectedNodeId],
   );
 
   const selectedEdge = useMemo(
-    () => edges.find((edge) => edge.id === selectedEdgeId) as PaymentEdge | undefined,
+    () => edges.find((edge) => edge.id === selectedEdgeId),
     [edges, selectedEdgeId],
   );
 
-  const diagram: Diagram = useMemo(
+  const diagram: EditorDiagram = useMemo(
     () => ({
       ...diagramMeta,
       title,
-      nodes: nodes as PaymentNode[],
-      edges: edges as PaymentEdge[],
+      nodes,
+      edges,
     }),
     [diagramMeta, edges, nodes, title],
   );
@@ -102,12 +143,12 @@ export function EditorPage() {
   const onConnect = useCallback(
     (connection: Connection) => {
       setEdges((current) =>
-        addEdge(
+        addEdge<CanvasFlowEdge>(
           {
             ...connection,
             id: `e-${connection.source}-${connection.target}-${Date.now()}`,
             type: 'labeled',
-            data: { label: 'Next', labelPosition: 0.5 },
+            data: { label: 'Next', labelPosition: 0.5, editable: true },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
           current,
@@ -122,17 +163,17 @@ export function EditorPage() {
     setSelectedEdgeId(edges[0]?.id ?? null);
   }, []);
 
-  const addBlock = (kind: PaymentNodeKind, label: string) => {
-    const newNode: PaymentNode = {
+  const addBlock = (kind: DiagramNodeKind, title: string) => {
+    const newNode: CanvasFlowNode = {
       id: `${kind}-${Date.now()}`,
-      type: 'paymentNode',
+      type: 'diagramNode',
       position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
-      data: { kind, label },
+      data: { type: kind, title },
     };
     setNodes((current) => [...current, newNode]);
   };
 
-  const updateSelectedNode = (patch: Partial<PaymentNodeData>) => {
+  const updateSelectedNode = (patch: Partial<CanvasNodeData>) => {
     if (!selectedNodeId) return;
     setNodes((current) =>
       current.map((node) =>
@@ -145,7 +186,7 @@ export function EditorPage() {
     if (!selectedEdgeId) return;
     setEdges((current) =>
       current.map((edge) =>
-        edge.id === selectedEdgeId ? { ...edge, label, data: { ...edge.data, label } } : edge,
+        edge.id === selectedEdgeId ? { ...edge, data: { ...edge.data, label } } : edge,
       ),
     );
   };
@@ -171,12 +212,13 @@ export function EditorPage() {
     const saved = await saveDiagram(diagram);
     setDiagramMeta({
       id: saved.id,
+      projectId: saved.projectId ?? diagramMeta.projectId,
       createdAt: saved.createdAt,
       updatedAt: saved.updatedAt,
     });
     setTitle(saved.title);
     setNodes(saved.nodes);
-    setEdges(saved.edges);
+    setEdges(saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })));
     setStatus('Saved');
 
     if (!diagramId && saved.id) {
@@ -199,39 +241,55 @@ export function EditorPage() {
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           className="max-w-xs"
+          disabled={!editable}
         />
+
+        {access.workspaceName ? (
+          <span className="text-muted-foreground hidden text-xs md:inline">
+            {access.workspaceName} · {access.projectName} · {access.role}
+          </span>
+        ) : null}
 
         <div className="ml-auto flex items-center gap-2">
           <span className="text-muted-foreground mr-1 text-xs">{status}</span>
-          <Button variant="outline" size="sm" type="button" onClick={save}>
-            <Save />
-            Save
-          </Button>
+          {editable ? (
+            <Button variant="outline" size="sm" type="button" onClick={save}>
+              <Save />
+              Save
+            </Button>
+          ) : (
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <Lock className="size-3.5" />
+              Read-only
+            </span>
+          )}
           <ThemeToggle />
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="bg-sidebar w-56 shrink-0 overflow-auto border-r p-3">
-          <p className="text-muted-foreground mb-2 px-1 text-xs font-medium tracking-wide uppercase">
-            Blocks
-          </p>
-          <div className="grid gap-1.5">
-            {blockKinds.map((block) => (
-              <Button
-                key={block.kind}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="justify-start"
-                onClick={() => addBlock(block.kind, block.label)}
-              >
-                <Plus />
-                {block.label}
-              </Button>
-            ))}
-          </div>
-        </aside>
+        {editable ? (
+          <aside className="bg-sidebar w-56 shrink-0 overflow-auto border-r p-3">
+            <p className="text-muted-foreground mb-2 px-1 text-xs font-medium tracking-wide uppercase">
+              Blocks
+            </p>
+            <div className="grid gap-1.5">
+              {blockKinds.map((block) => (
+                <Button
+                  key={block.kind}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="justify-start"
+                  onClick={() => addBlock(block.kind, block.label)}
+                >
+                  <Plus />
+                  {block.label}
+                </Button>
+              ))}
+            </div>
+          </aside>
+        ) : null}
 
         <AtlasCanvas
           nodes={nodes}
@@ -242,6 +300,8 @@ export function EditorPage() {
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
+          nodesDraggable={editable}
+          nodesConnectable={editable}
           fitView
           fitViewOptions={{ padding: 0.18 }}
           defaultEdgeOptions={{
@@ -255,7 +315,7 @@ export function EditorPage() {
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Properties
             </p>
-            {selectedNode || selectedEdge ? (
+            {editable && (selectedNode || selectedEdge) ? (
               <Button
                 variant="ghost"
                 size="icon"
@@ -275,16 +335,18 @@ export function EditorPage() {
                 <Label htmlFor="block-label">Block label</Label>
                 <Input
                   id="block-label"
-                  value={selectedNode.data.label}
-                  onChange={(event) => updateSelectedNode({ label: event.target.value })}
+                  value={selectedNode.data.title}
+                  onChange={(event) => updateSelectedNode({ title: event.target.value })}
+                  disabled={!editable}
                 />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="block-note">Note</Label>
                 <Input
                   id="block-note"
-                  value={selectedNode.data.note ?? ''}
-                  onChange={(event) => updateSelectedNode({ note: event.target.value })}
+                  value={selectedNode.data.description ?? ''}
+                  onChange={(event) => updateSelectedNode({ description: event.target.value })}
+                  disabled={!editable}
                 />
               </div>
             </div>
@@ -293,8 +355,9 @@ export function EditorPage() {
               <Label htmlFor="arrow-label">Arrow label</Label>
               <Input
                 id="arrow-label"
-                value={(selectedEdge.data?.label ?? selectedEdge.label ?? '').toString()}
+                value={(selectedEdge.data?.label ?? '').toString()}
                 onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
+                disabled={!editable}
               />
             </div>
           ) : (

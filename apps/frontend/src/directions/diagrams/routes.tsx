@@ -4,26 +4,21 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { Outlet, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 import { EditorPage } from './pages/EditorPage';
-import { DiagramPage } from './pages/DiagramPage';
+import { LegacyDiagramRedirect } from './pages/LegacyDiagramRedirect';
 
 // Layout направления — собственный ReactFlowProvider; сайдбар main не используется.
 export const diagramsRoutes: RouteObject = {
   path: 'diagrams',
   element: (
-    <ReactFlowProvider>
-      <Outlet />
-    </ReactFlowProvider>
+    <RequireAuth>
+      <ReactFlowProvider>
+        <Outlet />
+      </ReactFlowProvider>
+    </RequireAuth>
   ),
   children: [
     { path: 'editor', element: <EditorPage /> },
     { path: 'editor/:diagramId', element: <EditorPage /> },
-    {
-      path: ':diagramId',
-      element: (
-        <RequireAuth>
-          <DiagramPage />
-        </RequireAuth>
-      ),
-    },
+    { path: ':diagramId', element: <LegacyDiagramRedirect /> },
   ],
 };

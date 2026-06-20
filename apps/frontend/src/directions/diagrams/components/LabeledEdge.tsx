@@ -9,7 +9,7 @@ import {
 } from '@xyflow/react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { cn } from '@/shared/lib/utils';
-import type { PaymentEdge } from '../types/payment';
+import type { CanvasFlowEdge } from '../types/editor';
 
 const DEFAULT_LABEL_POSITION = 0.5;
 const PROJECTION_SAMPLES = 120;
@@ -28,7 +28,7 @@ export function LabeledEdge({
   style,
   data,
   selected,
-}: EdgeProps<PaymentEdge>) {
+}: EdgeProps<CanvasFlowEdge>) {
   const { setEdges, screenToFlowPosition } = useReactFlow();
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
@@ -46,6 +46,7 @@ export function LabeledEdge({
 
   const label = data?.label ?? '';
   const labelPosition = clamp01(data?.labelPosition ?? DEFAULT_LABEL_POSITION);
+  const editable = data?.editable ?? true;
 
   // Подпись живёт отдельно от линии: её точку считаем из доли вдоль пути, а не из центра edge.
   useEffect(() => {
@@ -119,16 +120,17 @@ export function LabeledEdge({
         <EdgeLabelRenderer>
           <div
             className={cn(
-              'bg-background text-foreground nodrag nopan absolute cursor-move rounded-md border px-1.5 py-0.5 text-xs shadow-sm select-none',
+              'bg-background text-foreground nodrag nopan absolute rounded-md border px-1.5 py-0.5 text-xs shadow-sm select-none',
+              editable ? 'cursor-move' : 'cursor-default',
               selected && 'ring-primary ring-1',
             )}
             style={{
               transform: `translate(-50%, -50%) translate(${labelXY.x}px, ${labelXY.y}px)`,
               pointerEvents: 'all',
             }}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
+            onPointerDown={editable ? handlePointerDown : undefined}
+            onPointerMove={editable ? handlePointerMove : undefined}
+            onPointerUp={editable ? handlePointerUp : undefined}
           >
             {label}
           </div>

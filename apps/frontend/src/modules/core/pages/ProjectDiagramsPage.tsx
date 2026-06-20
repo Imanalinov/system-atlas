@@ -76,7 +76,7 @@ export function ProjectDiagramsPage() {
       setDiagrams((current) => [diagram, ...current]);
       setName('');
       setDescription('');
-      navigate(`/diagrams/${diagram.id}`);
+      navigate(`/diagrams/editor/${diagram.id}`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -161,7 +161,7 @@ export function ProjectDiagramsPage() {
               {diagrams.map((diagram) => (
                 <Link
                   key={diagram.id}
-                  to={`/diagrams/${diagram.id}`}
+                  to={`/diagrams/editor/${diagram.id}`}
                   className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
                 >
                   <strong className="text-sm font-medium">{diagram.name}</strong>

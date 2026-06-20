@@ -175,6 +175,7 @@ PostgreSQL schemas используются как database namespaces:
 - `PUT /diagrams/:diagramId` полностью заменяет контент диаграммы (nodes, edges, layout) в одной транзакции: старые nodes/edges удаляются, новые пересоздаются. Write-доступ проверяется так же, как создание diagram.
 - Frontend владеет client-id узлов (строки вроде `actor-...`); при replace backend генерирует свои uuid и ремапит `sourceNodeId`/`targetNodeId` внутри payload. `GET` возвращает актуальные uuid.
 - Позиция подписи edge вдоль линии хранится как `labelPosition` (0..1) внутри `DiagramEdge.metadata`; отдельная колонка не вводится.
+- `DiagramNode.type` хранит генеричную таксономию типов блоков (`service / database / external / component / queue / actor`), а не payment-виды. Это frontend/продуктовая конвенция (см. [frontend.md](frontend.md), [business.md](business.md)); на backend `type` остаётся свободной строкой, API/схема не меняются.
 
 ## Core Module
 

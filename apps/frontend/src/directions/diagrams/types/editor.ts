@@ -1,6 +1,15 @@
 // Отвечает за типы editor модуля и diagram canvas DTO.
 
-import type { Node } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
+
+// Каноничная генеричная таксономия типов блоков (вместо payment-видов).
+export type DiagramNodeKind =
+  | 'service'
+  | 'database'
+  | 'external'
+  | 'component'
+  | 'queue'
+  | 'actor';
 
 export type DiagramCanvasLayout = {
   id: string;
@@ -50,9 +59,30 @@ export type DiagramDetail = {
 };
 
 export type CanvasNodeData = Record<string, unknown> & {
-  type: string;
+  type: DiagramNodeKind;
   title: string;
-  description?: string | null;
+  description?: string;
 };
 
 export type CanvasFlowNode = Node<CanvasNodeData, 'diagramNode'>;
+
+export type CanvasEdgeData = {
+  label?: string;
+  // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
+  labelPosition?: number;
+  // Можно ли таскать подпись (false в read-only режиме).
+  editable?: boolean;
+};
+
+export type CanvasFlowEdge = Edge<CanvasEdgeData, 'labeled'>;
+
+// In-memory модель диаграммы в редакторе (после маппинга из backend DiagramDetail).
+export type EditorDiagram = {
+  id?: string;
+  projectId?: string;
+  title: string;
+  nodes: CanvasFlowNode[];
+  edges: CanvasFlowEdge[];
+  createdAt?: string;
+  updatedAt?: string;
+};
