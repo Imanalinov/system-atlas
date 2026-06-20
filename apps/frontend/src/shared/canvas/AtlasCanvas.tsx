@@ -5,6 +5,7 @@ import {
   Controls,
   MiniMap,
   ReactFlow,
+  SelectionMode,
   type Edge,
   type Node,
   type ReactFlowProps,
@@ -21,6 +22,20 @@ type AtlasCanvasProps<TNode extends Node = Node, TEdge extends Edge = Edge> = Re
   wrapperClassName?: string;
 };
 
+// Figma-подобная навигация: двумя пальцами по тачпаду — панорамирование,
+// pinch и Cmd/Ctrl+scroll — зум, пробел/средняя/правая кнопка — pan,
+// drag по пустому месту — рамка выделения.
+const figmaNavigationDefaults = {
+  panOnScroll: true,
+  zoomOnScroll: false,
+  zoomOnPinch: true,
+  zoomOnDoubleClick: false,
+  panOnDrag: [1, 2],
+  panActivationKeyCode: 'Space',
+  selectionOnDrag: true,
+  selectionMode: SelectionMode.Partial,
+} satisfies Partial<ReactFlowProps>;
+
 export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge>({
   backgroundGap = 24,
   children,
@@ -32,7 +47,7 @@ export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge
 }: AtlasCanvasProps<TNode, TEdge>) {
   return (
     <section className={cn('bg-muted/30 min-w-0 flex-1', wrapperClassName)}>
-      <ReactFlow<TNode, TEdge> className={className} {...props}>
+      <ReactFlow<TNode, TEdge> className={className} {...figmaNavigationDefaults} {...props}>
         <Background className="!bg-transparent" gap={backgroundGap} />
         {showMiniMap ? <MiniMap pannable zoomable /> : null}
         {showControls ? <Controls /> : null}
