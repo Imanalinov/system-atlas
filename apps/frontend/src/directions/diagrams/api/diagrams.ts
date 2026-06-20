@@ -1,4 +1,4 @@
-import { createPaymentTemplate } from '../data/paymentTemplate';
+import { createBlankDiagram } from '../data/blankDiagram';
 import type { Diagram } from '../types/payment';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? '';
@@ -42,16 +42,16 @@ const saveLocal = (diagram: Diagram): Diagram => {
   return saved;
 };
 
-export async function createDiagramFromTemplate(): Promise<Diagram> {
-  const template = createPaymentTemplate();
+export async function createBlankDiagramRemote(): Promise<Diagram> {
+  const blank = createBlankDiagram();
 
   try {
     return await request<Diagram>('/diagrams', {
       method: 'POST',
-      body: JSON.stringify(template),
+      body: JSON.stringify(blank),
     });
   } catch {
-    return saveLocal(template);
+    return saveLocal(blank);
   }
 }
 

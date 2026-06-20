@@ -17,7 +17,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { getDiagram, saveDiagram } from '../api/diagrams';
-import { createPaymentTemplate } from '../data/paymentTemplate';
+import { createBlankDiagram } from '../data/blankDiagram';
 import { PaymentNodeComponent } from '../components/PaymentNode';
 import type { Diagram, PaymentEdge, PaymentNode, PaymentNodeData, PaymentNodeKind } from '../types/payment';
 
@@ -38,7 +38,7 @@ export function EditorPage() {
   const { diagramId } = useParams();
   const navigate = useNavigate();
   const [diagramMeta, setDiagramMeta] = useState<Pick<Diagram, 'id' | 'createdAt' | 'updatedAt'>>({});
-  const [title, setTitle] = useState('One-stage card payment');
+  const [title, setTitle] = useState('Untitled diagram');
   const [nodes, setNodes, onNodesChange] = useNodesState<PaymentNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<PaymentEdge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function EditorPage() {
     async function load() {
       setStatus('Loading...');
       try {
-        const diagram = diagramId ? await getDiagram(diagramId) : createPaymentTemplate();
+        const diagram = diagramId ? await getDiagram(diagramId) : createBlankDiagram();
         if (!mounted) return;
         setDiagramMeta({
           id: diagram.id,
@@ -63,11 +63,11 @@ export function EditorPage() {
         setEdges(diagram.edges);
         setStatus('Ready');
       } catch {
-        const fallback = createPaymentTemplate();
+        const fallback = createBlankDiagram();
         setTitle(fallback.title);
         setNodes(fallback.nodes);
         setEdges(fallback.edges);
-        setStatus('Draft template loaded');
+        setStatus('Blank diagram');
       }
     }
 
