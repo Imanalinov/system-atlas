@@ -13,8 +13,11 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { BLOCK_ACCENT_TOKENS, resolveBlockAccent } from '../presets/accents';
-import type { BlockFieldType } from '../types/presets';
+import type { BlockFieldType, BlockPresetCategory } from '../types/presets';
 import { IconPicker } from './IconPicker';
+
+// Спец-значение пункта «без сегмента» в выборе категории.
+const NO_CATEGORY = '__none__';
 
 export type DraftField = {
   uid: string;
@@ -31,6 +34,7 @@ export type DraftPreset = {
   name: string;
   icon: string;
   accent: string;
+  categoryId: string | null;
   fields: DraftField[];
 };
 
@@ -56,6 +60,7 @@ export const makeDraftField = (): DraftField => ({
 
 type BlockPresetEditorProps = {
   draft: DraftPreset;
+  categories: BlockPresetCategory[];
   isSaving: boolean;
   onChange: (draft: DraftPreset) => void;
   onSubmit: () => void;
@@ -65,6 +70,7 @@ type BlockPresetEditorProps = {
 
 export function BlockPresetEditor({
   draft,
+  categories,
   isSaving,
   onChange,
   onSubmit,
@@ -134,6 +140,28 @@ export function BlockPresetEditor({
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      <div className="grid gap-2 sm:max-w-xs">
+        <Label>Segment</Label>
+        <Select
+          value={draft.categoryId ?? NO_CATEGORY}
+          onValueChange={(value) =>
+            patch({ categoryId: value === NO_CATEGORY ? null : value })
+          }
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_CATEGORY}>No segment</SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category.id} value={category.id}>
+                {category.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid gap-3">

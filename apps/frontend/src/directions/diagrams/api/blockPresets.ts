@@ -3,12 +3,18 @@
 import { apiRequest } from '@/shared/api/http';
 import type {
   BlockPreset,
+  BlockPresetCategory,
   CreateBlockPresetPayload,
   UpdateBlockPresetPayload,
 } from '../types/presets';
 
 export const getBlockPresets = (workspaceId: string) =>
   apiRequest<BlockPreset[]>(`/workspaces/${workspaceId}/block-presets`);
+
+export const getBlockPresetCategories = (workspaceId: string) =>
+  apiRequest<BlockPresetCategory[]>(
+    `/workspaces/${workspaceId}/block-preset-categories`,
+  );
 
 export const createBlockPreset = (
   workspaceId: string,

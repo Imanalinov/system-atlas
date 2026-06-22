@@ -1,7 +1,7 @@
 // Отвечает за управление пресетами блоков workspace (CRUD пресета и его кастомных полей).
 
-import { Boxes, Lock, Pencil, Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Boxes, Lock, Pencil, Plus, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { mainApi } from '@/modules/core/api';
@@ -11,10 +11,12 @@ import { canCreateDiagram } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import {
   createBlockPreset,
   deleteBlockPreset,
+  getBlockPresetCategories,
   getBlockPresets,
   updateBlockPreset,
 } from '../api/blockPresets';
@@ -25,13 +27,21 @@ import {
 } from '../components/BlockPresetEditor';
 import { DEFAULT_BLOCK_ACCENT, resolveBlockAccent } from '../presets/accents';
 import { resolveBlockIcon } from '../presets/icons';
-import type { BlockPreset, BlockPresetFieldPayload } from '../types/presets';
+import type {
+  BlockPreset,
+  BlockPresetCategory,
+  BlockPresetFieldPayload,
+} from '../types/presets';
 import { cn } from '@/shared/lib/utils';
+
+const ALL_TAB = 'all';
+const UNCATEGORIZED_TAB = 'uncategorized';
 
 const newDraft = (): DraftPreset => ({
   name: '',
   icon: 'Server',
   accent: DEFAULT_BLOCK_ACCENT,
+  categoryId: null,
   fields: [],
 });
 
@@ -40,6 +50,7 @@ const presetToDraft = (preset: BlockPreset): DraftPreset => ({
   name: preset.name,
   icon: preset.icon,
   accent: preset.accent ?? DEFAULT_BLOCK_ACCENT,
+  categoryId: preset.categoryId ?? null,
   fields: preset.fields.map((field) => ({
     ...makeDraftField(),
     label: field.label,
@@ -94,7 +105,10 @@ export function WorkspaceBlockPresetsPage() {
   const { workspaceId = '' } = useParams();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
+  const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
   const [draft, setDraft] = useState<DraftPreset | null>(null);
+  const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
+  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -105,12 +119,14 @@ export function WorkspaceBlockPresetsPage() {
     setIsLoading(true);
     setError('');
     try {
-      const [workspaceData, presetData] = await Promise.all([
+      const [workspaceData, presetData, categoryData] = await Promise.all([
         mainApi.getWorkspace(workspaceId),
         getBlockPresets(workspaceId),
+        getBlockPresetCategories(workspaceId),
       ]);
       setWorkspace(workspaceData);
       setPresets(presetData);
+      setCategories(categoryData);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
@@ -121,6 +137,32 @@ export function WorkspaceBlockPresetsPage() {
   useEffect(() => {
     if (workspaceId) load();
   }, [load, workspaceId]);
+
+  // Вкладки сегментов + «Other» для пресетов без категории.
+  const tabs = useMemo(() => {
+    const base = [
+      { id: ALL_TAB, name: 'All' },
+      ...categories.map((category) => ({ id: category.id, name: category.name })),
+    ];
+    if (presets.some((preset) => !preset.categoryId)) {
+      base.push({ id: UNCATEGORIZED_TAB, name: 'Other' });
+    }
+    return base;
+  }, [categories, presets]);
+
+  const visiblePresets = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return presets.filter((preset) => {
+      const tabMatch =
+        activeTab === ALL_TAB
+          ? true
+          : activeTab === UNCATEGORIZED_TAB
+            ? !preset.categoryId
+            : preset.categoryId === activeTab;
+      const searchMatch = !query || preset.name.toLowerCase().includes(query);
+      return tabMatch && searchMatch;
+    });
+  }, [presets, activeTab, search]);
 
   const saveDraft = async () => {
     if (!draft) return;
@@ -136,9 +178,15 @@ export function WorkspaceBlockPresetsPage() {
     try {
       const payload = draftToPayload(draft);
       if (draft.id) {
-        await updateBlockPreset(workspaceId, draft.id, payload);
+        await updateBlockPreset(workspaceId, draft.id, {
+          ...payload,
+          categoryId: draft.categoryId,
+        });
       } else {
-        await createBlockPreset(workspaceId, payload);
+        await createBlockPreset(workspaceId, {
+          ...payload,
+          categoryId: draft.categoryId ?? undefined,
+        });
       }
       setDraft(null);
       await load();
@@ -198,6 +246,7 @@ export function WorkspaceBlockPresetsPage() {
             <CardContent>
               <BlockPresetEditor
                 draft={draft}
+                categories={categories}
                 isSaving={isSaving}
                 onChange={setDraft}
                 onSubmit={saveDraft}
@@ -218,12 +267,40 @@ export function WorkspaceBlockPresetsPage() {
               Presets
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="grid gap-4">
+            <div className="grid gap-3">
+              <div className="relative">
+                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search blocks..."
+                  className="pl-9"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {tabs.map((tab) => (
+                  <Button
+                    key={tab.id}
+                    type="button"
+                    size="sm"
+                    variant={activeTab === tab.id ? 'default' : 'outline'}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
             {isLoading ? (
               <p className="text-muted-foreground text-sm">Loading presets...</p>
             ) : null}
+            {!isLoading && visiblePresets.length === 0 ? (
+              <p className="text-muted-foreground text-sm">No presets found.</p>
+            ) : null}
             <div className="grid gap-2">
-              {presets.map((preset) => {
+              {visiblePresets.map((preset) => {
                 const Icon = resolveBlockIcon(preset.icon);
 
                 return (
