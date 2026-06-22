@@ -87,6 +87,21 @@
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
 - `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO; localStorage остаётся offline-fallback.
 
+## Block presets
+
+Принятое решение:
+
+> Блоки редактора задаются пресетами (системные + workspace), а не хардкодом. Палитра и рендер нод data-driven; кастомные поля пресета редактируются в Properties.
+
+Детали:
+
+- Пресеты грузятся в `EditorPage` по workspace через `api/blockPresets.ts` и раздаются нодам через `presets/presetsContext` (`PresetsProvider`/`usePreset`) — live-reference по `presetId`.
+- Иконка пресета/поля — имя из курируемого реестра `presets/icons.ts` (имя строкой в БД → lucide-компонент), цвет — токен из `presets/accents.ts`. Компонент в БД не хранится.
+- Нода (`CanvasNodeData`) хранит `presetId`, ключ пресета `type`, `title`, `description` и значения полей `fields`; `presetId` и `metadata.fields` проходят через `fromDetail`/`toUpdatePayload` (см. [backend.md](backend.md)).
+- Кастомные поля рисует `components/BlockFieldsForm` по схеме пресета (типы `text / long-text / link / number / date / boolean / select`); значения пишутся в `node.data.fields`.
+- Менеджер пресетов — страница направления `pages/WorkspaceBlockPresetsPage` (CRUD пресета и полей, `components/BlockPresetEditor`, `components/IconPicker`). Доступ — роли `canCreateDiagram`; системные пресеты read-only.
+- Страница менеджера встроена в settings-шелл `core`: маршрут `/main/workspaces/:id/settings/block-presets` и пункт сайдбара объявлены в `modules/core` и импортируют страницу из `directions/diagrams` (единичная composition-связь в роутере, не бизнес-логика в core).
+
 ## Workspace product launcher
 
 Принятое решение:

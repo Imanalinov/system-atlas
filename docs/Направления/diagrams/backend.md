@@ -77,6 +77,7 @@ apps/backend/src/
 - `workspace-invitations`
 - `projects`
 - `diagrams`
+- `block-presets` (submodule направления `diagrams`)
 
 Publishing и embed routes сейчас остаются тонкими flows внутри diagrams controller/service, чтобы MVP был небольшим.
 
@@ -175,7 +176,22 @@ PostgreSQL schemas используются как database namespaces:
 - `PUT /diagrams/:diagramId` полностью заменяет контент диаграммы (nodes, edges, layout) в одной транзакции: старые nodes/edges удаляются, новые пересоздаются. Write-доступ проверяется так же, как создание diagram.
 - Frontend владеет client-id узлов (строки вроде `actor-...`); при replace backend генерирует свои uuid и ремапит `sourceNodeId`/`targetNodeId` внутри payload. `GET` возвращает актуальные uuid.
 - Позиция подписи edge вдоль линии хранится как `labelPosition` (0..1) внутри `DiagramEdge.metadata`; отдельная колонка не вводится.
-- `DiagramNode.type` хранит генеричную таксономию типов блоков (`service / database / external / component / queue / actor`), а не payment-виды. Это frontend/продуктовая конвенция (см. [frontend.md](frontend.md), [business.md](business.md)); на backend `type` остаётся свободной строкой, API/схема не меняются.
+- `DiagramNode.type` хранит ключ пресета блока (denormalized), а `DiagramNode.presetId` — ссылку на `BlockPreset` (`onDelete: SetNull`). `type` остаётся свободной строкой; набор блоков задаётся пресетами (см. ниже), а не enum.
+- Значения кастомных полей ноды хранятся в `DiagramNode.metadata.fields` (`{ fieldKey: value }`), отдельные таблицы под значения не вводятся.
+
+## Block Presets
+
+- Пресеты блоков живут в submodule `block-presets` направления `diagrams`, схема БД — `diagrams` (`BlockPreset`, `BlockPresetField`, enum `BlockFieldType`).
+- `BlockPreset.workspaceId = null` — системный пресет (read-only, доступен во всех workspace); непустой `workspaceId` — кастомный пресет workspace. Системные пресеты уникальны по `key` (partial unique index при `workspaceId IS NULL`), кастомные — по `@@unique([workspaceId, key])`.
+- Системные пресеты засеяны миграцией (`service / database / external / component / queue / actor`) с именем lucide-иконки и цветовым токеном.
+- `BlockPresetField`: `key` (slug), `label`, `icon?`, `type` (`TEXT / LONG_TEXT / LINK / NUMBER / DATE / BOOLEAN / SELECT`), `options` (Json, для `SELECT`), `isRequired`, `order`. Ключи пресета и полей генерируются из названия (уникальный slug).
+- API (workspace-scoped):
+  - `GET /workspaces/:workspaceId/block-presets` — системные + workspace пресеты (membership).
+  - `POST /workspaces/:workspaceId/block-presets` — создать кастомный пресет.
+  - `PUT /workspaces/:workspaceId/block-presets/:presetId` — обновить (поля заменяются целиком).
+  - `DELETE /workspaces/:workspaceId/block-presets/:presetId` — удалить.
+- Создавать/менять/удалять пресеты могут роли `OWNER / ADMIN / MEMBER`; системные пресеты редактировать нельзя (у них `workspaceId = null`, поэтому workspace-scoped lookup их не находит → `404`).
+- При `PUT /diagrams/:diagramId` значения кастомных полей нод валидируются против схемы пресета workspace проекта (`BlockPresetsService.validateNodeFields`): обязательность, типы, значение `SELECT` из options, доступность `presetId`.
 
 ## Core Module
 
