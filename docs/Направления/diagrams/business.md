@@ -179,6 +179,26 @@ Security-first подход является приоритетом направ
 
 ---
 
+### Сегменты клиентов и стартовые пресеты
+
+Пресеты блоков организуются по сегментам клиентов: у каждого типа клиента свой набор пресетов. Сегменты моделируются отдельной сущностью `BlockPresetCategory` (системные + возможные workspace-категории), пресет ссылается на категорию.
+
+Сейчас определяем один сегмент — **Payments** (платёжные системы/платформы, основной фокус направления). Остальные сегменты (например, API-first SaaS с публичной developer-документацией) добавим позже.
+
+Стартовые системные пресеты сегмента `payments` (сразу с преддефайненными полями):
+
+- **Client** — Channel (select: Web / Mobile app / POS, required), Region (text).
+- **Merchant backend** — Environment (select: Production / Sandbox, required), Owner team (text).
+- **Payment gateway** — Provider (text, required), API version (text), Docs (link).
+- **Bank / PSP** — Provider (text, required), Card scheme (select: Visa / Mastercard / Mir / Amex / Other).
+- **3DS / ACS** — 3DS version (select: 3DS1 / 3DS2), Required (boolean).
+- **Webhook endpoint** — URL (link, required), Events (text), Signed (boolean).
+- **Ledger / DB** — Engine (text), PCI scope (boolean).
+
+Набор может расширяться; payment flow по-прежнему собирается из этих блоков (см. «Главный сценарий»). Группировка в UI и поиск по пресетам — см. реализацию категорий.
+
+---
+
 ### Единый экран диаграммы с read-only по роли
 
 Редактирование и просмотр диаграммы — это один экран, а не отдельные страницы. Доступ к редактированию определяется ролью workspace: `VIEWER` видит схему в read-only режиме (без палитры блоков, без сохранения, без перемещения нод и подписей), роли с правом создания диаграмм редактируют полноценно. Это согласуется с тем, что backend остаётся источником истины по access control: frontend-гейт только для UX.
