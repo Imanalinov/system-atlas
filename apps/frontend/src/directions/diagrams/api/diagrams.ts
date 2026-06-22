@@ -2,6 +2,7 @@
 
 import { MarkerType } from '@xyflow/react';
 import { apiRequest } from '@/shared/api/http';
+import { ApiError } from '@/shared/api/errors';
 import type {
   CanvasFlowEdge,
   CanvasFlowNode,
@@ -137,7 +138,11 @@ export async function saveDiagram(diagram: EditorDiagram): Promise<EditorDiagram
         body: toUpdatePayload(diagram),
       });
       return fromDetail(detail);
-    } catch {
+    } catch (error) {
+      // Ошибку backend (валидация, доступ) показываем пользователю; в localStorage уходим только при сетевом сбое.
+      if (error instanceof ApiError) {
+        throw error;
+      }
       return saveLocal(diagram);
     }
   }

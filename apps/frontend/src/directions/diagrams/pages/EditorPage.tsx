@@ -17,6 +17,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { mainApi } from '@/modules/core/api';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { getBlockPresets } from '../api/blockPresets';
@@ -51,6 +52,8 @@ export function EditorPage() {
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
   const [presets, setPresets] = useState<BlockPreset[]>([]);
+  const [presetsLoaded, setPresetsLoaded] = useState(false);
+  const [presetsError, setPresetsError] = useState('');
   const [editable, setEditable] = useState(true);
   const [title, setTitle] = useState('Untitled diagram');
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
@@ -58,6 +61,7 @@ export function EditorPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [status, setStatus] = useState('Ready');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -87,8 +91,8 @@ export function EditorPage() {
             try {
               const workspacePresets = await getBlockPresets(workspace.id);
               if (mounted) setPresets(workspacePresets);
-            } catch {
-              // Пресеты не критичны для отображения уже сохранённой диаграммы.
+            } catch (caught) {
+              if (mounted) setPresetsError(getFriendlyErrorMessage(caught));
             }
           } catch {
             // Метаданные доступа не критичны для отображения диаграммы.
@@ -106,6 +110,7 @@ export function EditorPage() {
         setTitle(diagram.title);
         setNodes(diagram.nodes);
         setEdges(diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })));
+        setPresetsLoaded(true);
         setStatus(canEdit ? 'Ready' : 'Read-only');
       } catch {
         const fallback = createBlankDiagram();
@@ -114,6 +119,7 @@ export function EditorPage() {
         setTitle(fallback.title);
         setNodes(fallback.nodes);
         setEdges(fallback.edges);
+        setPresetsLoaded(true);
         setStatus('Blank diagram');
       }
     }
@@ -238,20 +244,26 @@ export function EditorPage() {
 
   const save = async () => {
     setStatus('Saving...');
-    const saved = await saveDiagram(diagram);
-    setDiagramMeta({
-      id: saved.id,
-      projectId: saved.projectId ?? diagramMeta.projectId,
-      createdAt: saved.createdAt,
-      updatedAt: saved.updatedAt,
-    });
-    setTitle(saved.title);
-    setNodes(saved.nodes);
-    setEdges(saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })));
-    setStatus('Saved');
+    setError('');
+    try {
+      const saved = await saveDiagram(diagram);
+      setDiagramMeta({
+        id: saved.id,
+        projectId: saved.projectId ?? diagramMeta.projectId,
+        createdAt: saved.createdAt,
+        updatedAt: saved.updatedAt,
+      });
+      setTitle(saved.title);
+      setNodes(saved.nodes);
+      setEdges(saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })));
+      setStatus('Saved');
 
-    if (!diagramId && saved.id) {
-      navigate(`/diagrams/editor/${saved.id}`, { replace: true });
+      if (!diagramId && saved.id) {
+        navigate(`/diagrams/editor/${saved.id}`, { replace: true });
+      }
+    } catch (caught) {
+      setStatus('Not saved');
+      setError(getFriendlyErrorMessage(caught));
     }
   };
 
@@ -280,7 +292,13 @@ export function EditorPage() {
         ) : null}
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-muted-foreground mr-1 text-xs">{status}</span>
+          {error ? (
+            <span className="text-destructive mr-1 max-w-[18rem] truncate text-xs" title={error}>
+              {error}
+            </span>
+          ) : (
+            <span className="text-muted-foreground mr-1 text-xs">{status}</span>
+          )}
           {editable ? (
             <Button variant="outline" size="sm" type="button" onClick={save}>
               <Save />
@@ -304,8 +322,12 @@ export function EditorPage() {
               Blocks
             </p>
             <div className="grid gap-1.5">
-              {presets.length === 0 ? (
+              {!presetsLoaded ? (
                 <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
+              ) : presetsError ? (
+                <p className="text-destructive px-1 text-xs">{presetsError}</p>
+              ) : presets.length === 0 ? (
+                <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
               ) : null}
               {presets.map((preset) => {
                 const Icon = resolveBlockIcon(preset.icon);
