@@ -45,7 +45,8 @@ export type CreateWorkspacePayload = {
 };
 
 export type CreateProjectPayload = {
-  name: string;
+  // Имя необязательно: без него backend присвоит имя по умолчанию вида "Unnamed N".
+  name?: string;
   description?: string;
   type?: ProjectType;
 };

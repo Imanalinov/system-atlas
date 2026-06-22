@@ -19,6 +19,12 @@ export class ProjectsRepository {
     });
   }
 
+  countForWorkspace(workspaceId: string) {
+    return this.prisma.project.count({
+      where: { workspaceId },
+    });
+  }
+
   findManyForWorkspace(workspaceId: string) {
     return this.prisma.project.findMany({
       where: { workspaceId },

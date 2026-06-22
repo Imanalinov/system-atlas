@@ -75,10 +75,8 @@ export function WorkspaceProjectsPage() {
     setError('');
     setCreatingProduct('diagrams');
     try {
-      const createdAt = new Date();
-      const projectName = `Diagram project ${createdAt.toLocaleDateString('en-CA')}`;
+      // Имя не передаём — backend присвоит имя по умолчанию ("Unnamed N").
       const project = await mainApi.createProject(workspaceId, {
-        name: projectName,
         type: 'DIAGRAM',
       });
       const diagram = await mainApi.createDiagram(project.id, {

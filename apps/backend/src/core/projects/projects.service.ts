@@ -22,13 +22,23 @@ export class ProjectsService {
       WorkspaceRole.ADMIN,
     ]);
 
+    const name =
+      createProjectDto.name?.trim() || (await this.buildDefaultName(workspaceId));
+
     return this.projectsRepository.create({
       workspaceId,
       type: createProjectDto.type ?? ProjectType.DIAGRAM,
-      name: createProjectDto.name.trim(),
+      name,
       description: createProjectDto.description?.trim(),
       createdById: userId,
     });
+  }
+
+  // Имя по умолчанию для проекта без названия: "Unnamed N", где N — порядковый номер в workspace.
+  private async buildDefaultName(workspaceId: string) {
+    const count = await this.projectsRepository.countForWorkspace(workspaceId);
+
+    return `Unnamed ${count + 1}`;
   }
 
   async findManyForWorkspace(workspaceId: string, userId: string) {

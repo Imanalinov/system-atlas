@@ -10,11 +10,17 @@ import {
 import { ProjectType } from '../../../../generated/prisma/enums';
 
 export class CreateProjectDto {
-  @ApiProperty({ example: 'Platform Map', minLength: 1, maxLength: 120 })
+  @ApiPropertyOptional({
+    example: 'Platform Map',
+    minLength: 1,
+    maxLength: 120,
+    description: 'Если не передано, проект получает имя по умолчанию вида "Unnamed N".',
+  })
+  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(120)
-  name: string;
+  name?: string;
 
   @ApiPropertyOptional({
     example: 'Architecture diagrams for the MVP backend.',

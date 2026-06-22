@@ -10,7 +10,10 @@ describe('ProjectsService', () => {
   let repository: jest.Mocked<
     Pick<
       ProjectsRepository,
-      'create' | 'findManyForWorkspace' | 'findByIdForUser'
+      | 'create'
+      | 'countForWorkspace'
+      | 'findManyForWorkspace'
+      | 'findByIdForUser'
     >
   >;
   let workspacesService: jest.Mocked<
@@ -20,6 +23,7 @@ describe('ProjectsService', () => {
   beforeEach(() => {
     repository = {
       create: jest.fn(),
+      countForWorkspace: jest.fn(),
       findManyForWorkspace: jest.fn(),
       findByIdForUser: jest.fn(),
     };
@@ -56,6 +60,25 @@ describe('ProjectsService', () => {
       type: ProjectType.DIAGRAM,
       name: 'Atlas',
       description: 'MVP',
+      createdById: 'user-id',
+    });
+  });
+
+  it('generates default "Unnamed N" name when name is omitted', async () => {
+    const project = { id: 'project-id', name: 'Unnamed 3' };
+    repository.countForWorkspace.mockResolvedValue(2);
+    repository.create.mockResolvedValue(project as never);
+
+    await expect(
+      service.create('workspace-id', {}, 'user-id'),
+    ).resolves.toEqual(project);
+
+    expect(repository.countForWorkspace).toHaveBeenCalledWith('workspace-id');
+    expect(repository.create).toHaveBeenCalledWith({
+      workspaceId: 'workspace-id',
+      type: ProjectType.DIAGRAM,
+      name: 'Unnamed 3',
+      description: undefined,
       createdById: 'user-id',
     });
   });
