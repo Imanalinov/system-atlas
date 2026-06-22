@@ -10,7 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canManageInvitations } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
@@ -71,6 +71,7 @@ function NavItem({
 export function MainOutlet() {
   const { workspaceId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser, logout } = useAuth();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [error, setError] = useState('');
@@ -84,17 +85,21 @@ export function MainOutlet() {
     [workspaceId, workspaces],
   );
 
+  // Авто-выбор workspace по умолчанию делаем только на голом /main, иначе
+  // редирект сбивал бы переходы на вложенные маршруты без :workspaceId (например, страницу проекта).
+  const isBareMainRoute = location.pathname === '/main' || location.pathname === '/main/';
+
   const loadWorkspaces = useCallback(async () => {
     try {
       const data = await mainApi.getWorkspaces();
       setWorkspaces(data);
-      if (!workspaceId && data[0]) {
+      if (!workspaceId && data[0] && isBareMainRoute) {
         navigate(`/main/workspaces/${data[0].id}/projects`, { replace: true });
       }
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     }
-  }, [navigate, workspaceId]);
+  }, [navigate, workspaceId, isBareMainRoute]);
 
   useEffect(() => {
     loadWorkspaces();
