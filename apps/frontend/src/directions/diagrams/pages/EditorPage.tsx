@@ -21,6 +21,7 @@ import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { getBlockPresets } from '../api/blockPresets';
 import { createBlankDiagram } from '../data/blankDiagram';
+import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { resolveBlockIcon } from '../presets/icons';
@@ -133,6 +134,10 @@ export function EditorPage() {
     [edges, selectedEdgeId],
   );
 
+  const selectedPreset = presets.find(
+    (preset) => preset.id === selectedNode?.data.presetId,
+  );
+
   const diagram: EditorDiagram = useMemo(
     () => ({
       ...diagramMeta,
@@ -191,6 +196,17 @@ export function EditorPage() {
     setNodes((current) =>
       current.map((node) =>
         node.id === selectedNodeId ? { ...node, data: { ...node.data, ...patch } } : node,
+      ),
+    );
+  };
+
+  const updateSelectedNodeField = (key: string, value: unknown) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId
+          ? { ...node, data: { ...node.data, fields: { ...(node.data.fields ?? {}), [key]: value } } }
+          : node,
       ),
     );
   };
@@ -370,6 +386,14 @@ export function EditorPage() {
                   disabled={!editable}
                 />
               </div>
+              {selectedPreset ? (
+                <BlockFieldsForm
+                  fields={selectedPreset.fields}
+                  values={selectedNode.data.fields ?? {}}
+                  editable={editable}
+                  onChange={updateSelectedNodeField}
+                />
+              ) : null}
             </div>
           ) : selectedEdge ? (
             <div className="grid gap-2">

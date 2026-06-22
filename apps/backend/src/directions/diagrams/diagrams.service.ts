@@ -1,6 +1,7 @@
 // Отвечает за бизнес-операции с диаграммами внутри проектов.
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ProjectsService } from '../../core/projects/projects.service';
+import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
@@ -10,6 +11,7 @@ export class DiagramsService {
   constructor(
     private readonly diagramsRepository: DiagramsRepository,
     private readonly projectsService: ProjectsService,
+    private readonly blockPresetsService: BlockPresetsService,
   ) {}
 
   async create(
@@ -43,6 +45,19 @@ export class DiagramsService {
     await this.projectsService.assertCreateDiagramAccess(
       existing.projectId,
       userId,
+    );
+
+    // Значения кастомных полей нод проверяем против схемы пресетов workspace проекта.
+    const project = await this.projectsService.findByIdForUser(
+      existing.projectId,
+      userId,
+    );
+    await this.blockPresetsService.validateNodeFields(
+      project.workspaceId,
+      updateDiagramDto.nodes.map((node) => ({
+        presetId: node.presetId,
+        fields: node.metadata?.fields as Record<string, unknown> | undefined,
+      })),
     );
 
     await this.diagramsRepository.replaceContent(diagramId, {

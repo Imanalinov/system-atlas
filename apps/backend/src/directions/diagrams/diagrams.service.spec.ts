@@ -1,6 +1,7 @@
 // Проверяет бизнес-операции диаграмм и доступ через project membership.
 import { NotFoundException } from '@nestjs/common';
 import { ProjectsService } from '../../core/projects/projects.service';
+import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { DiagramsService } from './diagrams.service';
 
@@ -13,7 +14,13 @@ describe('DiagramsService', () => {
     >
   >;
   let projectsService: jest.Mocked<
-    Pick<ProjectsService, 'assertAccess' | 'assertCreateDiagramAccess'>
+    Pick<
+      ProjectsService,
+      'assertAccess' | 'assertCreateDiagramAccess' | 'findByIdForUser'
+    >
+  >;
+  let blockPresetsService: jest.Mocked<
+    Pick<BlockPresetsService, 'validateNodeFields'>
   >;
 
   beforeEach(() => {
@@ -25,11 +32,16 @@ describe('DiagramsService', () => {
     projectsService = {
       assertAccess: jest.fn(),
       assertCreateDiagramAccess: jest.fn(),
+      findByIdForUser: jest.fn(),
+    };
+    blockPresetsService = {
+      validateNodeFields: jest.fn(),
     };
 
     service = new DiagramsService(
       repository as unknown as DiagramsRepository,
       projectsService as unknown as ProjectsService,
+      blockPresetsService as unknown as BlockPresetsService,
     );
   });
 
