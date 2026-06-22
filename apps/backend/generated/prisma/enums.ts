@@ -36,3 +36,16 @@ export const ProjectType = {
 } as const
 
 export type ProjectType = (typeof ProjectType)[keyof typeof ProjectType]
+
+
+export const BlockFieldType = {
+  TEXT: 'TEXT',
+  LONG_TEXT: 'LONG_TEXT',
+  LINK: 'LINK',
+  NUMBER: 'NUMBER',
+  DATE: 'DATE',
+  BOOLEAN: 'BOOLEAN',
+  SELECT: 'SELECT'
+} as const
+
+export type BlockFieldType = (typeof BlockFieldType)[keyof typeof BlockFieldType]

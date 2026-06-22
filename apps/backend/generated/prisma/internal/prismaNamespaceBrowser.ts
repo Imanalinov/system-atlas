@@ -60,6 +60,8 @@ export const ModelName = {
   Project: 'Project',
   Diagram: 'Diagram',
   DiagramNode: 'DiagramNode',
+  BlockPreset: 'BlockPreset',
+  BlockPresetField: 'BlockPresetField',
   DiagramEdge: 'DiagramEdge',
   DiagramCanvasLayout: 'DiagramCanvasLayout'
 } as const
@@ -188,6 +190,7 @@ export type DiagramScalarFieldEnum = (typeof DiagramScalarFieldEnum)[keyof typeo
 export const DiagramNodeScalarFieldEnum = {
   id: 'id',
   diagramId: 'diagramId',
+  presetId: 'presetId',
   type: 'type',
   title: 'title',
   description: 'description',
@@ -199,6 +202,39 @@ export const DiagramNodeScalarFieldEnum = {
 } as const
 
 export type DiagramNodeScalarFieldEnum = (typeof DiagramNodeScalarFieldEnum)[keyof typeof DiagramNodeScalarFieldEnum]
+
+
+export const BlockPresetScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  key: 'key',
+  name: 'name',
+  icon: 'icon',
+  accent: 'accent',
+  isSystem: 'isSystem',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlockPresetScalarFieldEnum = (typeof BlockPresetScalarFieldEnum)[keyof typeof BlockPresetScalarFieldEnum]
+
+
+export const BlockPresetFieldScalarFieldEnum = {
+  id: 'id',
+  presetId: 'presetId',
+  key: 'key',
+  label: 'label',
+  icon: 'icon',
+  type: 'type',
+  options: 'options',
+  isRequired: 'isRequired',
+  order: 'order',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlockPresetFieldScalarFieldEnum = (typeof BlockPresetFieldScalarFieldEnum)[keyof typeof BlockPresetFieldScalarFieldEnum]
 
 
 export const DiagramEdgeScalarFieldEnum = {

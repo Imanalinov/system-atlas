@@ -1,0 +1,50 @@
+// Описывает тело запроса создания пресета блока в workspace.
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { BlockPresetFieldDto } from './block-preset-field.dto';
+
+export class CreateBlockPresetDto {
+  @ApiProperty({ example: 'Payment gateway', minLength: 1, maxLength: 80 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  name: string;
+
+  @ApiProperty({
+    example: 'Server',
+    minLength: 1,
+    maxLength: 64,
+    description: 'Имя иконки из курируемого frontend-реестра.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  icon: string;
+
+  @ApiPropertyOptional({
+    example: 'indigo',
+    maxLength: 32,
+    description: 'Цветовой токен акцента блока.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  accent?: string;
+
+  @ApiPropertyOptional({ type: [BlockPresetFieldDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => BlockPresetFieldDto)
+  fields?: BlockPresetFieldDto[];
+}

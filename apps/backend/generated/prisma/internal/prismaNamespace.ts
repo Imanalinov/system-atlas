@@ -393,6 +393,8 @@ export const ModelName = {
   Project: 'Project',
   Diagram: 'Diagram',
   DiagramNode: 'DiagramNode',
+  BlockPreset: 'BlockPreset',
+  BlockPresetField: 'BlockPresetField',
   DiagramEdge: 'DiagramEdge',
   DiagramCanvasLayout: 'DiagramCanvasLayout'
 } as const
@@ -410,7 +412,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "emailVerificationCode" | "refreshSession" | "user" | "workspace" | "workspaceMember" | "workspaceInvitation" | "project" | "diagram" | "diagramNode" | "diagramEdge" | "diagramCanvasLayout"
+    modelProps: "emailVerificationCode" | "refreshSession" | "user" | "workspace" | "workspaceMember" | "workspaceInvitation" | "project" | "diagram" | "diagramNode" | "blockPreset" | "blockPresetField" | "diagramEdge" | "diagramCanvasLayout"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1080,6 +1082,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BlockPreset: {
+      payload: Prisma.$BlockPresetPayload<ExtArgs>
+      fields: Prisma.BlockPresetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BlockPresetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BlockPresetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        findFirst: {
+          args: Prisma.BlockPresetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BlockPresetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        findMany: {
+          args: Prisma.BlockPresetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>[]
+        }
+        create: {
+          args: Prisma.BlockPresetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        createMany: {
+          args: Prisma.BlockPresetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BlockPresetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>[]
+        }
+        delete: {
+          args: Prisma.BlockPresetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        update: {
+          args: Prisma.BlockPresetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        deleteMany: {
+          args: Prisma.BlockPresetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BlockPresetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BlockPresetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>[]
+        }
+        upsert: {
+          args: Prisma.BlockPresetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetPayload>
+        }
+        aggregate: {
+          args: Prisma.BlockPresetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBlockPreset>
+        }
+        groupBy: {
+          args: Prisma.BlockPresetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BlockPresetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetCountAggregateOutputType> | number
+        }
+      }
+    }
+    BlockPresetField: {
+      payload: Prisma.$BlockPresetFieldPayload<ExtArgs>
+      fields: Prisma.BlockPresetFieldFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BlockPresetFieldFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BlockPresetFieldFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        findFirst: {
+          args: Prisma.BlockPresetFieldFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BlockPresetFieldFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        findMany: {
+          args: Prisma.BlockPresetFieldFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>[]
+        }
+        create: {
+          args: Prisma.BlockPresetFieldCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        createMany: {
+          args: Prisma.BlockPresetFieldCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BlockPresetFieldCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>[]
+        }
+        delete: {
+          args: Prisma.BlockPresetFieldDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        update: {
+          args: Prisma.BlockPresetFieldUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        deleteMany: {
+          args: Prisma.BlockPresetFieldDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BlockPresetFieldUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BlockPresetFieldUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>[]
+        }
+        upsert: {
+          args: Prisma.BlockPresetFieldUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFieldPayload>
+        }
+        aggregate: {
+          args: Prisma.BlockPresetFieldAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBlockPresetField>
+        }
+        groupBy: {
+          args: Prisma.BlockPresetFieldGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetFieldGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BlockPresetFieldCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetFieldCountAggregateOutputType> | number
+        }
+      }
+    }
     DiagramEdge: {
       payload: Prisma.$DiagramEdgePayload<ExtArgs>
       fields: Prisma.DiagramEdgeFieldRefs
@@ -1375,6 +1525,7 @@ export type DiagramScalarFieldEnum = (typeof DiagramScalarFieldEnum)[keyof typeo
 export const DiagramNodeScalarFieldEnum = {
   id: 'id',
   diagramId: 'diagramId',
+  presetId: 'presetId',
   type: 'type',
   title: 'title',
   description: 'description',
@@ -1386,6 +1537,39 @@ export const DiagramNodeScalarFieldEnum = {
 } as const
 
 export type DiagramNodeScalarFieldEnum = (typeof DiagramNodeScalarFieldEnum)[keyof typeof DiagramNodeScalarFieldEnum]
+
+
+export const BlockPresetScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  key: 'key',
+  name: 'name',
+  icon: 'icon',
+  accent: 'accent',
+  isSystem: 'isSystem',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlockPresetScalarFieldEnum = (typeof BlockPresetScalarFieldEnum)[keyof typeof BlockPresetScalarFieldEnum]
+
+
+export const BlockPresetFieldScalarFieldEnum = {
+  id: 'id',
+  presetId: 'presetId',
+  key: 'key',
+  label: 'label',
+  icon: 'icon',
+  type: 'type',
+  options: 'options',
+  isRequired: 'isRequired',
+  order: 'order',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlockPresetFieldScalarFieldEnum = (typeof BlockPresetFieldScalarFieldEnum)[keyof typeof BlockPresetFieldScalarFieldEnum]
 
 
 export const DiagramEdgeScalarFieldEnum = {
@@ -1581,6 +1765,20 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
+
+/**
+ * Reference to a field of type 'BlockFieldType'
+ */
+export type EnumBlockFieldTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BlockFieldType'>
+    
+
+
+/**
+ * Reference to a field of type 'BlockFieldType[]'
+ */
+export type ListEnumBlockFieldTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BlockFieldType[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -1700,6 +1898,8 @@ export type GlobalOmitConfig = {
   project?: Prisma.ProjectOmit
   diagram?: Prisma.DiagramOmit
   diagramNode?: Prisma.DiagramNodeOmit
+  blockPreset?: Prisma.BlockPresetOmit
+  blockPresetField?: Prisma.BlockPresetFieldOmit
   diagramEdge?: Prisma.DiagramEdgeOmit
   diagramCanvasLayout?: Prisma.DiagramCanvasLayoutOmit
 }

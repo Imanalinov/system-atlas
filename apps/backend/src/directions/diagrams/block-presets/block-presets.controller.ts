@@ -1,0 +1,107 @@
+// Отвечает за HTTP-запросы пресетов блоков внутри workspace.
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RequestUser } from '../../../auth/types/request-user.type';
+import { BlockPresetsService } from './block-presets.service';
+import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
+import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
+import { BlockPresetResponseDto } from './dto/block-preset-response.dto';
+
+type AuthenticatedRequest = Request & {
+  user: RequestUser;
+};
+
+@Controller()
+@UseGuards(JwtAuthGuard)
+@ApiTags('block presets')
+@ApiBearerAuth('access-token')
+@ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+@ApiForbiddenResponse({ description: 'Insufficient workspace role' })
+@ApiNotFoundResponse({ description: 'Workspace or block preset not found' })
+export class BlockPresetsController {
+  constructor(private readonly blockPresetsService: BlockPresetsService) {}
+
+  @Get('workspaces/:workspaceId/block-presets')
+  @ApiOperation({ summary: 'List system and workspace block presets' })
+  @ApiOkResponse({ type: [BlockPresetResponseDto] })
+  findManyForWorkspace(
+    @Param('workspaceId') workspaceId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.findManyForWorkspace(
+      workspaceId,
+      request.user.id,
+    );
+  }
+
+  @Post('workspaces/:workspaceId/block-presets')
+  @ApiOperation({ summary: 'Create workspace block preset' })
+  @ApiCreatedResponse({ type: BlockPresetResponseDto })
+  create(
+    @Param('workspaceId') workspaceId: string,
+    @Body() createBlockPresetDto: CreateBlockPresetDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.create(
+      workspaceId,
+      createBlockPresetDto,
+      request.user.id,
+    );
+  }
+
+  @Put('workspaces/:workspaceId/block-presets/:presetId')
+  @ApiOperation({ summary: 'Update workspace block preset' })
+  @ApiOkResponse({ type: BlockPresetResponseDto })
+  update(
+    @Param('workspaceId') workspaceId: string,
+    @Param('presetId') presetId: string,
+    @Body() updateBlockPresetDto: UpdateBlockPresetDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.update(
+      workspaceId,
+      presetId,
+      updateBlockPresetDto,
+      request.user.id,
+    );
+  }
+
+  @Delete('workspaces/:workspaceId/block-presets/:presetId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete workspace block preset' })
+  @ApiNoContentResponse({ description: 'Block preset deleted' })
+  remove(
+    @Param('workspaceId') workspaceId: string,
+    @Param('presetId') presetId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.remove(
+      workspaceId,
+      presetId,
+      request.user.id,
+    );
+  }
+}

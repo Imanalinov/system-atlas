@@ -39,6 +39,7 @@ export type DiagramNodeSumAggregateOutputType = {
 export type DiagramNodeMinAggregateOutputType = {
   id: string | null
   diagramId: string | null
+  presetId: string | null
   type: string | null
   title: string | null
   description: string | null
@@ -51,6 +52,7 @@ export type DiagramNodeMinAggregateOutputType = {
 export type DiagramNodeMaxAggregateOutputType = {
   id: string | null
   diagramId: string | null
+  presetId: string | null
   type: string | null
   title: string | null
   description: string | null
@@ -63,6 +65,7 @@ export type DiagramNodeMaxAggregateOutputType = {
 export type DiagramNodeCountAggregateOutputType = {
   id: number
   diagramId: number
+  presetId: number
   type: number
   title: number
   description: number
@@ -88,6 +91,7 @@ export type DiagramNodeSumAggregateInputType = {
 export type DiagramNodeMinAggregateInputType = {
   id?: true
   diagramId?: true
+  presetId?: true
   type?: true
   title?: true
   description?: true
@@ -100,6 +104,7 @@ export type DiagramNodeMinAggregateInputType = {
 export type DiagramNodeMaxAggregateInputType = {
   id?: true
   diagramId?: true
+  presetId?: true
   type?: true
   title?: true
   description?: true
@@ -112,6 +117,7 @@ export type DiagramNodeMaxAggregateInputType = {
 export type DiagramNodeCountAggregateInputType = {
   id?: true
   diagramId?: true
+  presetId?: true
   type?: true
   title?: true
   description?: true
@@ -212,6 +218,7 @@ export type DiagramNodeGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type DiagramNodeGroupByOutputType = {
   id: string
   diagramId: string
+  presetId: string | null
   type: string
   title: string
   description: string | null
@@ -248,6 +255,7 @@ export type DiagramNodeWhereInput = {
   NOT?: Prisma.DiagramNodeWhereInput | Prisma.DiagramNodeWhereInput[]
   id?: Prisma.UuidFilter<"DiagramNode"> | string
   diagramId?: Prisma.UuidFilter<"DiagramNode"> | string
+  presetId?: Prisma.UuidNullableFilter<"DiagramNode"> | string | null
   type?: Prisma.StringFilter<"DiagramNode"> | string
   title?: Prisma.StringFilter<"DiagramNode"> | string
   description?: Prisma.StringNullableFilter<"DiagramNode"> | string | null
@@ -257,6 +265,7 @@ export type DiagramNodeWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
   diagram?: Prisma.XOR<Prisma.DiagramScalarRelationFilter, Prisma.DiagramWhereInput>
+  preset?: Prisma.XOR<Prisma.BlockPresetNullableScalarRelationFilter, Prisma.BlockPresetWhereInput> | null
   outgoingEdges?: Prisma.DiagramEdgeListRelationFilter
   incomingEdges?: Prisma.DiagramEdgeListRelationFilter
 }
@@ -264,6 +273,7 @@ export type DiagramNodeWhereInput = {
 export type DiagramNodeOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   diagramId?: Prisma.SortOrder
+  presetId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -273,6 +283,7 @@ export type DiagramNodeOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   diagram?: Prisma.DiagramOrderByWithRelationInput
+  preset?: Prisma.BlockPresetOrderByWithRelationInput
   outgoingEdges?: Prisma.DiagramEdgeOrderByRelationAggregateInput
   incomingEdges?: Prisma.DiagramEdgeOrderByRelationAggregateInput
 }
@@ -283,6 +294,7 @@ export type DiagramNodeWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.DiagramNodeWhereInput[]
   NOT?: Prisma.DiagramNodeWhereInput | Prisma.DiagramNodeWhereInput[]
   diagramId?: Prisma.UuidFilter<"DiagramNode"> | string
+  presetId?: Prisma.UuidNullableFilter<"DiagramNode"> | string | null
   type?: Prisma.StringFilter<"DiagramNode"> | string
   title?: Prisma.StringFilter<"DiagramNode"> | string
   description?: Prisma.StringNullableFilter<"DiagramNode"> | string | null
@@ -292,6 +304,7 @@ export type DiagramNodeWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
   diagram?: Prisma.XOR<Prisma.DiagramScalarRelationFilter, Prisma.DiagramWhereInput>
+  preset?: Prisma.XOR<Prisma.BlockPresetNullableScalarRelationFilter, Prisma.BlockPresetWhereInput> | null
   outgoingEdges?: Prisma.DiagramEdgeListRelationFilter
   incomingEdges?: Prisma.DiagramEdgeListRelationFilter
 }, "id">
@@ -299,6 +312,7 @@ export type DiagramNodeWhereUniqueInput = Prisma.AtLeast<{
 export type DiagramNodeOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   diagramId?: Prisma.SortOrder
+  presetId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -320,6 +334,7 @@ export type DiagramNodeScalarWhereWithAggregatesInput = {
   NOT?: Prisma.DiagramNodeScalarWhereWithAggregatesInput | Prisma.DiagramNodeScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"DiagramNode"> | string
   diagramId?: Prisma.UuidWithAggregatesFilter<"DiagramNode"> | string
+  presetId?: Prisma.UuidNullableWithAggregatesFilter<"DiagramNode"> | string | null
   type?: Prisma.StringWithAggregatesFilter<"DiagramNode"> | string
   title?: Prisma.StringWithAggregatesFilter<"DiagramNode"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"DiagramNode"> | string | null
@@ -341,6 +356,7 @@ export type DiagramNodeCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   diagram: Prisma.DiagramCreateNestedOneWithoutNodesInput
+  preset?: Prisma.BlockPresetCreateNestedOneWithoutNodesInput
   outgoingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutSourceNodeInput
   incomingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutTargetNodeInput
 }
@@ -348,6 +364,7 @@ export type DiagramNodeCreateInput = {
 export type DiagramNodeUncheckedCreateInput = {
   id?: string
   diagramId: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -371,6 +388,7 @@ export type DiagramNodeUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagram?: Prisma.DiagramUpdateOneRequiredWithoutNodesNestedInput
+  preset?: Prisma.BlockPresetUpdateOneWithoutNodesNestedInput
   outgoingEdges?: Prisma.DiagramEdgeUpdateManyWithoutSourceNodeNestedInput
   incomingEdges?: Prisma.DiagramEdgeUpdateManyWithoutTargetNodeNestedInput
 }
@@ -378,6 +396,7 @@ export type DiagramNodeUpdateInput = {
 export type DiagramNodeUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   diagramId?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -393,6 +412,7 @@ export type DiagramNodeUncheckedUpdateInput = {
 export type DiagramNodeCreateManyInput = {
   id?: string
   diagramId: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -418,6 +438,7 @@ export type DiagramNodeUpdateManyMutationInput = {
 export type DiagramNodeUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   diagramId?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -441,6 +462,7 @@ export type DiagramNodeOrderByRelationAggregateInput = {
 export type DiagramNodeCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   diagramId?: Prisma.SortOrder
+  presetId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -459,6 +481,7 @@ export type DiagramNodeAvgOrderByAggregateInput = {
 export type DiagramNodeMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   diagramId?: Prisma.SortOrder
+  presetId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -471,6 +494,7 @@ export type DiagramNodeMaxOrderByAggregateInput = {
 export type DiagramNodeMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   diagramId?: Prisma.SortOrder
+  presetId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -540,6 +564,48 @@ export type FloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type DiagramNodeCreateNestedManyWithoutPresetInput = {
+  create?: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput> | Prisma.DiagramNodeCreateWithoutPresetInput[] | Prisma.DiagramNodeUncheckedCreateWithoutPresetInput[]
+  connectOrCreate?: Prisma.DiagramNodeCreateOrConnectWithoutPresetInput | Prisma.DiagramNodeCreateOrConnectWithoutPresetInput[]
+  createMany?: Prisma.DiagramNodeCreateManyPresetInputEnvelope
+  connect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+}
+
+export type DiagramNodeUncheckedCreateNestedManyWithoutPresetInput = {
+  create?: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput> | Prisma.DiagramNodeCreateWithoutPresetInput[] | Prisma.DiagramNodeUncheckedCreateWithoutPresetInput[]
+  connectOrCreate?: Prisma.DiagramNodeCreateOrConnectWithoutPresetInput | Prisma.DiagramNodeCreateOrConnectWithoutPresetInput[]
+  createMany?: Prisma.DiagramNodeCreateManyPresetInputEnvelope
+  connect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+}
+
+export type DiagramNodeUpdateManyWithoutPresetNestedInput = {
+  create?: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput> | Prisma.DiagramNodeCreateWithoutPresetInput[] | Prisma.DiagramNodeUncheckedCreateWithoutPresetInput[]
+  connectOrCreate?: Prisma.DiagramNodeCreateOrConnectWithoutPresetInput | Prisma.DiagramNodeCreateOrConnectWithoutPresetInput[]
+  upsert?: Prisma.DiagramNodeUpsertWithWhereUniqueWithoutPresetInput | Prisma.DiagramNodeUpsertWithWhereUniqueWithoutPresetInput[]
+  createMany?: Prisma.DiagramNodeCreateManyPresetInputEnvelope
+  set?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  disconnect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  delete?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  connect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  update?: Prisma.DiagramNodeUpdateWithWhereUniqueWithoutPresetInput | Prisma.DiagramNodeUpdateWithWhereUniqueWithoutPresetInput[]
+  updateMany?: Prisma.DiagramNodeUpdateManyWithWhereWithoutPresetInput | Prisma.DiagramNodeUpdateManyWithWhereWithoutPresetInput[]
+  deleteMany?: Prisma.DiagramNodeScalarWhereInput | Prisma.DiagramNodeScalarWhereInput[]
+}
+
+export type DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput = {
+  create?: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput> | Prisma.DiagramNodeCreateWithoutPresetInput[] | Prisma.DiagramNodeUncheckedCreateWithoutPresetInput[]
+  connectOrCreate?: Prisma.DiagramNodeCreateOrConnectWithoutPresetInput | Prisma.DiagramNodeCreateOrConnectWithoutPresetInput[]
+  upsert?: Prisma.DiagramNodeUpsertWithWhereUniqueWithoutPresetInput | Prisma.DiagramNodeUpsertWithWhereUniqueWithoutPresetInput[]
+  createMany?: Prisma.DiagramNodeCreateManyPresetInputEnvelope
+  set?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  disconnect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  delete?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  connect?: Prisma.DiagramNodeWhereUniqueInput | Prisma.DiagramNodeWhereUniqueInput[]
+  update?: Prisma.DiagramNodeUpdateWithWhereUniqueWithoutPresetInput | Prisma.DiagramNodeUpdateWithWhereUniqueWithoutPresetInput[]
+  updateMany?: Prisma.DiagramNodeUpdateManyWithWhereWithoutPresetInput | Prisma.DiagramNodeUpdateManyWithWhereWithoutPresetInput[]
+  deleteMany?: Prisma.DiagramNodeScalarWhereInput | Prisma.DiagramNodeScalarWhereInput[]
+}
+
 export type DiagramNodeCreateNestedOneWithoutOutgoingEdgesInput = {
   create?: Prisma.XOR<Prisma.DiagramNodeCreateWithoutOutgoingEdgesInput, Prisma.DiagramNodeUncheckedCreateWithoutOutgoingEdgesInput>
   connectOrCreate?: Prisma.DiagramNodeCreateOrConnectWithoutOutgoingEdgesInput
@@ -578,12 +644,14 @@ export type DiagramNodeCreateWithoutDiagramInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  preset?: Prisma.BlockPresetCreateNestedOneWithoutNodesInput
   outgoingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutSourceNodeInput
   incomingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutTargetNodeInput
 }
 
 export type DiagramNodeUncheckedCreateWithoutDiagramInput = {
   id?: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -628,6 +696,7 @@ export type DiagramNodeScalarWhereInput = {
   NOT?: Prisma.DiagramNodeScalarWhereInput | Prisma.DiagramNodeScalarWhereInput[]
   id?: Prisma.UuidFilter<"DiagramNode"> | string
   diagramId?: Prisma.UuidFilter<"DiagramNode"> | string
+  presetId?: Prisma.UuidNullableFilter<"DiagramNode"> | string | null
   type?: Prisma.StringFilter<"DiagramNode"> | string
   title?: Prisma.StringFilter<"DiagramNode"> | string
   description?: Prisma.StringNullableFilter<"DiagramNode"> | string | null
@@ -636,6 +705,62 @@ export type DiagramNodeScalarWhereInput = {
   metadata?: Prisma.JsonNullableFilter<"DiagramNode">
   createdAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DiagramNode"> | Date | string
+}
+
+export type DiagramNodeCreateWithoutPresetInput = {
+  id?: string
+  type: string
+  title: string
+  description?: string | null
+  positionX: number
+  positionY: number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  diagram: Prisma.DiagramCreateNestedOneWithoutNodesInput
+  outgoingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutSourceNodeInput
+  incomingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutTargetNodeInput
+}
+
+export type DiagramNodeUncheckedCreateWithoutPresetInput = {
+  id?: string
+  diagramId: string
+  type: string
+  title: string
+  description?: string | null
+  positionX: number
+  positionY: number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  outgoingEdges?: Prisma.DiagramEdgeUncheckedCreateNestedManyWithoutSourceNodeInput
+  incomingEdges?: Prisma.DiagramEdgeUncheckedCreateNestedManyWithoutTargetNodeInput
+}
+
+export type DiagramNodeCreateOrConnectWithoutPresetInput = {
+  where: Prisma.DiagramNodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput>
+}
+
+export type DiagramNodeCreateManyPresetInputEnvelope = {
+  data: Prisma.DiagramNodeCreateManyPresetInput | Prisma.DiagramNodeCreateManyPresetInput[]
+  skipDuplicates?: boolean
+}
+
+export type DiagramNodeUpsertWithWhereUniqueWithoutPresetInput = {
+  where: Prisma.DiagramNodeWhereUniqueInput
+  update: Prisma.XOR<Prisma.DiagramNodeUpdateWithoutPresetInput, Prisma.DiagramNodeUncheckedUpdateWithoutPresetInput>
+  create: Prisma.XOR<Prisma.DiagramNodeCreateWithoutPresetInput, Prisma.DiagramNodeUncheckedCreateWithoutPresetInput>
+}
+
+export type DiagramNodeUpdateWithWhereUniqueWithoutPresetInput = {
+  where: Prisma.DiagramNodeWhereUniqueInput
+  data: Prisma.XOR<Prisma.DiagramNodeUpdateWithoutPresetInput, Prisma.DiagramNodeUncheckedUpdateWithoutPresetInput>
+}
+
+export type DiagramNodeUpdateManyWithWhereWithoutPresetInput = {
+  where: Prisma.DiagramNodeScalarWhereInput
+  data: Prisma.XOR<Prisma.DiagramNodeUpdateManyMutationInput, Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetInput>
 }
 
 export type DiagramNodeCreateWithoutOutgoingEdgesInput = {
@@ -649,12 +774,14 @@ export type DiagramNodeCreateWithoutOutgoingEdgesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   diagram: Prisma.DiagramCreateNestedOneWithoutNodesInput
+  preset?: Prisma.BlockPresetCreateNestedOneWithoutNodesInput
   incomingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutTargetNodeInput
 }
 
 export type DiagramNodeUncheckedCreateWithoutOutgoingEdgesInput = {
   id?: string
   diagramId: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -682,12 +809,14 @@ export type DiagramNodeCreateWithoutIncomingEdgesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   diagram: Prisma.DiagramCreateNestedOneWithoutNodesInput
+  preset?: Prisma.BlockPresetCreateNestedOneWithoutNodesInput
   outgoingEdges?: Prisma.DiagramEdgeCreateNestedManyWithoutSourceNodeInput
 }
 
 export type DiagramNodeUncheckedCreateWithoutIncomingEdgesInput = {
   id?: string
   diagramId: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -726,12 +855,14 @@ export type DiagramNodeUpdateWithoutOutgoingEdgesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagram?: Prisma.DiagramUpdateOneRequiredWithoutNodesNestedInput
+  preset?: Prisma.BlockPresetUpdateOneWithoutNodesNestedInput
   incomingEdges?: Prisma.DiagramEdgeUpdateManyWithoutTargetNodeNestedInput
 }
 
 export type DiagramNodeUncheckedUpdateWithoutOutgoingEdgesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   diagramId?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -765,12 +896,14 @@ export type DiagramNodeUpdateWithoutIncomingEdgesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagram?: Prisma.DiagramUpdateOneRequiredWithoutNodesNestedInput
+  preset?: Prisma.BlockPresetUpdateOneWithoutNodesNestedInput
   outgoingEdges?: Prisma.DiagramEdgeUpdateManyWithoutSourceNodeNestedInput
 }
 
 export type DiagramNodeUncheckedUpdateWithoutIncomingEdgesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   diagramId?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -784,6 +917,7 @@ export type DiagramNodeUncheckedUpdateWithoutIncomingEdgesInput = {
 
 export type DiagramNodeCreateManyDiagramInput = {
   id?: string
+  presetId?: string | null
   type: string
   title: string
   description?: string | null
@@ -804,12 +938,14 @@ export type DiagramNodeUpdateWithoutDiagramInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preset?: Prisma.BlockPresetUpdateOneWithoutNodesNestedInput
   outgoingEdges?: Prisma.DiagramEdgeUpdateManyWithoutSourceNodeNestedInput
   incomingEdges?: Prisma.DiagramEdgeUpdateManyWithoutTargetNodeNestedInput
 }
 
 export type DiagramNodeUncheckedUpdateWithoutDiagramInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -824,6 +960,63 @@ export type DiagramNodeUncheckedUpdateWithoutDiagramInput = {
 
 export type DiagramNodeUncheckedUpdateManyWithoutDiagramInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  presetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  positionX?: Prisma.FloatFieldUpdateOperationsInput | number
+  positionY?: Prisma.FloatFieldUpdateOperationsInput | number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type DiagramNodeCreateManyPresetInput = {
+  id?: string
+  diagramId: string
+  type: string
+  title: string
+  description?: string | null
+  positionX: number
+  positionY: number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type DiagramNodeUpdateWithoutPresetInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  positionX?: Prisma.FloatFieldUpdateOperationsInput | number
+  positionY?: Prisma.FloatFieldUpdateOperationsInput | number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  diagram?: Prisma.DiagramUpdateOneRequiredWithoutNodesNestedInput
+  outgoingEdges?: Prisma.DiagramEdgeUpdateManyWithoutSourceNodeNestedInput
+  incomingEdges?: Prisma.DiagramEdgeUpdateManyWithoutTargetNodeNestedInput
+}
+
+export type DiagramNodeUncheckedUpdateWithoutPresetInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  diagramId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  positionX?: Prisma.FloatFieldUpdateOperationsInput | number
+  positionY?: Prisma.FloatFieldUpdateOperationsInput | number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  outgoingEdges?: Prisma.DiagramEdgeUncheckedUpdateManyWithoutSourceNodeNestedInput
+  incomingEdges?: Prisma.DiagramEdgeUncheckedUpdateManyWithoutTargetNodeNestedInput
+}
+
+export type DiagramNodeUncheckedUpdateManyWithoutPresetInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  diagramId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -877,6 +1070,7 @@ export type DiagramNodeCountOutputTypeCountIncomingEdgesArgs<ExtArgs extends run
 export type DiagramNodeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   diagramId?: boolean
+  presetId?: boolean
   type?: boolean
   title?: boolean
   description?: boolean
@@ -886,6 +1080,7 @@ export type DiagramNodeSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   createdAt?: boolean
   updatedAt?: boolean
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
   outgoingEdges?: boolean | Prisma.DiagramNode$outgoingEdgesArgs<ExtArgs>
   incomingEdges?: boolean | Prisma.DiagramNode$incomingEdgesArgs<ExtArgs>
   _count?: boolean | Prisma.DiagramNodeCountOutputTypeDefaultArgs<ExtArgs>
@@ -894,6 +1089,7 @@ export type DiagramNodeSelect<ExtArgs extends runtime.Types.Extensions.InternalA
 export type DiagramNodeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   diagramId?: boolean
+  presetId?: boolean
   type?: boolean
   title?: boolean
   description?: boolean
@@ -903,11 +1099,13 @@ export type DiagramNodeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   createdAt?: boolean
   updatedAt?: boolean
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
 }, ExtArgs["result"]["diagramNode"]>
 
 export type DiagramNodeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   diagramId?: boolean
+  presetId?: boolean
   type?: boolean
   title?: boolean
   description?: boolean
@@ -917,11 +1115,13 @@ export type DiagramNodeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   createdAt?: boolean
   updatedAt?: boolean
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
 }, ExtArgs["result"]["diagramNode"]>
 
 export type DiagramNodeSelectScalar = {
   id?: boolean
   diagramId?: boolean
+  presetId?: boolean
   type?: boolean
   title?: boolean
   description?: boolean
@@ -932,30 +1132,35 @@ export type DiagramNodeSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DiagramNodeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "diagramId" | "type" | "title" | "description" | "positionX" | "positionY" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["diagramNode"]>
+export type DiagramNodeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "diagramId" | "presetId" | "type" | "title" | "description" | "positionX" | "positionY" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["diagramNode"]>
 export type DiagramNodeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
   outgoingEdges?: boolean | Prisma.DiagramNode$outgoingEdgesArgs<ExtArgs>
   incomingEdges?: boolean | Prisma.DiagramNode$incomingEdgesArgs<ExtArgs>
   _count?: boolean | Prisma.DiagramNodeCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DiagramNodeIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
 }
 export type DiagramNodeIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   diagram?: boolean | Prisma.DiagramDefaultArgs<ExtArgs>
+  preset?: boolean | Prisma.DiagramNode$presetArgs<ExtArgs>
 }
 
 export type $DiagramNodePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DiagramNode"
   objects: {
     diagram: Prisma.$DiagramPayload<ExtArgs>
+    preset: Prisma.$BlockPresetPayload<ExtArgs> | null
     outgoingEdges: Prisma.$DiagramEdgePayload<ExtArgs>[]
     incomingEdges: Prisma.$DiagramEdgePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     diagramId: string
+    presetId: string | null
     type: string
     title: string
     description: string | null
@@ -1359,6 +1564,7 @@ readonly fields: DiagramNodeFieldRefs;
 export interface Prisma__DiagramNodeClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   diagram<T extends Prisma.DiagramDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DiagramDefaultArgs<ExtArgs>>): Prisma.Prisma__DiagramClient<runtime.Types.Result.GetResult<Prisma.$DiagramPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  preset<T extends Prisma.DiagramNode$presetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DiagramNode$presetArgs<ExtArgs>>): Prisma.Prisma__BlockPresetClient<runtime.Types.Result.GetResult<Prisma.$BlockPresetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   outgoingEdges<T extends Prisma.DiagramNode$outgoingEdgesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DiagramNode$outgoingEdgesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DiagramEdgePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   incomingEdges<T extends Prisma.DiagramNode$incomingEdgesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DiagramNode$incomingEdgesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DiagramEdgePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1392,6 +1598,7 @@ export interface Prisma__DiagramNodeClient<T, Null = never, ExtArgs extends runt
 export interface DiagramNodeFieldRefs {
   readonly id: Prisma.FieldRef<"DiagramNode", 'String'>
   readonly diagramId: Prisma.FieldRef<"DiagramNode", 'String'>
+  readonly presetId: Prisma.FieldRef<"DiagramNode", 'String'>
   readonly type: Prisma.FieldRef<"DiagramNode", 'String'>
   readonly title: Prisma.FieldRef<"DiagramNode", 'String'>
   readonly description: Prisma.FieldRef<"DiagramNode", 'String'>
@@ -1798,6 +2005,25 @@ export type DiagramNodeDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many DiagramNodes to delete.
    */
   limit?: number
+}
+
+/**
+ * DiagramNode.preset
+ */
+export type DiagramNode$presetArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BlockPreset
+   */
+  select?: Prisma.BlockPresetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BlockPreset
+   */
+  omit?: Prisma.BlockPresetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockPresetInclude<ExtArgs> | null
+  where?: Prisma.BlockPresetWhereInput
 }
 
 /**

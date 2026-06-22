@@ -19,22 +19,80 @@ model Diagram {
 
 /// Хранит отдельный узел диаграммы.
 model DiagramNode {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  diagramId   String   @db.Uuid
-  diagram     Diagram  @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+  id          String       @id @default(uuid(7)) @db.Uuid
+  diagramId   String       @db.Uuid
+  diagram     Diagram      @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+  presetId    String?      @db.Uuid
+  preset      BlockPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
   type        String
   title       String
   description String?
   positionX   Float
   positionY   Float
   metadata    Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   outgoingEdges DiagramEdge[] @relation("DiagramEdgeSource")
   incomingEdges DiagramEdge[] @relation("DiagramEdgeTarget")
 
   @@index([diagramId])
+  @@index([presetId])
+  @@schema("diagrams")
+}
+
+/// Хранит переиспользуемый пресет блока: системный (workspaceId = null) или кастомный внутри workspace.
+model BlockPreset {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  workspaceId String?            @db.Uuid
+  workspace   Workspace?         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  icon        String
+  accent      String?
+  isSystem    Boolean            @default(false)
+  createdById String?            @db.Uuid
+  createdBy   User?              @relation(fields: [createdById], references: [id])
+  fields      BlockPresetField[]
+  nodes       DiagramNode[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId])
+  @@schema("diagrams")
+}
+
+/// Хранит определение кастомного поля пресета блока.
+model BlockPresetField {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  presetId   String         @db.Uuid
+  preset     BlockPreset    @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  key        String
+  label      String
+  icon       String?
+  type       BlockFieldType @default(TEXT)
+  options    Json?
+  isRequired Boolean        @default(false)
+  order      Int            @default(0)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([presetId, key])
+  @@index([presetId])
+  @@schema("diagrams")
+}
+
+/// Описывает тип значения кастомного поля пресета блока.
+enum BlockFieldType {
+  TEXT
+  LONG_TEXT
+  LINK
+  NUMBER
+  DATE
+  BOOLEAN
+  SELECT
+
   @@schema("diagrams")
 }
 
