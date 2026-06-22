@@ -7,6 +7,8 @@ import { WorkspaceProjectsPage } from './pages/WorkspaceProjectsPage';
 import { WorkspaceInvitationsPage } from './pages/WorkspaceInvitationsPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
+// Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
+import { WorkspaceBlockPresetsPage } from '@/directions/diagrams/pages/WorkspaceBlockPresetsPage';
 
 // Layout модуля main — это MainOutlet с сайдбаром; общего shell между модулями нет.
 export const mainRoutes: RouteObject = {
@@ -30,6 +32,10 @@ export const mainRoutes: RouteObject = {
             {
               path: 'invitations',
               element: <WorkspaceInvitationsPage />
+            },
+            {
+              path: 'block-presets',
+              element: <WorkspaceBlockPresetsPage />
             }
           ]
         }
