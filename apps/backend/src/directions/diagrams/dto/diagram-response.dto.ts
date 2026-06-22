@@ -31,6 +31,9 @@ export class DiagramNodeResponseDto {
   @ApiProperty({ format: 'uuid' })
   diagramId: string;
 
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  presetId?: string | null;
+
   @ApiProperty({ example: 'service' })
   type: string;
 

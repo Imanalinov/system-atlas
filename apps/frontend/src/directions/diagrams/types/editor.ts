@@ -25,6 +25,7 @@ export type DiagramCanvasLayout = {
 export type DiagramNode = {
   id: string;
   diagramId: string;
+  presetId?: string | null;
   type: string;
   title: string;
   description?: string | null;
@@ -59,9 +60,14 @@ export type DiagramDetail = {
 };
 
 export type CanvasNodeData = Record<string, unknown> & {
-  type: DiagramNodeKind;
+  // Ссылка на пресет блока; иконка/акцент/поля резолвятся из пресета live по presetId.
+  presetId?: string;
+  // Ключ пресета (denormalized) — фолбэк, если пресет не найден.
+  type: string;
   title: string;
   description?: string;
+  // Значения кастомных полей пресета: { fieldKey: value } (заполняется в P3).
+  fields?: Record<string, unknown>;
 };
 
 export type CanvasFlowNode = Node<CanvasNodeData, 'diagramNode'>;

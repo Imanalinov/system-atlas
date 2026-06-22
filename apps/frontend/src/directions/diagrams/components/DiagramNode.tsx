@@ -2,30 +2,17 @@
 
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position } from '@xyflow/react';
-import { Boxes, Component, Database, Globe2, Server, User } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import type { CanvasFlowNode, DiagramNodeKind } from '../types/editor';
-
-const iconByKind: Record<DiagramNodeKind, typeof Server> = {
-  service: Server,
-  database: Database,
-  external: Globe2,
-  component: Component,
-  queue: Boxes,
-  actor: User,
-};
-
-const accentByKind: Record<DiagramNodeKind, string> = {
-  service: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  database: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
-  external: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  component: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  queue: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  actor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-};
+import type { CanvasFlowNode } from '../types/editor';
+import { resolveBlockAccent } from '../presets/accents';
+import { resolveBlockIcon } from '../presets/icons';
+import { usePreset } from '../presets/presetsContext';
 
 export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
-  const Icon = iconByKind[data.type] ?? Server;
+  // Иконка и акцент берутся из пресета (live по presetId), с фолбэком на дефолт.
+  const preset = usePreset(data.presetId);
+  const Icon = resolveBlockIcon(preset?.icon);
+  const accent = resolveBlockAccent(preset?.accent);
 
   return (
     <div
@@ -35,12 +22,7 @@ export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
       )}
     >
       <Handle type="target" position={Position.Left} className="!size-2 !border-background !bg-primary" />
-      <div
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-md',
-          accentByKind[data.type] ?? accentByKind.service,
-        )}
-      >
+      <div className={cn('flex size-8 shrink-0 items-center justify-center rounded-md', accent)}>
         <Icon size={17} strokeWidth={2} />
       </div>
       <div className="grid gap-0.5">

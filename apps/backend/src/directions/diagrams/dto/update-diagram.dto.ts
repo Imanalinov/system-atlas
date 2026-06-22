@@ -7,6 +7,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -18,7 +19,16 @@ export class UpdateDiagramNodeDto {
   @MinLength(1)
   id: string;
 
-  @ApiProperty({ example: 'actor' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Ссылка на пресет блока (BlockPreset). null/отсутствует — блок без пресета.',
+  })
+  @IsOptional()
+  @IsUUID()
+  presetId?: string;
+
+  @ApiProperty({ example: 'service' })
   @IsString()
   type: string;
 

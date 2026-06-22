@@ -1,0 +1,38 @@
+// Отвечает за REST-запросы пресетов блоков workspace.
+
+import { apiRequest } from '@/shared/api/http';
+import type {
+  BlockPreset,
+  CreateBlockPresetPayload,
+  UpdateBlockPresetPayload,
+} from '../types/presets';
+
+export const getBlockPresets = (workspaceId: string) =>
+  apiRequest<BlockPreset[]>(`/workspaces/${workspaceId}/block-presets`);
+
+export const createBlockPreset = (
+  workspaceId: string,
+  payload: CreateBlockPresetPayload,
+) =>
+  apiRequest<BlockPreset>(`/workspaces/${workspaceId}/block-presets`, {
+    method: 'POST',
+    body: payload,
+  });
+
+export const updateBlockPreset = (
+  workspaceId: string,
+  presetId: string,
+  payload: UpdateBlockPresetPayload,
+) =>
+  apiRequest<BlockPreset>(
+    `/workspaces/${workspaceId}/block-presets/${presetId}`,
+    {
+      method: 'PUT',
+      body: payload,
+    },
+  );
+
+export const deleteBlockPreset = (workspaceId: string, presetId: string) =>
+  apiRequest<void>(`/workspaces/${workspaceId}/block-presets/${presetId}`, {
+    method: 'DELETE',
+  });

@@ -49,6 +49,7 @@ export class DiagramsService {
       name: updateDiagramDto.name?.trim(),
       nodes: updateDiagramDto.nodes.map((node) => ({
         id: node.id,
+        presetId: node.presetId,
         type: node.type,
         title: node.title.trim(),
         description: node.description?.trim(),

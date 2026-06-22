@@ -6,7 +6,6 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   DiagramDetail,
-  DiagramNodeKind,
   EditorDiagram,
 } from '../types/editor';
 
@@ -22,6 +21,7 @@ type UpdateDiagramPayload = {
   name: string;
   nodes: Array<{
     id: string;
+    presetId?: string;
     type: string;
     title: string;
     description?: string;
@@ -50,9 +50,12 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     type: 'diagramNode',
     position: { x: node.positionX, y: node.positionY },
     data: {
-      type: node.type as DiagramNodeKind,
+      presetId: node.presetId ?? undefined,
+      type: node.type,
       title: node.title,
       description: node.description ?? undefined,
+      fields:
+        (node.metadata?.fields as Record<string, unknown> | undefined) ?? undefined,
     },
   })) as CanvasFlowNode[],
   edges: detail.edges.map((edge) => ({
@@ -76,11 +79,16 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
   name: diagram.title,
   nodes: diagram.nodes.map((node) => ({
     id: node.id,
+    presetId: node.data.presetId,
     type: node.data.type,
     title: node.data.title,
     description: node.data.description,
     positionX: node.position.x,
     positionY: node.position.y,
+    metadata:
+      node.data.fields && Object.keys(node.data.fields).length > 0
+        ? { fields: node.data.fields }
+        : undefined,
   })),
   edges: diagram.edges.map((edge) => ({
     id: edge.id,

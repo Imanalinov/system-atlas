@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 type ReplaceNodeInput = {
   id: string;
+  presetId?: string;
   type: string;
   title: string;
   description?: string;
@@ -66,6 +67,7 @@ export class DiagramsRepository {
         const created = await tx.diagramNode.create({
           data: {
             diagramId,
+            presetId: node.presetId,
             type: node.type,
             title: node.title,
             description: node.description,

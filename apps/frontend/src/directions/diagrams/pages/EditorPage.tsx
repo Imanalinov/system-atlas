@@ -8,7 +8,7 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Hexagon, Lock, Plus, Save, Trash2 } from 'lucide-react';
+import { Hexagon, Lock, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -19,28 +19,22 @@ import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { mainApi } from '@/modules/core/api';
 import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
+import { getBlockPresets } from '../api/blockPresets';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
+import { resolveBlockIcon } from '../presets/icons';
+import { PresetsProvider } from '../presets/presetsContext';
+import type { BlockPreset } from '../types/presets';
 import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
-  DiagramNodeKind,
   EditorDiagram,
 } from '../types/editor';
 
 const nodeTypes = { diagramNode: DiagramNode };
 const edgeTypes = { labeled: LabeledEdge };
-
-const blockKinds: Array<{ kind: DiagramNodeKind; label: string }> = [
-  { kind: 'service', label: 'Service' },
-  { kind: 'database', label: 'Database' },
-  { kind: 'external', label: 'External' },
-  { kind: 'component', label: 'Component' },
-  { kind: 'queue', label: 'Queue' },
-  { kind: 'actor', label: 'Actor' },
-];
 
 type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
 
@@ -55,6 +49,7 @@ export function EditorPage() {
   const navigate = useNavigate();
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
+  const [presets, setPresets] = useState<BlockPreset[]>([]);
   const [editable, setEditable] = useState(true);
   const [title, setTitle] = useState('Untitled diagram');
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
@@ -86,6 +81,14 @@ export function EditorPage() {
               projectName: project.name,
               role: workspace.role,
             };
+
+            // Пресеты блоков (системные + workspace) для палитры и рендера нод.
+            try {
+              const workspacePresets = await getBlockPresets(workspace.id);
+              if (mounted) setPresets(workspacePresets);
+            } catch {
+              // Пресеты не критичны для отображения уже сохранённой диаграммы.
+            }
           } catch {
             // Метаданные доступа не критичны для отображения диаграммы.
           }
@@ -163,12 +166,22 @@ export function EditorPage() {
     setSelectedEdgeId(edges[0]?.id ?? null);
   }, []);
 
-  const addBlock = (kind: DiagramNodeKind, title: string) => {
+  const presetsMap = useMemo(
+    () => new Map(presets.map((preset) => [preset.id, preset])),
+    [presets],
+  );
+
+  const addBlock = (preset: BlockPreset) => {
     const newNode: CanvasFlowNode = {
-      id: `${kind}-${Date.now()}`,
+      id: `${preset.key}-${Date.now()}`,
       type: 'diagramNode',
       position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
-      data: { type: kind, title },
+      data: {
+        presetId: preset.id,
+        type: preset.key,
+        title: preset.name,
+        fields: {},
+      },
     };
     setNodes((current) => [...current, newNode]);
   };
@@ -267,6 +280,7 @@ export function EditorPage() {
         </div>
       </header>
 
+      <PresetsProvider value={presetsMap}>
       <div className="flex min-h-0 flex-1">
         {editable ? (
           <aside className="bg-sidebar w-56 shrink-0 overflow-auto border-r p-3">
@@ -274,19 +288,26 @@ export function EditorPage() {
               Blocks
             </p>
             <div className="grid gap-1.5">
-              {blockKinds.map((block) => (
-                <Button
-                  key={block.kind}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="justify-start"
-                  onClick={() => addBlock(block.kind, block.label)}
-                >
-                  <Plus />
-                  {block.label}
-                </Button>
-              ))}
+              {presets.length === 0 ? (
+                <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
+              ) : null}
+              {presets.map((preset) => {
+                const Icon = resolveBlockIcon(preset.icon);
+
+                return (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="justify-start"
+                    onClick={() => addBlock(preset)}
+                  >
+                    <Icon />
+                    {preset.name}
+                  </Button>
+                );
+              })}
             </div>
           </aside>
         ) : null}
@@ -365,6 +386,7 @@ export function EditorPage() {
           )}
         </aside>
       </div>
+      </PresetsProvider>
     </main>
   );
 }
