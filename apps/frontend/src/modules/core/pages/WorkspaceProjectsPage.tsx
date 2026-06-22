@@ -2,7 +2,7 @@
 
 import { ArrowRight, FolderKanban, Lock, Network, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
@@ -28,6 +28,7 @@ export function WorkspaceProjectsPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [creatingProduct, setCreatingProduct] = useState<'diagrams' | null>(null);
+  const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
 
   const canCreate = canCreateProject(workspace?.role);
 
@@ -72,6 +73,20 @@ export function WorkspaceProjectsPage() {
       setError(getFriendlyErrorMessage(caught));
     } finally {
       setCreatingProduct(null);
+    }
+  };
+
+  // Клик по проекту открывает canvas его диаграммы; если диаграмм нет — создаёт пустую.
+  const openProjectCanvas = async (project: Project) => {
+    setError('');
+    setOpeningProjectId(project.id);
+    try {
+      const diagrams = await mainApi.getDiagrams(project.id);
+      const target = diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: project.name }));
+      navigate(`/diagrams/editor/${target.id}`);
+    } catch (caught) {
+      setError(getFriendlyErrorMessage(caught));
+      setOpeningProjectId(null);
     }
   };
 
@@ -163,11 +178,15 @@ export function WorkspaceProjectsPage() {
                 const typeMeta = getProjectTypeMeta(project.type);
                 const TypeIcon = typeMeta.icon;
 
+                const isOpening = openingProjectId === project.id;
+
                 return (
-                  <Link
+                  <button
                     key={project.id}
-                    to={`/main/projects/${project.id}/diagrams`}
-                    className="hover:bg-accent flex items-center gap-3 rounded-lg border p-3 transition-colors"
+                    type="button"
+                    onClick={() => openProjectCanvas(project)}
+                    disabled={isOpening}
+                    className="hover:bg-accent flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-70"
                   >
                     <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
                       <TypeIcon className="size-5" />
@@ -178,10 +197,10 @@ export function WorkspaceProjectsPage() {
                         <Badge variant="secondary">{typeMeta.label}</Badge>
                       </span>
                       <span className="text-muted-foreground truncate text-sm">
-                        {project.description || 'Open project diagrams'}
+                        {isOpening ? 'Opening canvas...' : project.description || 'Open project canvas'}
                       </span>
                     </span>
-                  </Link>
+                  </button>
                 );
               })}
             </div>
