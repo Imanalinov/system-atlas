@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui/card';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { PageHeader } from '../components/PageHeader';
+import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
@@ -158,21 +159,31 @@ export function WorkspaceProjectsPage() {
               <p className="text-muted-foreground text-sm">No projects yet.</p>
             ) : null}
             <div className="grid gap-2">
-              {projects.map((project) => (
-                <Link
-                  key={project.id}
-                  to={`/main/projects/${project.id}/diagrams`}
-                  className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
-                >
-                  <span className="flex items-center justify-between gap-3">
-                    <strong className="text-sm font-medium">{project.name}</strong>
-                    <Badge variant="secondary">{project.type ?? 'DIAGRAM'}</Badge>
-                  </span>
-                  <span className="text-muted-foreground truncate text-sm">
-                    {project.description || 'Open project diagrams'}
-                  </span>
-                </Link>
-              ))}
+              {projects.map((project) => {
+                const typeMeta = getProjectTypeMeta(project.type);
+                const TypeIcon = typeMeta.icon;
+
+                return (
+                  <Link
+                    key={project.id}
+                    to={`/main/projects/${project.id}/diagrams`}
+                    className="hover:bg-accent flex items-center gap-3 rounded-lg border p-3 transition-colors"
+                  >
+                    <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
+                      <TypeIcon className="size-5" />
+                    </span>
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <span className="flex items-center justify-between gap-3">
+                        <strong className="truncate text-sm font-medium">{project.name}</strong>
+                        <Badge variant="secondary">{typeMeta.label}</Badge>
+                      </span>
+                      <span className="text-muted-foreground truncate text-sm">
+                        {project.description || 'Open project diagrams'}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
