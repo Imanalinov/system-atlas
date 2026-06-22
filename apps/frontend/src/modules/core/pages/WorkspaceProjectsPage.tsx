@@ -20,6 +20,22 @@ import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
+// Форматирует дату и время последнего изменения проекта в локальный читаемый вид.
+const formatUpdatedAt = (value?: string) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const formatted = date.toLocaleString('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `Updated ${formatted}`;
+};
+
 export function WorkspaceProjectsPage() {
   const { workspaceId = '' } = useParams();
   const navigate = useNavigate();
@@ -161,51 +177,54 @@ export function WorkspaceProjectsPage() {
           </div>
         </div>
 
-        <Card className="rounded-lg">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FolderKanban className="size-4" />
+        <div className="grid gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <FolderKanban className="size-5" />
               Existing projects
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
-            {!isLoading && !projects.length ? (
-              <p className="text-muted-foreground text-sm">No projects yet.</p>
-            ) : null}
-            <div className="grid gap-2">
-              {projects.map((project) => {
-                const typeMeta = getProjectTypeMeta(project.type);
-                const TypeIcon = typeMeta.icon;
+            </h2>
+            <p className="text-muted-foreground text-sm">Open a project to jump straight into its canvas.</p>
+          </div>
 
-                const isOpening = openingProjectId === project.id;
+          {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
+          {!isLoading && !projects.length ? (
+            <p className="text-muted-foreground text-sm">No projects yet.</p>
+          ) : null}
 
-                return (
-                  <button
-                    key={project.id}
-                    type="button"
-                    onClick={() => openProjectCanvas(project)}
-                    disabled={isOpening}
-                    className="hover:bg-accent flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-70"
-                  >
-                    <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
-                      <TypeIcon className="size-5" />
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+            {projects.map((project) => {
+              const typeMeta = getProjectTypeMeta(project.type);
+              const TypeIcon = typeMeta.icon;
+
+              const isOpening = openingProjectId === project.id;
+
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => openProjectCanvas(project)}
+                  disabled={isOpening}
+                  className="hover:border-primary/40 hover:bg-accent flex aspect-square cursor-pointer flex-col rounded-xl border p-4 text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                      <TypeIcon className="size-6" />
                     </span>
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="flex items-center justify-between gap-3">
-                        <strong className="truncate text-sm font-medium">{project.name}</strong>
-                        <Badge variant="secondary">{typeMeta.label}</Badge>
-                      </span>
-                      <span className="text-muted-foreground truncate text-sm">
-                        {isOpening ? 'Opening canvas...' : project.description || 'Open project canvas'}
-                      </span>
+                    <Badge variant="secondary">{typeMeta.label}</Badge>
+                  </div>
+                  <div className="mt-auto grid gap-1">
+                    <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
+                    <span className="text-muted-foreground text-xs">
+                      {isOpening
+                        ? 'Opening canvas...'
+                        : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
                     </span>
-                  </button>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
     </>
   );
