@@ -16,6 +16,7 @@ pnpm-debug.log*
 .idea/
 .vscode/
 .obsidian/
+.codex/
 
 # Prisma/local data
 *.db
