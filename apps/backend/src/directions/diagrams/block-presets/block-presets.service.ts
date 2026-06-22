@@ -38,6 +38,12 @@ export class BlockPresetsService {
     return this.blockPresetsRepository.findManyForWorkspace(workspaceId);
   }
 
+  async findCategoriesForWorkspace(workspaceId: string, userId: string) {
+    await this.workspacesService.assertMembership(workspaceId, userId);
+
+    return this.blockPresetsRepository.findCategoriesForWorkspace(workspaceId);
+  }
+
   async create(
     workspaceId: string,
     createBlockPresetDto: CreateBlockPresetDto,
@@ -53,8 +59,16 @@ export class BlockPresetsService {
       await this.blockPresetsRepository.listWorkspaceKeys(workspaceId);
     const key = buildUniqueKey(createBlockPresetDto.name, existingKeys);
 
+    if (createBlockPresetDto.categoryId) {
+      await this.assertCategoryAccessible(
+        createBlockPresetDto.categoryId,
+        workspaceId,
+      );
+    }
+
     return this.blockPresetsRepository.create({
       workspaceId,
+      categoryId: createBlockPresetDto.categoryId,
       key,
       name: createBlockPresetDto.name.trim(),
       icon: createBlockPresetDto.icon.trim(),
@@ -79,10 +93,22 @@ export class BlockPresetsService {
     // Системные пресеты имеют workspaceId = null и сюда не находятся — они read-only.
     await this.assertWorkspacePreset(presetId, workspaceId);
 
+    if (updateBlockPresetDto.categoryId) {
+      await this.assertCategoryAccessible(
+        updateBlockPresetDto.categoryId,
+        workspaceId,
+      );
+    }
+
     return this.blockPresetsRepository.update(presetId, {
       name: updateBlockPresetDto.name?.trim(),
       icon: updateBlockPresetDto.icon?.trim(),
       accent: updateBlockPresetDto.accent?.trim(),
+      // undefined — не трогаем категорию; null — убираем из сегмента.
+      categoryId:
+        updateBlockPresetDto.categoryId === undefined
+          ? undefined
+          : updateBlockPresetDto.categoryId,
       fields: updateBlockPresetDto.fields
         ? this.buildFields(updateBlockPresetDto.fields)
         : undefined,
@@ -179,6 +205,21 @@ export class BlockPresetsService {
         if (typeof value !== 'string') {
           throw new BadRequestException(`Field "${label}" must be text`);
         }
+    }
+  }
+
+  private async assertCategoryAccessible(
+    categoryId: string,
+    workspaceId: string,
+  ) {
+    const category =
+      await this.blockPresetsRepository.categoryExistsForWorkspace(
+        categoryId,
+        workspaceId,
+      );
+
+    if (!category) {
+      throw new NotFoundException('Block preset category not found');
     }
   }
 

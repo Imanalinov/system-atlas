@@ -29,6 +29,7 @@ import { BlockPresetsService } from './block-presets.service';
 import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
 import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
 import { BlockPresetResponseDto } from './dto/block-preset-response.dto';
+import { BlockPresetCategoryResponseDto } from './dto/block-preset-category-response.dto';
 
 type AuthenticatedRequest = Request & {
   user: RequestUser;
@@ -52,6 +53,19 @@ export class BlockPresetsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.findManyForWorkspace(
+      workspaceId,
+      request.user.id,
+    );
+  }
+
+  @Get('workspaces/:workspaceId/block-preset-categories')
+  @ApiOperation({ summary: 'List system and workspace block preset categories' })
+  @ApiOkResponse({ type: [BlockPresetCategoryResponseDto] })
+  findCategories(
+    @Param('workspaceId') workspaceId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.findCategoriesForWorkspace(
       workspaceId,
       request.user.id,
     );

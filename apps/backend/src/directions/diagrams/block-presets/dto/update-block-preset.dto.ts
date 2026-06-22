@@ -6,6 +6,7 @@ import {
   IsArray,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -19,6 +20,15 @@ export class UpdateBlockPresetDto {
   @MinLength(1)
   @MaxLength(80)
   name?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Сегмент/категория пресета; null — убрать из сегмента.',
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
 
   @ApiPropertyOptional({
     example: 'Server',

@@ -60,6 +60,7 @@ export const ModelName = {
   Project: 'Project',
   Diagram: 'Diagram',
   DiagramNode: 'DiagramNode',
+  BlockPresetCategory: 'BlockPresetCategory',
   BlockPreset: 'BlockPreset',
   BlockPresetField: 'BlockPresetField',
   DiagramEdge: 'DiagramEdge',
@@ -204,9 +205,24 @@ export const DiagramNodeScalarFieldEnum = {
 export type DiagramNodeScalarFieldEnum = (typeof DiagramNodeScalarFieldEnum)[keyof typeof DiagramNodeScalarFieldEnum]
 
 
+export const BlockPresetCategoryScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  key: 'key',
+  name: 'name',
+  order: 'order',
+  isSystem: 'isSystem',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlockPresetCategoryScalarFieldEnum = (typeof BlockPresetCategoryScalarFieldEnum)[keyof typeof BlockPresetCategoryScalarFieldEnum]
+
+
 export const BlockPresetScalarFieldEnum = {
   id: 'id',
   workspaceId: 'workspaceId',
+  categoryId: 'categoryId',
   key: 'key',
   name: 'name',
   icon: 'icon',

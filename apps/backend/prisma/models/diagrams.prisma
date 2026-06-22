@@ -41,25 +41,46 @@ model DiagramNode {
   @@schema("diagrams")
 }
 
+/// Хранит сегмент/категорию пресетов блоков: системную (workspaceId = null) или кастомную workspace.
+model BlockPresetCategory {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  workspaceId String?       @db.Uuid
+  workspace   Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  order       Int           @default(0)
+  isSystem    Boolean       @default(false)
+  presets     BlockPreset[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId])
+  @@schema("diagrams")
+}
+
 /// Хранит переиспользуемый пресет блока: системный (workspaceId = null) или кастомный внутри workspace.
 model BlockPreset {
-  id          String             @id @default(uuid(7)) @db.Uuid
-  workspaceId String?            @db.Uuid
-  workspace   Workspace?         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id          String               @id @default(uuid(7)) @db.Uuid
+  workspaceId String?              @db.Uuid
+  workspace   Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  categoryId  String?              @db.Uuid
+  category    BlockPresetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   key         String
   name        String
   icon        String
   accent      String?
-  isSystem    Boolean            @default(false)
-  createdById String?            @db.Uuid
-  createdBy   User?              @relation(fields: [createdById], references: [id])
+  isSystem    Boolean              @default(false)
+  createdById String?              @db.Uuid
+  createdBy   User?                @relation(fields: [createdById], references: [id])
   fields      BlockPresetField[]
   nodes       DiagramNode[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 
   @@unique([workspaceId, key])
   @@index([workspaceId])
+  @@index([categoryId])
   @@schema("diagrams")
 }
 

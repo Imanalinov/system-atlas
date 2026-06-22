@@ -47,12 +47,13 @@ model Workspace {
   name        String
   ownerId     String                @db.Uuid
   owner       User                  @relation("WorkspaceOwner", fields: [ownerId], references: [id])
-  members      WorkspaceMember[]
-  projects     Project[]
-  invitations  WorkspaceInvitation[]
-  blockPresets BlockPreset[]
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  members             WorkspaceMember[]
+  projects            Project[]
+  invitations         WorkspaceInvitation[]
+  blockPresets        BlockPreset[]
+  blockPresetCategories BlockPresetCategory[]
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   @@index([ownerId])
   @@schema("core")

@@ -187,6 +187,7 @@ export type WorkspaceWhereInput = {
   projects?: Prisma.ProjectListRelationFilter
   invitations?: Prisma.WorkspaceInvitationListRelationFilter
   blockPresets?: Prisma.BlockPresetListRelationFilter
+  blockPresetCategories?: Prisma.BlockPresetCategoryListRelationFilter
 }
 
 export type WorkspaceOrderByWithRelationInput = {
@@ -200,6 +201,7 @@ export type WorkspaceOrderByWithRelationInput = {
   projects?: Prisma.ProjectOrderByRelationAggregateInput
   invitations?: Prisma.WorkspaceInvitationOrderByRelationAggregateInput
   blockPresets?: Prisma.BlockPresetOrderByRelationAggregateInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryOrderByRelationAggregateInput
 }
 
 export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
@@ -216,6 +218,7 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   projects?: Prisma.ProjectListRelationFilter
   invitations?: Prisma.WorkspaceInvitationListRelationFilter
   blockPresets?: Prisma.BlockPresetListRelationFilter
+  blockPresetCategories?: Prisma.BlockPresetCategoryListRelationFilter
 }, "id">
 
 export type WorkspaceOrderByWithAggregationInput = {
@@ -250,6 +253,7 @@ export type WorkspaceCreateInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateInput = {
@@ -262,6 +266,7 @@ export type WorkspaceUncheckedCreateInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUpdateInput = {
@@ -274,6 +279,7 @@ export type WorkspaceUpdateInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateInput = {
@@ -286,6 +292,7 @@ export type WorkspaceUncheckedUpdateInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateManyInput = {
@@ -439,6 +446,22 @@ export type WorkspaceUpdateOneRequiredWithoutProjectsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutProjectsInput, Prisma.WorkspaceUpdateWithoutProjectsInput>, Prisma.WorkspaceUncheckedUpdateWithoutProjectsInput>
 }
 
+export type WorkspaceCreateNestedOneWithoutBlockPresetCategoriesInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBlockPresetCategoriesInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneWithoutBlockPresetCategoriesNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBlockPresetCategoriesInput
+  upsert?: Prisma.WorkspaceUpsertWithoutBlockPresetCategoriesInput
+  disconnect?: Prisma.WorkspaceWhereInput | boolean
+  delete?: Prisma.WorkspaceWhereInput | boolean
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUpdateWithoutBlockPresetCategoriesInput>, Prisma.WorkspaceUncheckedUpdateWithoutBlockPresetCategoriesInput>
+}
+
 export type WorkspaceCreateNestedOneWithoutBlockPresetsInput = {
   create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBlockPresetsInput, Prisma.WorkspaceUncheckedCreateWithoutBlockPresetsInput>
   connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBlockPresetsInput
@@ -464,6 +487,7 @@ export type WorkspaceCreateWithoutOwnerInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutOwnerInput = {
@@ -475,6 +499,7 @@ export type WorkspaceUncheckedCreateWithoutOwnerInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutOwnerInput = {
@@ -523,6 +548,7 @@ export type WorkspaceCreateWithoutMembersInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutMembersInput = {
@@ -534,6 +560,7 @@ export type WorkspaceUncheckedCreateWithoutMembersInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutMembersInput = {
@@ -561,6 +588,7 @@ export type WorkspaceUpdateWithoutMembersInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutMembersInput = {
@@ -572,6 +600,7 @@ export type WorkspaceUncheckedUpdateWithoutMembersInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutInvitationsInput = {
@@ -583,6 +612,7 @@ export type WorkspaceCreateWithoutInvitationsInput = {
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutInvitationsInput = {
@@ -594,6 +624,7 @@ export type WorkspaceUncheckedCreateWithoutInvitationsInput = {
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutInvitationsInput = {
@@ -621,6 +652,7 @@ export type WorkspaceUpdateWithoutInvitationsInput = {
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutInvitationsInput = {
@@ -632,6 +664,7 @@ export type WorkspaceUncheckedUpdateWithoutInvitationsInput = {
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutProjectsInput = {
@@ -643,6 +676,7 @@ export type WorkspaceCreateWithoutProjectsInput = {
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutProjectsInput = {
@@ -654,6 +688,7 @@ export type WorkspaceUncheckedCreateWithoutProjectsInput = {
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutProjectsInput = {
@@ -681,6 +716,7 @@ export type WorkspaceUpdateWithoutProjectsInput = {
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
@@ -690,6 +726,71 @@ export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceCreateWithoutBlockPresetCategoriesInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
+  members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput = {
+  id?: string
+  name: string
+  ownerId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutBlockPresetCategoriesInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput>
+}
+
+export type WorkspaceUpsertWithoutBlockPresetCategoriesInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedUpdateWithoutBlockPresetCategoriesInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutBlockPresetCategoriesInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBlockPresetCategoriesInput, Prisma.WorkspaceUncheckedUpdateWithoutBlockPresetCategoriesInput>
+}
+
+export type WorkspaceUpdateWithoutBlockPresetCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
+  members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutBlockPresetCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
@@ -703,6 +804,7 @@ export type WorkspaceCreateWithoutBlockPresetsInput = {
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutBlockPresetsInput = {
@@ -714,6 +816,7 @@ export type WorkspaceUncheckedCreateWithoutBlockPresetsInput = {
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutBlockPresetsInput = {
@@ -741,6 +844,7 @@ export type WorkspaceUpdateWithoutBlockPresetsInput = {
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutBlockPresetsInput = {
@@ -752,6 +856,7 @@ export type WorkspaceUncheckedUpdateWithoutBlockPresetsInput = {
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateManyOwnerInput = {
@@ -770,6 +875,7 @@ export type WorkspaceUpdateWithoutOwnerInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutOwnerInput = {
@@ -781,6 +887,7 @@ export type WorkspaceUncheckedUpdateWithoutOwnerInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateManyWithoutOwnerInput = {
@@ -800,6 +907,7 @@ export type WorkspaceCountOutputType = {
   projects: number
   invitations: number
   blockPresets: number
+  blockPresetCategories: number
 }
 
 export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -807,6 +915,7 @@ export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   projects?: boolean | WorkspaceCountOutputTypeCountProjectsArgs
   invitations?: boolean | WorkspaceCountOutputTypeCountInvitationsArgs
   blockPresets?: boolean | WorkspaceCountOutputTypeCountBlockPresetsArgs
+  blockPresetCategories?: boolean | WorkspaceCountOutputTypeCountBlockPresetCategoriesArgs
 }
 
 /**
@@ -847,6 +956,13 @@ export type WorkspaceCountOutputTypeCountBlockPresetsArgs<ExtArgs extends runtim
   where?: Prisma.BlockPresetWhereInput
 }
 
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountBlockPresetCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BlockPresetCategoryWhereInput
+}
+
 
 export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -859,6 +975,7 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   projects?: boolean | Prisma.Workspace$projectsArgs<ExtArgs>
   invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
   blockPresets?: boolean | Prisma.Workspace$blockPresetsArgs<ExtArgs>
+  blockPresetCategories?: boolean | Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workspace"]>
 
@@ -895,6 +1012,7 @@ export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   projects?: boolean | Prisma.Workspace$projectsArgs<ExtArgs>
   invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
   blockPresets?: boolean | Prisma.Workspace$blockPresetsArgs<ExtArgs>
+  blockPresetCategories?: boolean | Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkspaceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -912,6 +1030,7 @@ export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     projects: Prisma.$ProjectPayload<ExtArgs>[]
     invitations: Prisma.$WorkspaceInvitationPayload<ExtArgs>[]
     blockPresets: Prisma.$BlockPresetPayload<ExtArgs>[]
+    blockPresetCategories: Prisma.$BlockPresetCategoryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1318,6 +1437,7 @@ export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtim
   projects<T extends Prisma.Workspace$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   invitations<T extends Prisma.Workspace$invitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$invitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   blockPresets<T extends Prisma.Workspace$blockPresetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$blockPresetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  blockPresetCategories<T extends Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1846,6 +1966,30 @@ export type Workspace$blockPresetsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.BlockPresetScalarFieldEnum | Prisma.BlockPresetScalarFieldEnum[]
+}
+
+/**
+ * Workspace.blockPresetCategories
+ */
+export type Workspace$blockPresetCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BlockPresetCategory
+   */
+  select?: Prisma.BlockPresetCategorySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BlockPresetCategory
+   */
+  omit?: Prisma.BlockPresetCategoryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockPresetCategoryInclude<ExtArgs> | null
+  where?: Prisma.BlockPresetCategoryWhereInput
+  orderBy?: Prisma.BlockPresetCategoryOrderByWithRelationInput | Prisma.BlockPresetCategoryOrderByWithRelationInput[]
+  cursor?: Prisma.BlockPresetCategoryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BlockPresetCategoryScalarFieldEnum | Prisma.BlockPresetCategoryScalarFieldEnum[]
 }
 
 /**

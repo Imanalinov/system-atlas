@@ -43,6 +43,13 @@ export class BlockPresetResponseDto {
   })
   workspaceId?: string | null;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Сегмент/категория пресета (BlockPresetCategory).',
+  })
+  categoryId?: string | null;
+
   @ApiProperty({ example: 'payment-gateway' })
   key: string;
 

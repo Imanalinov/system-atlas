@@ -27,6 +27,7 @@ export type AggregateBlockPreset = {
 export type BlockPresetMinAggregateOutputType = {
   id: string | null
   workspaceId: string | null
+  categoryId: string | null
   key: string | null
   name: string | null
   icon: string | null
@@ -40,6 +41,7 @@ export type BlockPresetMinAggregateOutputType = {
 export type BlockPresetMaxAggregateOutputType = {
   id: string | null
   workspaceId: string | null
+  categoryId: string | null
   key: string | null
   name: string | null
   icon: string | null
@@ -53,6 +55,7 @@ export type BlockPresetMaxAggregateOutputType = {
 export type BlockPresetCountAggregateOutputType = {
   id: number
   workspaceId: number
+  categoryId: number
   key: number
   name: number
   icon: number
@@ -68,6 +71,7 @@ export type BlockPresetCountAggregateOutputType = {
 export type BlockPresetMinAggregateInputType = {
   id?: true
   workspaceId?: true
+  categoryId?: true
   key?: true
   name?: true
   icon?: true
@@ -81,6 +85,7 @@ export type BlockPresetMinAggregateInputType = {
 export type BlockPresetMaxAggregateInputType = {
   id?: true
   workspaceId?: true
+  categoryId?: true
   key?: true
   name?: true
   icon?: true
@@ -94,6 +99,7 @@ export type BlockPresetMaxAggregateInputType = {
 export type BlockPresetCountAggregateInputType = {
   id?: true
   workspaceId?: true
+  categoryId?: true
   key?: true
   name?: true
   icon?: true
@@ -180,6 +186,7 @@ export type BlockPresetGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type BlockPresetGroupByOutputType = {
   id: string
   workspaceId: string | null
+  categoryId: string | null
   key: string
   name: string
   icon: string
@@ -214,6 +221,7 @@ export type BlockPresetWhereInput = {
   NOT?: Prisma.BlockPresetWhereInput | Prisma.BlockPresetWhereInput[]
   id?: Prisma.UuidFilter<"BlockPreset"> | string
   workspaceId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
+  categoryId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
   key?: Prisma.StringFilter<"BlockPreset"> | string
   name?: Prisma.StringFilter<"BlockPreset"> | string
   icon?: Prisma.StringFilter<"BlockPreset"> | string
@@ -223,6 +231,7 @@ export type BlockPresetWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"BlockPreset"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlockPreset"> | Date | string
   workspace?: Prisma.XOR<Prisma.WorkspaceNullableScalarRelationFilter, Prisma.WorkspaceWhereInput> | null
+  category?: Prisma.XOR<Prisma.BlockPresetCategoryNullableScalarRelationFilter, Prisma.BlockPresetCategoryWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   fields?: Prisma.BlockPresetFieldListRelationFilter
   nodes?: Prisma.DiagramNodeListRelationFilter
@@ -231,6 +240,7 @@ export type BlockPresetWhereInput = {
 export type BlockPresetOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   workspaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   key?: Prisma.SortOrder
   name?: Prisma.SortOrder
   icon?: Prisma.SortOrder
@@ -240,6 +250,7 @@ export type BlockPresetOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   workspace?: Prisma.WorkspaceOrderByWithRelationInput
+  category?: Prisma.BlockPresetCategoryOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   fields?: Prisma.BlockPresetFieldOrderByRelationAggregateInput
   nodes?: Prisma.DiagramNodeOrderByRelationAggregateInput
@@ -252,6 +263,7 @@ export type BlockPresetWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.BlockPresetWhereInput[]
   NOT?: Prisma.BlockPresetWhereInput | Prisma.BlockPresetWhereInput[]
   workspaceId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
+  categoryId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
   key?: Prisma.StringFilter<"BlockPreset"> | string
   name?: Prisma.StringFilter<"BlockPreset"> | string
   icon?: Prisma.StringFilter<"BlockPreset"> | string
@@ -261,6 +273,7 @@ export type BlockPresetWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"BlockPreset"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlockPreset"> | Date | string
   workspace?: Prisma.XOR<Prisma.WorkspaceNullableScalarRelationFilter, Prisma.WorkspaceWhereInput> | null
+  category?: Prisma.XOR<Prisma.BlockPresetCategoryNullableScalarRelationFilter, Prisma.BlockPresetCategoryWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   fields?: Prisma.BlockPresetFieldListRelationFilter
   nodes?: Prisma.DiagramNodeListRelationFilter
@@ -269,6 +282,7 @@ export type BlockPresetWhereUniqueInput = Prisma.AtLeast<{
 export type BlockPresetOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   workspaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   key?: Prisma.SortOrder
   name?: Prisma.SortOrder
   icon?: Prisma.SortOrder
@@ -288,6 +302,7 @@ export type BlockPresetScalarWhereWithAggregatesInput = {
   NOT?: Prisma.BlockPresetScalarWhereWithAggregatesInput | Prisma.BlockPresetScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"BlockPreset"> | string
   workspaceId?: Prisma.UuidNullableWithAggregatesFilter<"BlockPreset"> | string | null
+  categoryId?: Prisma.UuidNullableWithAggregatesFilter<"BlockPreset"> | string | null
   key?: Prisma.StringWithAggregatesFilter<"BlockPreset"> | string
   name?: Prisma.StringWithAggregatesFilter<"BlockPreset"> | string
   icon?: Prisma.StringWithAggregatesFilter<"BlockPreset"> | string
@@ -308,6 +323,7 @@ export type BlockPresetCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
@@ -316,6 +332,7 @@ export type BlockPresetCreateInput = {
 export type BlockPresetUncheckedCreateInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -338,6 +355,7 @@ export type BlockPresetUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
@@ -346,6 +364,7 @@ export type BlockPresetUpdateInput = {
 export type BlockPresetUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -361,6 +380,7 @@ export type BlockPresetUncheckedUpdateInput = {
 export type BlockPresetCreateManyInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -385,6 +405,7 @@ export type BlockPresetUpdateManyMutationInput = {
 export type BlockPresetUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -418,6 +439,7 @@ export type BlockPresetWorkspaceIdKeyCompoundUniqueInput = {
 export type BlockPresetCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   workspaceId?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   key?: Prisma.SortOrder
   name?: Prisma.SortOrder
   icon?: Prisma.SortOrder
@@ -431,6 +453,7 @@ export type BlockPresetCountOrderByAggregateInput = {
 export type BlockPresetMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   workspaceId?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   key?: Prisma.SortOrder
   name?: Prisma.SortOrder
   icon?: Prisma.SortOrder
@@ -444,6 +467,7 @@ export type BlockPresetMaxOrderByAggregateInput = {
 export type BlockPresetMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   workspaceId?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   key?: Prisma.SortOrder
   name?: Prisma.SortOrder
   icon?: Prisma.SortOrder
@@ -559,6 +583,48 @@ export type BlockPresetUpdateOneWithoutNodesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BlockPresetUpdateToOneWithWhereWithoutNodesInput, Prisma.BlockPresetUpdateWithoutNodesInput>, Prisma.BlockPresetUncheckedUpdateWithoutNodesInput>
 }
 
+export type BlockPresetCreateNestedManyWithoutCategoryInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput> | Prisma.BlockPresetCreateWithoutCategoryInput[] | Prisma.BlockPresetUncheckedCreateWithoutCategoryInput[]
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutCategoryInput | Prisma.BlockPresetCreateOrConnectWithoutCategoryInput[]
+  createMany?: Prisma.BlockPresetCreateManyCategoryInputEnvelope
+  connect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+}
+
+export type BlockPresetUncheckedCreateNestedManyWithoutCategoryInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput> | Prisma.BlockPresetCreateWithoutCategoryInput[] | Prisma.BlockPresetUncheckedCreateWithoutCategoryInput[]
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutCategoryInput | Prisma.BlockPresetCreateOrConnectWithoutCategoryInput[]
+  createMany?: Prisma.BlockPresetCreateManyCategoryInputEnvelope
+  connect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+}
+
+export type BlockPresetUpdateManyWithoutCategoryNestedInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput> | Prisma.BlockPresetCreateWithoutCategoryInput[] | Prisma.BlockPresetUncheckedCreateWithoutCategoryInput[]
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutCategoryInput | Prisma.BlockPresetCreateOrConnectWithoutCategoryInput[]
+  upsert?: Prisma.BlockPresetUpsertWithWhereUniqueWithoutCategoryInput | Prisma.BlockPresetUpsertWithWhereUniqueWithoutCategoryInput[]
+  createMany?: Prisma.BlockPresetCreateManyCategoryInputEnvelope
+  set?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  disconnect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  delete?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  connect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  update?: Prisma.BlockPresetUpdateWithWhereUniqueWithoutCategoryInput | Prisma.BlockPresetUpdateWithWhereUniqueWithoutCategoryInput[]
+  updateMany?: Prisma.BlockPresetUpdateManyWithWhereWithoutCategoryInput | Prisma.BlockPresetUpdateManyWithWhereWithoutCategoryInput[]
+  deleteMany?: Prisma.BlockPresetScalarWhereInput | Prisma.BlockPresetScalarWhereInput[]
+}
+
+export type BlockPresetUncheckedUpdateManyWithoutCategoryNestedInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput> | Prisma.BlockPresetCreateWithoutCategoryInput[] | Prisma.BlockPresetUncheckedCreateWithoutCategoryInput[]
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutCategoryInput | Prisma.BlockPresetCreateOrConnectWithoutCategoryInput[]
+  upsert?: Prisma.BlockPresetUpsertWithWhereUniqueWithoutCategoryInput | Prisma.BlockPresetUpsertWithWhereUniqueWithoutCategoryInput[]
+  createMany?: Prisma.BlockPresetCreateManyCategoryInputEnvelope
+  set?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  disconnect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  delete?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  connect?: Prisma.BlockPresetWhereUniqueInput | Prisma.BlockPresetWhereUniqueInput[]
+  update?: Prisma.BlockPresetUpdateWithWhereUniqueWithoutCategoryInput | Prisma.BlockPresetUpdateWithWhereUniqueWithoutCategoryInput[]
+  updateMany?: Prisma.BlockPresetUpdateManyWithWhereWithoutCategoryInput | Prisma.BlockPresetUpdateManyWithWhereWithoutCategoryInput[]
+  deleteMany?: Prisma.BlockPresetScalarWhereInput | Prisma.BlockPresetScalarWhereInput[]
+}
+
 export type BlockPresetCreateNestedOneWithoutFieldsInput = {
   create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutFieldsInput, Prisma.BlockPresetUncheckedCreateWithoutFieldsInput>
   connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutFieldsInput
@@ -583,6 +649,7 @@ export type BlockPresetCreateWithoutCreatedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
 }
@@ -590,6 +657,7 @@ export type BlockPresetCreateWithoutCreatedByInput = {
 export type BlockPresetUncheckedCreateWithoutCreatedByInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -633,6 +701,7 @@ export type BlockPresetScalarWhereInput = {
   NOT?: Prisma.BlockPresetScalarWhereInput | Prisma.BlockPresetScalarWhereInput[]
   id?: Prisma.UuidFilter<"BlockPreset"> | string
   workspaceId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
+  categoryId?: Prisma.UuidNullableFilter<"BlockPreset"> | string | null
   key?: Prisma.StringFilter<"BlockPreset"> | string
   name?: Prisma.StringFilter<"BlockPreset"> | string
   icon?: Prisma.StringFilter<"BlockPreset"> | string
@@ -652,6 +721,7 @@ export type BlockPresetCreateWithoutWorkspaceInput = {
   isSystem?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
@@ -659,6 +729,7 @@ export type BlockPresetCreateWithoutWorkspaceInput = {
 
 export type BlockPresetUncheckedCreateWithoutWorkspaceInput = {
   id?: string
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -707,6 +778,7 @@ export type BlockPresetCreateWithoutNodesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
 }
@@ -714,6 +786,7 @@ export type BlockPresetCreateWithoutNodesInput = {
 export type BlockPresetUncheckedCreateWithoutNodesInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -751,6 +824,7 @@ export type BlockPresetUpdateWithoutNodesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
 }
@@ -758,6 +832,7 @@ export type BlockPresetUpdateWithoutNodesInput = {
 export type BlockPresetUncheckedUpdateWithoutNodesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -767,6 +842,62 @@ export type BlockPresetUncheckedUpdateWithoutNodesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
+}
+
+export type BlockPresetCreateWithoutCategoryInput = {
+  id?: string
+  key: string
+  name: string
+  icon: string
+  accent?: string | null
+  isSystem?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
+  fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
+  nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+}
+
+export type BlockPresetUncheckedCreateWithoutCategoryInput = {
+  id?: string
+  workspaceId?: string | null
+  key: string
+  name: string
+  icon: string
+  accent?: string | null
+  isSystem?: boolean
+  createdById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
+  nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+}
+
+export type BlockPresetCreateOrConnectWithoutCategoryInput = {
+  where: Prisma.BlockPresetWhereUniqueInput
+  create: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput>
+}
+
+export type BlockPresetCreateManyCategoryInputEnvelope = {
+  data: Prisma.BlockPresetCreateManyCategoryInput | Prisma.BlockPresetCreateManyCategoryInput[]
+  skipDuplicates?: boolean
+}
+
+export type BlockPresetUpsertWithWhereUniqueWithoutCategoryInput = {
+  where: Prisma.BlockPresetWhereUniqueInput
+  update: Prisma.XOR<Prisma.BlockPresetUpdateWithoutCategoryInput, Prisma.BlockPresetUncheckedUpdateWithoutCategoryInput>
+  create: Prisma.XOR<Prisma.BlockPresetCreateWithoutCategoryInput, Prisma.BlockPresetUncheckedCreateWithoutCategoryInput>
+}
+
+export type BlockPresetUpdateWithWhereUniqueWithoutCategoryInput = {
+  where: Prisma.BlockPresetWhereUniqueInput
+  data: Prisma.XOR<Prisma.BlockPresetUpdateWithoutCategoryInput, Prisma.BlockPresetUncheckedUpdateWithoutCategoryInput>
+}
+
+export type BlockPresetUpdateManyWithWhereWithoutCategoryInput = {
+  where: Prisma.BlockPresetScalarWhereInput
+  data: Prisma.XOR<Prisma.BlockPresetUpdateManyMutationInput, Prisma.BlockPresetUncheckedUpdateManyWithoutCategoryInput>
 }
 
 export type BlockPresetCreateWithoutFieldsInput = {
@@ -779,6 +910,7 @@ export type BlockPresetCreateWithoutFieldsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
 }
@@ -786,6 +918,7 @@ export type BlockPresetCreateWithoutFieldsInput = {
 export type BlockPresetUncheckedCreateWithoutFieldsInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -823,6 +956,7 @@ export type BlockPresetUpdateWithoutFieldsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
 }
@@ -830,6 +964,7 @@ export type BlockPresetUpdateWithoutFieldsInput = {
 export type BlockPresetUncheckedUpdateWithoutFieldsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -844,6 +979,7 @@ export type BlockPresetUncheckedUpdateWithoutFieldsInput = {
 export type BlockPresetCreateManyCreatedByInput = {
   id?: string
   workspaceId?: string | null
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -863,6 +999,7 @@ export type BlockPresetUpdateWithoutCreatedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
 }
@@ -870,6 +1007,7 @@ export type BlockPresetUpdateWithoutCreatedByInput = {
 export type BlockPresetUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -884,6 +1022,7 @@ export type BlockPresetUncheckedUpdateWithoutCreatedByInput = {
 export type BlockPresetUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -895,6 +1034,7 @@ export type BlockPresetUncheckedUpdateManyWithoutCreatedByInput = {
 
 export type BlockPresetCreateManyWorkspaceInput = {
   id?: string
+  categoryId?: string | null
   key: string
   name: string
   icon: string
@@ -914,6 +1054,7 @@ export type BlockPresetUpdateWithoutWorkspaceInput = {
   isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
@@ -921,6 +1062,7 @@ export type BlockPresetUpdateWithoutWorkspaceInput = {
 
 export type BlockPresetUncheckedUpdateWithoutWorkspaceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -935,6 +1077,63 @@ export type BlockPresetUncheckedUpdateWithoutWorkspaceInput = {
 
 export type BlockPresetUncheckedUpdateManyWithoutWorkspaceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.StringFieldUpdateOperationsInput | string
+  accent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BlockPresetCreateManyCategoryInput = {
+  id?: string
+  workspaceId?: string | null
+  key: string
+  name: string
+  icon: string
+  accent?: string | null
+  isSystem?: boolean
+  createdById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BlockPresetUpdateWithoutCategoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.StringFieldUpdateOperationsInput | string
+  accent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
+  fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
+  nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+}
+
+export type BlockPresetUncheckedUpdateWithoutCategoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.StringFieldUpdateOperationsInput | string
+  accent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
+  nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+}
+
+export type BlockPresetUncheckedUpdateManyWithoutCategoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   key?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   icon?: Prisma.StringFieldUpdateOperationsInput | string
@@ -988,6 +1187,7 @@ export type BlockPresetCountOutputTypeCountNodesArgs<ExtArgs extends runtime.Typ
 export type BlockPresetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   workspaceId?: boolean
+  categoryId?: boolean
   key?: boolean
   name?: boolean
   icon?: boolean
@@ -997,6 +1197,7 @@ export type BlockPresetSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
   fields?: boolean | Prisma.BlockPreset$fieldsArgs<ExtArgs>
   nodes?: boolean | Prisma.BlockPreset$nodesArgs<ExtArgs>
@@ -1006,6 +1207,7 @@ export type BlockPresetSelect<ExtArgs extends runtime.Types.Extensions.InternalA
 export type BlockPresetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   workspaceId?: boolean
+  categoryId?: boolean
   key?: boolean
   name?: boolean
   icon?: boolean
@@ -1015,12 +1217,14 @@ export type BlockPresetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["blockPreset"]>
 
 export type BlockPresetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   workspaceId?: boolean
+  categoryId?: boolean
   key?: boolean
   name?: boolean
   icon?: boolean
@@ -1030,12 +1234,14 @@ export type BlockPresetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["blockPreset"]>
 
 export type BlockPresetSelectScalar = {
   id?: boolean
   workspaceId?: boolean
+  categoryId?: boolean
   key?: boolean
   name?: boolean
   icon?: boolean
@@ -1046,9 +1252,10 @@ export type BlockPresetSelectScalar = {
   updatedAt?: boolean
 }
 
-export type BlockPresetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "key" | "name" | "icon" | "accent" | "isSystem" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["blockPreset"]>
+export type BlockPresetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "categoryId" | "key" | "name" | "icon" | "accent" | "isSystem" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["blockPreset"]>
 export type BlockPresetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
   fields?: boolean | Prisma.BlockPreset$fieldsArgs<ExtArgs>
   nodes?: boolean | Prisma.BlockPreset$nodesArgs<ExtArgs>
@@ -1056,10 +1263,12 @@ export type BlockPresetInclude<ExtArgs extends runtime.Types.Extensions.Internal
 }
 export type BlockPresetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
 }
 export type BlockPresetIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workspace?: boolean | Prisma.BlockPreset$workspaceArgs<ExtArgs>
+  category?: boolean | Prisma.BlockPreset$categoryArgs<ExtArgs>
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
 }
 
@@ -1067,6 +1276,7 @@ export type $BlockPresetPayload<ExtArgs extends runtime.Types.Extensions.Interna
   name: "BlockPreset"
   objects: {
     workspace: Prisma.$WorkspacePayload<ExtArgs> | null
+    category: Prisma.$BlockPresetCategoryPayload<ExtArgs> | null
     createdBy: Prisma.$UserPayload<ExtArgs> | null
     fields: Prisma.$BlockPresetFieldPayload<ExtArgs>[]
     nodes: Prisma.$DiagramNodePayload<ExtArgs>[]
@@ -1074,6 +1284,7 @@ export type $BlockPresetPayload<ExtArgs extends runtime.Types.Extensions.Interna
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     workspaceId: string | null
+    categoryId: string | null
     key: string
     name: string
     icon: string
@@ -1477,6 +1688,7 @@ readonly fields: BlockPresetFieldRefs;
 export interface Prisma__BlockPresetClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   workspace<T extends Prisma.BlockPreset$workspaceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$workspaceArgs<ExtArgs>>): Prisma.Prisma__WorkspaceClient<runtime.Types.Result.GetResult<Prisma.$WorkspacePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  category<T extends Prisma.BlockPreset$categoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$categoryArgs<ExtArgs>>): Prisma.Prisma__BlockPresetCategoryClient<runtime.Types.Result.GetResult<Prisma.$BlockPresetCategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.BlockPreset$createdByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$createdByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   fields<T extends Prisma.BlockPreset$fieldsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$fieldsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetFieldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   nodes<T extends Prisma.BlockPreset$nodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$nodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DiagramNodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1511,6 +1723,7 @@ export interface Prisma__BlockPresetClient<T, Null = never, ExtArgs extends runt
 export interface BlockPresetFieldRefs {
   readonly id: Prisma.FieldRef<"BlockPreset", 'String'>
   readonly workspaceId: Prisma.FieldRef<"BlockPreset", 'String'>
+  readonly categoryId: Prisma.FieldRef<"BlockPreset", 'String'>
   readonly key: Prisma.FieldRef<"BlockPreset", 'String'>
   readonly name: Prisma.FieldRef<"BlockPreset", 'String'>
   readonly icon: Prisma.FieldRef<"BlockPreset", 'String'>
@@ -1936,6 +2149,25 @@ export type BlockPreset$workspaceArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   include?: Prisma.WorkspaceInclude<ExtArgs> | null
   where?: Prisma.WorkspaceWhereInput
+}
+
+/**
+ * BlockPreset.category
+ */
+export type BlockPreset$categoryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BlockPresetCategory
+   */
+  select?: Prisma.BlockPresetCategorySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BlockPresetCategory
+   */
+  omit?: Prisma.BlockPresetCategoryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockPresetCategoryInclude<ExtArgs> | null
+  where?: Prisma.BlockPresetCategoryWhereInput
 }
 
 /**

@@ -16,6 +16,7 @@ export type BlockPresetFieldInput = {
 
 type CreateBlockPresetInput = {
   workspaceId: string;
+  categoryId?: string;
   key: string;
   name: string;
   icon: string;
@@ -28,6 +29,7 @@ type UpdateBlockPresetInput = {
   name?: string;
   icon?: string;
   accent?: string;
+  categoryId?: string | null;
   fields?: BlockPresetFieldInput[];
 };
 
@@ -81,6 +83,7 @@ export class BlockPresetsRepository {
     return this.prisma.blockPreset.create({
       data: {
         workspaceId: input.workspaceId,
+        categoryId: input.categoryId,
         key: input.key,
         name: input.name,
         icon: input.icon,
@@ -100,6 +103,8 @@ export class BlockPresetsRepository {
           name: input.name,
           icon: input.icon,
           accent: input.accent,
+          // undefined — не трогаем; null — убираем из сегмента.
+          categoryId: input.categoryId,
         },
       });
 
@@ -121,5 +126,26 @@ export class BlockPresetsRepository {
 
   delete(id: string) {
     return this.prisma.blockPreset.delete({ where: { id } });
+  }
+
+  // Системные категории (workspaceId IS NULL) видны во всех workspace вместе с кастомными.
+  findCategoriesForWorkspace(workspaceId: string) {
+    return this.prisma.blockPresetCategory.findMany({
+      where: {
+        OR: [{ workspaceId }, { workspaceId: null }],
+      },
+      orderBy: [{ isSystem: 'desc' }, { order: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  // Категория доступна, если она системная (workspaceId null) или принадлежит этому workspace.
+  categoryExistsForWorkspace(categoryId: string, workspaceId: string) {
+    return this.prisma.blockPresetCategory.findFirst({
+      where: {
+        id: categoryId,
+        OR: [{ workspaceId }, { workspaceId: null }],
+      },
+      select: { id: true },
+    });
   }
 }

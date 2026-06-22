@@ -87,6 +87,11 @@ export type Diagram = Prisma.DiagramModel
  */
 export type DiagramNode = Prisma.DiagramNodeModel
 /**
+ * Model BlockPresetCategory
+ * Хранит сегмент/категорию пресетов блоков: системную (workspaceId = null) или кастомную workspace.
+ */
+export type BlockPresetCategory = Prisma.BlockPresetCategoryModel
+/**
  * Model BlockPreset
  * Хранит переиспользуемый пресет блока: системный (workspaceId = null) или кастомный внутри workspace.
  */

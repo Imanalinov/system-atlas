@@ -6,6 +6,7 @@ import {
   IsArray,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -18,6 +19,15 @@ export class CreateBlockPresetDto {
   @MinLength(1)
   @MaxLength(80)
   name: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Сегмент/категория пресета (BlockPresetCategory). null — без сегмента.',
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
 
   @ApiProperty({
     example: 'Server',
