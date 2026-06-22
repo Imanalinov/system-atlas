@@ -1,0 +1,83 @@
+# Запускает весь стек для локальной разработки с hot reload за Caddy reverse proxy.
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - '80:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+      - api
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: dev
+    environment:
+      # Браузер ходит в backend по имени хоста через proxy.
+      VITE_API_BASE_URL: http://api.atlas.loc
+      # HMR websocket идёт через proxy (порт 80) на хост app.atlas.loc.
+      VITE_HMR_HOST: app.atlas.loc
+      VITE_USE_POLLING: 'true'
+    volumes:
+      # Монтируем весь frontend, node_modules сохраняем из образа отдельным volume.
+      - ./apps/frontend:/repo/apps/frontend
+      - /repo/apps/frontend/node_modules
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: dev
+    env_file:
+      - apps/backend/.env
+    environment:
+      NODE_ENV: development
+      PORT: 8000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://app.atlas.loc}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://system_atlas:system_atlas@postgres:5432/system_atlas}
+      # Поллинг нужен, чтобы watch ловил изменения через bind mount на macOS/Windows.
+      CHOKIDAR_USEPOLLING: 'true'
+    volumes:
+      # Монтируем только исходники: node_modules и сборочные конфиги берутся из образа.
+      - ./apps/backend/src:/repo/apps/backend/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: build
+    env_file:
+      - apps/backend/.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://system_atlas:system_atlas@postgres:5432/system_atlas}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: pnpm --filter system-atlas-backend exec prisma migrate deploy
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-system_atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-system_atlas}
+      POSTGRES_DB: ${POSTGRES_DB:-system_atlas}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

@@ -8,6 +8,10 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => {
   const environment = mode === 'development' ? 'local' : mode;
 
+  // HMR за reverse proxy: задаётся только в docker, обычный `pnpm dev` не затрагивается.
+  const hmrHost = process.env.VITE_HMR_HOST;
+  const usePolling = process.env.VITE_USE_POLLING === 'true';
+
   return {
     envDir: `env/${environment}`,
     plugins: [react(), tailwindcss()],
@@ -15,6 +19,12 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
+    },
+    server: {
+      host: true,
+      port: 5173,
+      ...(usePolling ? { watch: { usePolling: true } } : {}),
+      ...(hmrHost ? { hmr: { host: hmrHost, clientPort: 80 }, allowedHosts: [hmrHost] } : {}),
     },
   };
 });

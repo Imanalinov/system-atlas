@@ -1,0 +1,12 @@
+# Роутит именованные хосты на сервисы; websockets (HMR) проксируются автоматически.
+{
+	auto_https off
+}
+
+http://app.atlas.loc {
+	reverse_proxy web:5173
+}
+
+http://api.atlas.loc {
+	reverse_proxy api:8000
+}

@@ -23,6 +23,40 @@ pnpm lint
 pnpm test
 ```
 
+## Docker (локальный хостинг с именованными хостами)
+
+Все приложения поднимаются через корневой `docker-compose.yml` за Caddy reverse proxy (роутинг по `Caddyfile`).
+
+Хосты:
+
+- `http://app.atlas.loc` — frontend
+- `http://api.atlas.loc` — backend (Swagger: `http://api.atlas.loc/api/docs`)
+
+Домены `.atlas.loc` нужно один раз прописать в `/etc/hosts`:
+
+```bash
+echo "127.0.0.1 app.atlas.loc api.atlas.loc" | sudo tee -a /etc/hosts
+```
+
+Запуск с hot reload (сборка в терминале, затем стек поднимается в фоне):
+
+```bash
+make up
+```
+
+Эквивалент без Makefile:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+Логи запущенного стека:
+
+```bash
+docker compose logs -f
+```
+
 ## Workspace
 
 Рабочие пакеты описаны в `pnpm-workspace.yaml`:
