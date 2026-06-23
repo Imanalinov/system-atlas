@@ -62,6 +62,7 @@ export class DiagramsService {
 
     await this.diagramsRepository.replaceContent(diagramId, {
       name: updateDiagramDto.name?.trim(),
+      previewImage: updateDiagramDto.previewImage,
       nodes: updateDiagramDto.nodes.map((node) => ({
         id: node.id,
         presetId: node.presetId,

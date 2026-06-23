@@ -33,6 +33,7 @@ export type DiagramSummary = {
   projectId: string;
   name: string;
   description?: string | null;
+  previewImage?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };

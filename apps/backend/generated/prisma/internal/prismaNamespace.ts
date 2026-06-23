@@ -1590,6 +1590,7 @@ export const DiagramScalarFieldEnum = {
   projectId: 'projectId',
   name: 'name',
   description: 'description',
+  previewImage: 'previewImage',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

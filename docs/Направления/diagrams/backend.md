@@ -180,6 +180,7 @@ PostgreSQL schemas используются как database namespaces:
 - Позиция подписи edge вдоль линии хранится как `labelPosition` (0..1) внутри `DiagramEdge.metadata`; отдельная колонка не вводится.
 - `DiagramNode.type` хранит ключ пресета блока (denormalized), а `DiagramNode.presetId` — ссылку на `BlockPreset` (`onDelete: SetNull`). `type` остаётся свободной строкой; набор блоков задаётся пресетами (см. ниже), а не enum.
 - Значения кастомных полей ноды хранятся в `DiagramNode.metadata.fields` (`{ fieldKey: value }`), отдельные таблицы под значения не вводятся.
+- `Diagram.previewImage` (nullable `Text`) хранит снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта. Поле опционально приходит в `PUT /diagrams/:diagramId` и возвращается в ответах `GET` (список и деталь), чтобы карточка проекта показывала превью без дочитывания полной диаграммы. Снапшот генерирует фронт; backend только хранит и отдаёт.
 
 ## Block Presets
 

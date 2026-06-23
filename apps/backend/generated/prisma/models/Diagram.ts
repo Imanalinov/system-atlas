@@ -29,6 +29,7 @@ export type DiagramMinAggregateOutputType = {
   projectId: string | null
   name: string | null
   description: string | null
+  previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,6 +39,7 @@ export type DiagramMaxAggregateOutputType = {
   projectId: string | null
   name: string | null
   description: string | null
+  previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,6 +49,7 @@ export type DiagramCountAggregateOutputType = {
   projectId: number
   name: number
   description: number
+  previewImage: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -58,6 +61,7 @@ export type DiagramMinAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  previewImage?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -67,6 +71,7 @@ export type DiagramMaxAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  previewImage?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -76,6 +81,7 @@ export type DiagramCountAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  previewImage?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -158,6 +164,7 @@ export type DiagramGroupByOutputType = {
   projectId: string
   name: string
   description: string | null
+  previewImage: string | null
   createdAt: Date
   updatedAt: Date
   _count: DiagramCountAggregateOutputType | null
@@ -188,6 +195,7 @@ export type DiagramWhereInput = {
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
@@ -201,6 +209,7 @@ export type DiagramOrderByWithRelationInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   project?: Prisma.ProjectOrderByWithRelationInput
@@ -217,6 +226,7 @@ export type DiagramWhereUniqueInput = Prisma.AtLeast<{
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
@@ -230,6 +240,7 @@ export type DiagramOrderByWithAggregationInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DiagramCountOrderByAggregateInput
@@ -245,6 +256,7 @@ export type DiagramScalarWhereWithAggregatesInput = {
   projectId?: Prisma.UuidWithAggregatesFilter<"Diagram"> | string
   name?: Prisma.StringWithAggregatesFilter<"Diagram"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
+  previewImage?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
 }
@@ -253,6 +265,7 @@ export type DiagramCreateInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDiagramsInput
@@ -266,6 +279,7 @@ export type DiagramUncheckedCreateInput = {
   projectId: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutDiagramInput
@@ -277,6 +291,7 @@ export type DiagramUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDiagramsNestedInput
@@ -290,6 +305,7 @@ export type DiagramUncheckedUpdateInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutDiagramNestedInput
@@ -302,6 +318,7 @@ export type DiagramCreateManyInput = {
   projectId: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -310,6 +327,7 @@ export type DiagramUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -319,6 +337,7 @@ export type DiagramUncheckedUpdateManyInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -338,6 +357,7 @@ export type DiagramCountOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -347,6 +367,7 @@ export type DiagramMaxOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -356,6 +377,7 @@ export type DiagramMinOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -453,6 +475,7 @@ export type DiagramCreateWithoutProjectInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutDiagramInput
@@ -464,6 +487,7 @@ export type DiagramUncheckedCreateWithoutProjectInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutDiagramInput
@@ -505,6 +529,7 @@ export type DiagramScalarWhereInput = {
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
 }
@@ -513,6 +538,7 @@ export type DiagramCreateWithoutNodesInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDiagramsInput
@@ -525,6 +551,7 @@ export type DiagramUncheckedCreateWithoutNodesInput = {
   projectId: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   edges?: Prisma.DiagramEdgeUncheckedCreateNestedManyWithoutDiagramInput
@@ -551,6 +578,7 @@ export type DiagramUpdateWithoutNodesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDiagramsNestedInput
@@ -563,6 +591,7 @@ export type DiagramUncheckedUpdateWithoutNodesInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   edges?: Prisma.DiagramEdgeUncheckedUpdateManyWithoutDiagramNestedInput
@@ -573,6 +602,7 @@ export type DiagramCreateWithoutEdgesInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDiagramsInput
@@ -585,6 +615,7 @@ export type DiagramUncheckedCreateWithoutEdgesInput = {
   projectId: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutDiagramInput
@@ -611,6 +642,7 @@ export type DiagramUpdateWithoutEdgesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDiagramsNestedInput
@@ -623,6 +655,7 @@ export type DiagramUncheckedUpdateWithoutEdgesInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutDiagramNestedInput
@@ -633,6 +666,7 @@ export type DiagramCreateWithoutLayoutInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutDiagramsInput
@@ -645,6 +679,7 @@ export type DiagramUncheckedCreateWithoutLayoutInput = {
   projectId: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutDiagramInput
@@ -671,6 +706,7 @@ export type DiagramUpdateWithoutLayoutInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutDiagramsNestedInput
@@ -683,6 +719,7 @@ export type DiagramUncheckedUpdateWithoutLayoutInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutDiagramNestedInput
@@ -693,6 +730,7 @@ export type DiagramCreateManyProjectInput = {
   id?: string
   name: string
   description?: string | null
+  previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -701,6 +739,7 @@ export type DiagramUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUpdateManyWithoutDiagramNestedInput
@@ -712,6 +751,7 @@ export type DiagramUncheckedUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutDiagramNestedInput
@@ -723,6 +763,7 @@ export type DiagramUncheckedUpdateManyWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -772,6 +813,7 @@ export type DiagramSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   projectId?: boolean
   name?: boolean
   description?: boolean
+  previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -786,6 +828,7 @@ export type DiagramSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   projectId?: boolean
   name?: boolean
   description?: boolean
+  previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -796,6 +839,7 @@ export type DiagramSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   projectId?: boolean
   name?: boolean
   description?: boolean
+  previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -806,11 +850,12 @@ export type DiagramSelectScalar = {
   projectId?: boolean
   name?: boolean
   description?: boolean
+  previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
+export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "previewImage" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
 export type DiagramInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   nodes?: boolean | Prisma.Diagram$nodesArgs<ExtArgs>
@@ -838,6 +883,7 @@ export type $DiagramPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     projectId: string
     name: string
     description: string | null
+    previewImage: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["diagram"]>
@@ -1271,6 +1317,7 @@ export interface DiagramFieldRefs {
   readonly projectId: Prisma.FieldRef<"Diagram", 'String'>
   readonly name: Prisma.FieldRef<"Diagram", 'String'>
   readonly description: Prisma.FieldRef<"Diagram", 'String'>
+  readonly previewImage: Prisma.FieldRef<"Diagram", 'String'>
   readonly createdAt: Prisma.FieldRef<"Diagram", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Diagram", 'DateTime'>
 }

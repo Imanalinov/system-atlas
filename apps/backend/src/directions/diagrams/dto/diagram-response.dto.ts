@@ -17,6 +17,12 @@ export class DiagramResponseDto {
   })
   description?: string | null;
 
+  @ApiPropertyOptional({
+    description: 'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
+    nullable: true,
+  })
+  previewImage?: string | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt: Date;
 

@@ -52,6 +52,7 @@ export type DiagramDetail = {
   projectId: string;
   name: string;
   description?: string | null;
+  previewImage?: string | null;
   createdAt: string;
   updatedAt: string;
   layout?: DiagramCanvasLayout | null;
@@ -89,6 +90,8 @@ export type EditorDiagram = {
   title: string;
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];
+  // Снапшот-тамбнейл (data URL PNG); генерируется при сохранении для preview карточки проекта.
+  previewImage?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };

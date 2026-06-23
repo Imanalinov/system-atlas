@@ -37,6 +37,7 @@ type UpdateDiagramPayload = {
     label?: string;
     metadata?: Record<string, unknown>;
   }>;
+  previewImage?: string;
 };
 
 // backend DiagramDetail -> React Flow модель диаграммы.
@@ -44,6 +45,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   id: detail.id,
   projectId: detail.projectId,
   title: detail.name,
+  previewImage: detail.previewImage ?? undefined,
   createdAt: detail.createdAt,
   updatedAt: detail.updatedAt,
   nodes: detail.nodes.map((node) => ({
@@ -101,6 +103,7 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
         ? { labelPosition: edge.data.labelPosition }
         : undefined,
   })),
+  previewImage: diagram.previewImage ?? undefined,
 });
 
 const saveLocal = (diagram: EditorDiagram): EditorDiagram => {

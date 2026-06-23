@@ -31,6 +31,7 @@ type ReplaceLayoutInput = {
 
 type ReplaceContentInput = {
   name?: string;
+  previewImage?: string;
   nodes: ReplaceNodeInput[];
   edges: ReplaceEdgeInput[];
   layout?: ReplaceLayoutInput;
@@ -52,10 +53,17 @@ export class DiagramsRepository {
   // Полная замена контента: client-id узлов ремапятся в uuid внутри одной транзакции.
   replaceContent(diagramId: string, input: ReplaceContentInput) {
     return this.prisma.$transaction(async (tx) => {
+      const diagramData: Prisma.DiagramUpdateInput = {};
       if (input.name !== undefined) {
+        diagramData.name = input.name;
+      }
+      if (input.previewImage !== undefined) {
+        diagramData.previewImage = input.previewImage;
+      }
+      if (Object.keys(diagramData).length > 0) {
         await tx.diagram.update({
           where: { id: diagramId },
-          data: { name: input.name },
+          data: diagramData,
         });
       }
 

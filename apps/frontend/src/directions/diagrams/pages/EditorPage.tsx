@@ -23,6 +23,7 @@ import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, canCreateProject, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { getBlockPresetCategories, getBlockPresets } from '../api/blockPresets';
+import { captureDiagramPreview } from '../utils/diagramSnapshot';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
@@ -281,7 +282,9 @@ export function EditorPage() {
     setStatus('Saving...');
     setError('');
     try {
-      const saved = await saveDiagram(diagram);
+      // Снимаем preview-тамбнейл текущей схемы; ошибка генерации не должна срывать сохранение.
+      const previewImage = await captureDiagramPreview(nodes);
+      const saved = await saveDiagram({ ...diagram, previewImage });
       setDiagramMeta({
         id: saved.id,
         projectId: saved.projectId ?? diagramMeta.projectId,

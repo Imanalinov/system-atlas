@@ -7,6 +7,8 @@ model Diagram {
   project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name        String
   description String?
+  // Снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта.
+  previewImage String?             @db.Text
   nodes       DiagramNode[]
   edges       DiagramEdge[]
   layout      DiagramCanvasLayout?

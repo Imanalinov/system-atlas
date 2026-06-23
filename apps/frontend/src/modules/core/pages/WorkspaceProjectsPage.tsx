@@ -47,6 +47,8 @@ export function WorkspaceProjectsPage() {
   const [creatingProduct, setCreatingProduct] = useState<'diagrams' | null>(null);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
+  // Превью первой диаграммы проекта (data URL); ключ — projectId.
+  const [previews, setPreviews] = useState<Record<string, string | null>>({});
 
   const canCreate = canCreateProject(workspace?.role);
 
@@ -70,6 +72,29 @@ export function WorkspaceProjectsPage() {
   useEffect(() => {
     if (workspaceId) load();
   }, [load, workspaceId]);
+
+  // Подтягиваем превью первой диаграммы каждого проекта (отдельно от основной загрузки, не блокируя список).
+  useEffect(() => {
+    if (!projects.length) return;
+    let active = true;
+
+    Promise.all(
+      projects.map(async (project) => {
+        try {
+          const diagrams = await mainApi.getDiagrams(project.id);
+          return [project.id, diagrams[0]?.previewImage ?? null] as const;
+        } catch {
+          return [project.id, null] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (active) setPreviews((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [projects]);
 
   const createDiagramProject = async () => {
     if (!workspace) return;
@@ -197,6 +222,7 @@ export function WorkspaceProjectsPage() {
               const TypeIcon = typeMeta.icon;
 
               const isOpening = openingProjectId === project.id;
+              const preview = previews[project.id];
 
               return (
                 <div key={project.id} className="group relative">
@@ -204,17 +230,28 @@ export function WorkspaceProjectsPage() {
                     type="button"
                     onClick={() => openProjectCanvas(project)}
                     disabled={isOpening}
-                    className="hover:border-primary/40 hover:bg-accent flex aspect-square w-full cursor-pointer flex-col rounded-xl border p-4 text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                    className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
                   >
-                    <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
-                      <TypeIcon className="size-6" />
-                    </span>
-                    <div className="mt-auto grid gap-2">
+                    <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
+                      {preview ? (
+                        <img
+                          src={preview}
+                          alt=""
+                          loading="lazy"
+                          className="size-full object-contain"
+                        />
+                      ) : (
+                        <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                          <TypeIcon className="size-6" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid gap-1.5 border-t p-3">
                       <Badge variant="secondary" className="w-fit">
                         {typeMeta.label}
                       </Badge>
                       <div className="grid gap-1">
-                        <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
+                        <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
                         <span className="text-muted-foreground text-xs">
                           {isOpening
                             ? 'Opening canvas...'
@@ -229,7 +266,7 @@ export function WorkspaceProjectsPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-foreground absolute top-3 right-3 size-8 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                      className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
                       aria-label="Project settings"
                       onClick={() => setSettingsProject(project)}
                     >

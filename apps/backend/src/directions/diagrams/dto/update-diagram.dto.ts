@@ -130,6 +130,15 @@ export class UpdateDiagramDto {
   @Type(() => UpdateDiagramEdgeDto)
   edges: UpdateDiagramEdgeDto[];
 
+  @ApiPropertyOptional({
+    description: 'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5_000_000)
+  previewImage?: string;
+
   @ApiPropertyOptional({ type: UpdateDiagramLayoutDto, nullable: true })
   @IsOptional()
   @ValidateNested()
