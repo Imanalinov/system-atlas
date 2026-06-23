@@ -20,6 +20,14 @@ export type Project = {
   updatedAt?: string;
 };
 
+export type WorkspaceMember = {
+  userId: string;
+  email: string;
+  name: string;
+  role: WorkspaceRole;
+  createdAt?: string;
+};
+
 export type DiagramSummary = {
   id: string;
   projectId: string;
