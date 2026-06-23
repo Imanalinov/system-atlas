@@ -181,7 +181,9 @@ PostgreSQL schemas используются как database namespaces:
 
 ## Block Presets
 
-- Пресеты блоков живут в submodule `block-presets` направления `diagrams`, схема БД — `diagrams` (`BlockPreset`, `BlockPresetField`, enum `BlockFieldType`).
+- Пресеты блоков живут в submodule `block-presets` направления `diagrams`, схема БД — `diagrams` (`BlockPreset`, `BlockPresetField`, `BlockPresetCategory`, enum `BlockFieldType`).
+- `BlockPresetCategory` — сегмент/категория пресетов (тип клиента): системная (`workspaceId = null`) или workspace-категория; уникальность как у пресетов (partial unique index системных по `key` + `@@unique([workspaceId, key])`). `BlockPreset.categoryId` ссылается на категорию (`onDelete: SetNull`, nullable; null = без сегмента). Сейчас засеян один системный сегмент `payments` (см. [business.md](business.md)) с 7 пресетами и полями.
+- `GET /workspaces/:workspaceId/block-preset-categories` — системные + workspace категории (membership). При create/update пресета `categoryId` проверяется на доступность (системная или этого workspace), иначе `404`.
 - `BlockPreset.workspaceId = null` — системный пресет (read-only, доступен во всех workspace); непустой `workspaceId` — кастомный пресет workspace. Системные пресеты уникальны по `key` (partial unique index при `workspaceId IS NULL`), кастомные — по `@@unique([workspaceId, key])`.
 - Системные пресеты засеяны миграцией (`service / database / external / component / queue / actor`) с именем lucide-иконки и цветовым токеном.
 - `BlockPresetField`: `key` (slug), `label`, `icon?`, `type` (`TEXT / LONG_TEXT / LINK / NUMBER / DATE / BOOLEAN / SELECT`), `options` (Json, для `SELECT`), `isRequired`, `order`. Ключи пресета и полей генерируются из названия (уникальный slug).
