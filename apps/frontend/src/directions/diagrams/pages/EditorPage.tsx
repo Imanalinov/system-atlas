@@ -8,7 +8,7 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Hexagon, Lock, Save, Trash2 } from 'lucide-react';
+import { Hexagon, Lock, Save, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -20,14 +20,14 @@ import { mainApi } from '@/modules/core/api';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
-import { getBlockPresets } from '../api/blockPresets';
+import { getBlockPresetCategories, getBlockPresets } from '../api/blockPresets';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { resolveBlockIcon } from '../presets/icons';
 import { PresetsProvider } from '../presets/presetsContext';
-import type { BlockPreset } from '../types/presets';
+import type { BlockPreset, BlockPresetCategory } from '../types/presets';
 import type {
   CanvasFlowEdge,
   CanvasFlowNode,
@@ -52,6 +52,8 @@ export function EditorPage() {
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
   const [presets, setPresets] = useState<BlockPreset[]>([]);
+  const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
+  const [paletteSearch, setPaletteSearch] = useState('');
   const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [presetsError, setPresetsError] = useState('');
   const [editable, setEditable] = useState(true);
@@ -87,10 +89,16 @@ export function EditorPage() {
               role: workspace.role,
             };
 
-            // Пресеты блоков (системные + workspace) для палитры и рендера нод.
+            // Пресеты блоков (системные + workspace) и сегменты для палитры и рендера нод.
             try {
-              const workspacePresets = await getBlockPresets(workspace.id);
-              if (mounted) setPresets(workspacePresets);
+              const [workspacePresets, workspaceCategories] = await Promise.all([
+                getBlockPresets(workspace.id),
+                getBlockPresetCategories(workspace.id),
+              ]);
+              if (mounted) {
+                setPresets(workspacePresets);
+                setCategories(workspaceCategories);
+              }
             } catch (caught) {
               if (mounted) setPresetsError(getFriendlyErrorMessage(caught));
             }
@@ -181,6 +189,28 @@ export function EditorPage() {
     () => new Map(presets.map((preset) => [preset.id, preset])),
     [presets],
   );
+
+  // Палитра сгруппирована по сегментам (+ «Other» без сегмента), отфильтрована поиском по названию.
+  const paletteGroups = useMemo(() => {
+    const query = paletteSearch.trim().toLowerCase();
+    const matches = (preset: BlockPreset) =>
+      !query || preset.name.toLowerCase().includes(query);
+
+    const groups = categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      presets: presets.filter(
+        (preset) => preset.categoryId === category.id && matches(preset),
+      ),
+    }));
+
+    const uncategorized = presets.filter((preset) => !preset.categoryId && matches(preset));
+    if (uncategorized.length > 0) {
+      groups.push({ id: 'other', name: 'Other', presets: uncategorized });
+    }
+
+    return groups.filter((group) => group.presets.length > 0);
+  }, [categories, presets, paletteSearch]);
 
   const addBlock = (preset: BlockPreset) => {
     const newNode: CanvasFlowNode = {
@@ -317,36 +347,56 @@ export function EditorPage() {
       <PresetsProvider value={presetsMap}>
       <div className="flex min-h-0 flex-1">
         {editable ? (
-          <aside className="bg-sidebar w-56 shrink-0 overflow-auto border-r p-3">
-            <p className="text-muted-foreground mb-2 px-1 text-xs font-medium tracking-wide uppercase">
+          <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-2 overflow-auto border-r p-3">
+            <p className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
               Blocks
             </p>
-            <div className="grid gap-1.5">
-              {!presetsLoaded ? (
-                <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
-              ) : presetsError ? (
-                <p className="text-destructive px-1 text-xs">{presetsError}</p>
-              ) : presets.length === 0 ? (
-                <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
-              ) : null}
-              {presets.map((preset) => {
-                const Icon = resolveBlockIcon(preset.icon);
+            {presetsLoaded && !presetsError && presets.length > 0 ? (
+              <div className="relative">
+                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+                <Input
+                  value={paletteSearch}
+                  onChange={(event) => setPaletteSearch(event.target.value)}
+                  placeholder="Search..."
+                  className="h-8 pl-8 text-sm"
+                />
+              </div>
+            ) : null}
 
-                return (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="justify-start"
-                    onClick={() => addBlock(preset)}
-                  >
-                    <Icon />
-                    {preset.name}
-                  </Button>
-                );
-              })}
-            </div>
+            {!presetsLoaded ? (
+              <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
+            ) : presetsError ? (
+              <p className="text-destructive px-1 text-xs">{presetsError}</p>
+            ) : presets.length === 0 ? (
+              <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
+            ) : paletteGroups.length === 0 ? (
+              <p className="text-muted-foreground px-1 text-xs">No matches</p>
+            ) : null}
+
+            {paletteGroups.map((group) => (
+              <div key={group.id} className="grid gap-1.5">
+                <p className="text-muted-foreground px-1 text-[11px] font-medium tracking-wide uppercase">
+                  {group.name}
+                </p>
+                {group.presets.map((preset) => {
+                  const Icon = resolveBlockIcon(preset.icon);
+
+                  return (
+                    <Button
+                      key={preset.id}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="justify-start"
+                      onClick={() => addBlock(preset)}
+                    >
+                      <Icon />
+                      {preset.name}
+                    </Button>
+                  );
+                })}
+              </div>
+            ))}
           </aside>
         ) : null}
 
