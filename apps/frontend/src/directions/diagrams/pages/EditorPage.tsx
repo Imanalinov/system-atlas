@@ -8,7 +8,7 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Hexagon, Lock, Save, Search, Trash2 } from 'lucide-react';
+import { Hexagon, Lock, Save, Search, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -17,8 +17,10 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { mainApi } from '@/modules/core/api';
+import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
+import type { Project } from '@/modules/core/types';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
-import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
+import { canCreateDiagram, canCreateProject, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
 import { getBlockPresetCategories, getBlockPresets } from '../api/blockPresets';
 import { createBlankDiagram } from '../data/blankDiagram';
@@ -51,6 +53,8 @@ export function EditorPage() {
   const navigate = useNavigate();
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
+  const [project, setProject] = useState<Project | null>(null);
+  const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
   const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
   const [paletteSearch, setPaletteSearch] = useState('');
@@ -88,6 +92,7 @@ export function EditorPage() {
               projectName: project.name,
               role: workspace.role,
             };
+            setProject(project);
 
             // Пресеты блоков (системные + workspace) и сегменты для палитры и рендера нод.
             try {
@@ -340,9 +345,34 @@ export function EditorPage() {
               Read-only
             </span>
           )}
+          {project && canCreateProject(access.role) ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              aria-label="Project settings"
+              onClick={() => setIsProjectSettingsOpen(true)}
+            >
+              <Settings />
+            </Button>
+          ) : null}
           <ThemeToggle />
         </div>
       </header>
+
+      {project ? (
+        <ProjectSettingsDialog
+          project={project}
+          role={access.role}
+          open={isProjectSettingsOpen}
+          onOpenChange={setIsProjectSettingsOpen}
+          onUpdated={(updated) => {
+            setProject(updated);
+            setAccess((prev) => ({ ...prev, projectName: updated.name }));
+          }}
+          onDeleted={() => navigate('/')}
+        />
+      ) : null}
 
       <PresetsProvider value={presetsMap}>
       <div className="flex min-h-0 flex-1">

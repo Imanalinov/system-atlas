@@ -1,6 +1,6 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { ArrowRight, FolderKanban, Lock, Network, ShieldCheck } from 'lucide-react';
+import { ArrowRight, FolderKanban, Lock, Network, Settings, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui/card';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { PageHeader } from '../components/PageHeader';
+import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
 import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
@@ -45,6 +46,7 @@ export function WorkspaceProjectsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [creatingProduct, setCreatingProduct] = useState<'diagrams' | null>(null);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
+  const [settingsProject, setSettingsProject] = useState<Project | null>(null);
 
   const canCreate = canCreateProject(workspace?.role);
 
@@ -197,33 +199,71 @@ export function WorkspaceProjectsPage() {
               const isOpening = openingProjectId === project.id;
 
               return (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => openProjectCanvas(project)}
-                  disabled={isOpening}
-                  className="hover:border-primary/40 hover:bg-accent flex aspect-square cursor-pointer flex-col rounded-xl border p-4 text-left transition-colors disabled:cursor-default disabled:opacity-70"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
-                      <TypeIcon className="size-6" />
-                    </span>
-                    <Badge variant="secondary">{typeMeta.label}</Badge>
-                  </div>
-                  <div className="mt-auto grid gap-1">
-                    <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
-                    <span className="text-muted-foreground text-xs">
-                      {isOpening
-                        ? 'Opening canvas...'
-                        : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
-                    </span>
-                  </div>
-                </button>
+                <div key={project.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => openProjectCanvas(project)}
+                    disabled={isOpening}
+                    className="hover:border-primary/40 hover:bg-accent flex aspect-square w-full cursor-pointer flex-col rounded-xl border p-4 text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                        <TypeIcon className="size-6" />
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className={canCreate ? 'transition-opacity group-hover:opacity-0' : undefined}
+                      >
+                        {typeMeta.label}
+                      </Badge>
+                    </div>
+                    <div className="mt-auto grid gap-1">
+                      <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
+                      <span className="text-muted-foreground text-xs">
+                        {isOpening
+                          ? 'Opening canvas...'
+                          : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
+                      </span>
+                    </div>
+                  </button>
+
+                  {canCreate ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-foreground absolute top-3 right-3 size-8 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                      aria-label="Project settings"
+                      onClick={() => setSettingsProject(project)}
+                    >
+                      <Settings className="size-4" />
+                    </Button>
+                  ) : null}
+                </div>
               );
             })}
           </div>
         </div>
       </section>
+
+      {settingsProject ? (
+        <ProjectSettingsDialog
+          project={settingsProject}
+          role={workspace?.role}
+          open={settingsProject !== null}
+          onOpenChange={(open) => {
+            if (!open) setSettingsProject(null);
+          }}
+          onUpdated={(updated) => {
+            setProjects((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item)),
+            );
+          }}
+          onDeleted={(deleted) => {
+            setProjects((prev) => prev.filter((item) => item.id !== deleted.id));
+          }}
+        />
+      ) : null}
     </>
   );
 }

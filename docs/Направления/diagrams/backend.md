@@ -147,6 +147,8 @@ PostgreSQL schemas используются как database namespaces:
   - `POST /workspaces/:workspaceId/projects`
   - `GET /workspaces/:workspaceId/projects`
   - `GET /projects/:projectId`
+  - `PATCH /projects/:projectId` — переименование/описание проекта (только `OWNER`/`ADMIN`).
+  - `DELETE /projects/:projectId` — удаление проекта вместе с диаграммами (только `OWNER`/`ADMIN`).
 - Пользователь может создавать и читать projects только внутри workspaces, где он является member.
 - Если пользователь не является workspace member, возвращать `404`, чтобы не раскрывать существование workspace или project.
 - Если workspace member имеет недостаточную роль для write action, возвращать `403`.
