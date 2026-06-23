@@ -206,24 +206,21 @@ export function WorkspaceProjectsPage() {
                     disabled={isOpening}
                     className="hover:border-primary/40 hover:bg-accent flex aspect-square w-full cursor-pointer flex-col rounded-xl border p-4 text-left transition-colors disabled:cursor-default disabled:opacity-70"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
-                        <TypeIcon className="size-6" />
-                      </span>
-                      <Badge
-                        variant="secondary"
-                        className={canCreate ? 'transition-opacity group-hover:opacity-0' : undefined}
-                      >
+                    <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                      <TypeIcon className="size-6" />
+                    </span>
+                    <div className="mt-auto grid gap-2">
+                      <Badge variant="secondary" className="w-fit">
                         {typeMeta.label}
                       </Badge>
-                    </div>
-                    <div className="mt-auto grid gap-1">
-                      <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
-                      <span className="text-muted-foreground text-xs">
-                        {isOpening
-                          ? 'Opening canvas...'
-                          : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
-                      </span>
+                      <div className="grid gap-1">
+                        <strong className="line-clamp-2 text-sm font-medium">{project.name}</strong>
+                        <span className="text-muted-foreground text-xs">
+                          {isOpening
+                            ? 'Opening canvas...'
+                            : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
+                        </span>
+                      </div>
                     </div>
                   </button>
 
