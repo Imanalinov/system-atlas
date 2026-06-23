@@ -14,6 +14,8 @@ describe('ProjectsService', () => {
       | 'countForWorkspace'
       | 'findManyForWorkspace'
       | 'findByIdForUser'
+      | 'update'
+      | 'delete'
     >
   >;
   let workspacesService: jest.Mocked<
@@ -26,6 +28,8 @@ describe('ProjectsService', () => {
       countForWorkspace: jest.fn(),
       findManyForWorkspace: jest.fn(),
       findByIdForUser: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
     };
     workspacesService = {
       assertMembership: jest.fn(),
@@ -81,6 +85,45 @@ describe('ProjectsService', () => {
       description: undefined,
       createdById: 'user-id',
     });
+  });
+
+  it('updates project after owner/admin role check', async () => {
+    repository.findByIdForUser.mockResolvedValue({
+      id: 'project-id',
+      workspaceId: 'workspace-id',
+    } as never);
+    const updated = { id: 'project-id', name: 'Renamed' };
+    repository.update.mockResolvedValue(updated as never);
+
+    await expect(
+      service.update('project-id', { name: ' Renamed ', description: ' D ' }, 'user-id'),
+    ).resolves.toEqual(updated);
+
+    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
+    );
+    expect(repository.update).toHaveBeenCalledWith('project-id', {
+      name: 'Renamed',
+      description: 'D',
+    });
+  });
+
+  it('deletes project after owner/admin role check', async () => {
+    repository.findByIdForUser.mockResolvedValue({
+      id: 'project-id',
+      workspaceId: 'workspace-id',
+    } as never);
+
+    await service.remove('project-id', 'user-id');
+
+    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
+    );
+    expect(repository.delete).toHaveBeenCalledWith('project-id');
   });
 
   it('lists projects after workspace membership check', async () => {

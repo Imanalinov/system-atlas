@@ -41,6 +41,35 @@ export class ProjectsService {
     return `Unnamed ${count + 1}`;
   }
 
+  async update(
+    id: string,
+    updateProjectDto: { name?: string; description?: string },
+    userId: string,
+  ) {
+    const project = await this.findByIdForUser(id, userId);
+
+    await this.workspacesService.assertAnyRole(project.workspaceId, userId, [
+      WorkspaceRole.OWNER,
+      WorkspaceRole.ADMIN,
+    ]);
+
+    return this.projectsRepository.update(id, {
+      name: updateProjectDto.name?.trim(),
+      description: updateProjectDto.description?.trim(),
+    });
+  }
+
+  async remove(id: string, userId: string) {
+    const project = await this.findByIdForUser(id, userId);
+
+    await this.workspacesService.assertAnyRole(project.workspaceId, userId, [
+      WorkspaceRole.OWNER,
+      WorkspaceRole.ADMIN,
+    ]);
+
+    await this.projectsRepository.delete(id);
+  }
+
   async findManyForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
 

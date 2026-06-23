@@ -46,4 +46,15 @@ export class ProjectsRepository {
       },
     });
   }
+
+  update(id: string, data: { name?: string; description?: string }) {
+    return this.prisma.project.update({
+      where: { id },
+      data,
+    });
+  }
+
+  delete(id: string) {
+    return this.prisma.project.delete({ where: { id } });
+  }
 }

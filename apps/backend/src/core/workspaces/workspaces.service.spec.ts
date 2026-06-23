@@ -14,6 +14,9 @@ describe('WorkspacesService', () => {
       | 'findByIdForUser'
       | 'isMember'
       | 'findMember'
+      | 'findMembers'
+      | 'updateMemberRole'
+      | 'deleteMember'
     >
   >;
 
@@ -24,6 +27,9 @@ describe('WorkspacesService', () => {
       findByIdForUser: jest.fn(),
       isMember: jest.fn(),
       findMember: jest.fn(),
+      findMembers: jest.fn(),
+      updateMemberRole: jest.fn(),
+      deleteMember: jest.fn(),
     };
 
     service = new WorkspacesService(
@@ -107,5 +113,77 @@ describe('WorkspacesService', () => {
     await expect(
       service.assertAnyRole('workspace-id', 'user-id', [WorkspaceRole.ADMIN]),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('members management', () => {
+    it('lists members after membership check (flattened)', async () => {
+      repository.isMember.mockResolvedValue(true);
+      repository.findMembers.mockResolvedValue([
+        {
+          userId: 'u1',
+          role: WorkspaceRole.MEMBER,
+          createdAt: new Date('2026-01-01'),
+          user: { id: 'u1', email: 'a@b.c', name: 'Jane' },
+        },
+      ] as never);
+
+      await expect(
+        service.findMembers('workspace-id', 'actor-id'),
+      ).resolves.toEqual([
+        {
+          userId: 'u1',
+          email: 'a@b.c',
+          name: 'Jane',
+          role: WorkspaceRole.MEMBER,
+          createdAt: new Date('2026-01-01'),
+        },
+      ]);
+    });
+
+    it('updates member role for owner/admin', async () => {
+      repository.findMember
+        .mockResolvedValueOnce({ role: WorkspaceRole.ADMIN } as never) // actor
+        .mockResolvedValueOnce({ role: WorkspaceRole.VIEWER } as never); // target
+
+      await service.updateMemberRole(
+        'workspace-id',
+        'actor-id',
+        'target-id',
+        WorkspaceRole.MEMBER,
+      );
+
+      expect(repository.updateMemberRole).toHaveBeenCalledWith(
+        'workspace-id',
+        'target-id',
+        WorkspaceRole.MEMBER,
+      );
+    });
+
+    it('forbids assigning OWNER role', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.OWNER,
+      } as never);
+
+      await expect(
+        service.updateMemberRole(
+          'workspace-id',
+          'actor-id',
+          'target-id',
+          WorkspaceRole.OWNER,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repository.updateMemberRole).not.toHaveBeenCalled();
+    });
+
+    it('forbids removing the workspace owner', async () => {
+      repository.findMember
+        .mockResolvedValueOnce({ role: WorkspaceRole.OWNER } as never) // actor
+        .mockResolvedValueOnce({ role: WorkspaceRole.OWNER } as never); // target
+
+      await expect(
+        service.removeMember('workspace-id', 'actor-id', 'owner-id'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repository.deleteMember).not.toHaveBeenCalled();
+    });
   });
 });

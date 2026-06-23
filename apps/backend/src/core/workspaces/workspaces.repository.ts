@@ -94,4 +94,27 @@ export class WorkspacesRepository {
       },
     });
   }
+
+  findMembers(workspaceId: string) {
+    return this.prisma.workspaceMember.findMany({
+      where: { workspaceId },
+      include: {
+        user: { select: { id: true, email: true, name: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  updateMemberRole(workspaceId: string, userId: string, role: WorkspaceRole) {
+    return this.prisma.workspaceMember.update({
+      where: { workspaceId_userId: { workspaceId, userId } },
+      data: { role },
+    });
+  }
+
+  deleteMember(workspaceId: string, userId: string) {
+    return this.prisma.workspaceMember.delete({
+      where: { workspaceId_userId: { workspaceId, userId } },
+    });
+  }
 }

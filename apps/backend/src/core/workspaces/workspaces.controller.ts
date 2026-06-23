@@ -2,8 +2,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -12,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -22,6 +26,8 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
+import { UpdateWorkspaceMemberRoleDto } from './dto/update-workspace-member-role.dto';
+import { WorkspaceMemberResponseDto } from './dto/workspace-member-response.dto';
 import { WorkspaceResponseDto } from './dto/workspace-response.dto';
 import { WorkspacesService } from './workspaces.service';
 
@@ -66,5 +72,49 @@ export class WorkspacesController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.workspacesService.findByIdForUser(workspaceId, request.user.id);
+  }
+
+  @Get(':workspaceId/members')
+  @ApiOperation({ summary: 'List workspace members with roles' })
+  @ApiOkResponse({ type: [WorkspaceMemberResponseDto] })
+  findMembers(
+    @Param('workspaceId') workspaceId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspacesService.findMembers(workspaceId, request.user.id);
+  }
+
+  @Patch(':workspaceId/members/:userId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Update workspace member role' })
+  @ApiNoContentResponse({ description: 'Member role updated' })
+  updateMemberRole(
+    @Param('workspaceId') workspaceId: string,
+    @Param('userId') userId: string,
+    @Body() updateRoleDto: UpdateWorkspaceMemberRoleDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspacesService.updateMemberRole(
+      workspaceId,
+      request.user.id,
+      userId,
+      updateRoleDto.role,
+    );
+  }
+
+  @Delete(':workspaceId/members/:userId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove workspace member' })
+  @ApiNoContentResponse({ description: 'Member removed' })
+  removeMember(
+    @Param('workspaceId') workspaceId: string,
+    @Param('userId') userId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspacesService.removeMember(
+      workspaceId,
+      request.user.id,
+      userId,
+    );
   }
 }

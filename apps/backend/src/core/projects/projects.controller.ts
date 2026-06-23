@@ -2,8 +2,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -12,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -22,6 +26,7 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { CreateProjectDto } from './dto/create-project.dto';
+import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
 import { ProjectsService } from './projects.service';
 
@@ -77,5 +82,31 @@ export class ProjectsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.projectsService.findByIdForUser(projectId, request.user.id);
+  }
+
+  @Patch('projects/:projectId')
+  @ApiOperation({ summary: 'Update project name/description' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  update(
+    @Param('projectId') projectId: string,
+    @Body() updateProjectDto: UpdateProjectDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.projectsService.update(
+      projectId,
+      updateProjectDto,
+      request.user.id,
+    );
+  }
+
+  @Delete('projects/:projectId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete project' })
+  @ApiNoContentResponse({ description: 'Project deleted' })
+  remove(
+    @Param('projectId') projectId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.projectsService.remove(projectId, request.user.id);
   }
 }

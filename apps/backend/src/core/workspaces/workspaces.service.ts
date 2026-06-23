@@ -63,4 +63,61 @@ export class WorkspacesService {
   assertRole(id: string, userId: string, role: WorkspaceRole) {
     return this.assertAnyRole(id, userId, [role]);
   }
+
+  async findMembers(id: string, userId: string) {
+    await this.assertMembership(id, userId);
+
+    const members = await this.workspacesRepository.findMembers(id);
+
+    return members.map((member) => ({
+      userId: member.userId,
+      email: member.user.email,
+      name: member.user.name,
+      role: member.role,
+      createdAt: member.createdAt,
+    }));
+  }
+
+  async updateMemberRole(
+    id: string,
+    actorId: string,
+    targetUserId: string,
+    role: WorkspaceRole,
+  ) {
+    await this.assertAnyRole(id, actorId, [
+      WorkspaceRole.OWNER,
+      WorkspaceRole.ADMIN,
+    ]);
+
+    if (role === WorkspaceRole.OWNER) {
+      throw new ForbiddenException('Cannot assign OWNER role');
+    }
+
+    const target = await this.workspacesRepository.findMember(id, targetUserId);
+    if (!target) {
+      throw new NotFoundException('Workspace member not found');
+    }
+    if (target.role === WorkspaceRole.OWNER) {
+      throw new ForbiddenException('Cannot change workspace owner role');
+    }
+
+    await this.workspacesRepository.updateMemberRole(id, targetUserId, role);
+  }
+
+  async removeMember(id: string, actorId: string, targetUserId: string) {
+    await this.assertAnyRole(id, actorId, [
+      WorkspaceRole.OWNER,
+      WorkspaceRole.ADMIN,
+    ]);
+
+    const target = await this.workspacesRepository.findMember(id, targetUserId);
+    if (!target) {
+      throw new NotFoundException('Workspace member not found');
+    }
+    if (target.role === WorkspaceRole.OWNER) {
+      throw new ForbiddenException('Cannot remove workspace owner');
+    }
+
+    await this.workspacesRepository.deleteMember(id, targetUserId);
+  }
 }
