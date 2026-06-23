@@ -14,6 +14,7 @@
 - [system-map](system-map/README.md) - полная внутренняя карта системы для команд.
 - [infrastructure](infrastructure/README.md) - инфраструктура, деплой, окружения и runtime.
 - [entity-details](entity-details/README.md) - детализация сущностей при клике.
+- [connected-docs](connected-docs/README.md) - связанная документация поверх проектов и направлений экосистемы.
 - [ai-assistant](ai-assistant/README.md) - AI/MCP помощник для создания, анализа и улучшения схем.
 
 ---
@@ -82,7 +83,7 @@ PostgreSQL schemas используются как database namespaces:
 - `core` - users, workspaces, access, projects и auth-support сущности;
 - `diagrams` - данные направления diagrams.
 
-Для будущих направлений можно добавлять отдельные database schemas: `system_map`, `infrastructure`, `entity_details`, `ai_assistant`.
+Для будущих направлений можно добавлять отдельные database schemas: `system_map`, `infrastructure`, `entity_details`, `connected_docs`, `ai_assistant`.
 
 ---
 
