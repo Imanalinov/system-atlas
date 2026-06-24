@@ -1,19 +1,12 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { ArrowRight, FolderKanban, Lock, Network, Settings, ShieldCheck } from 'lucide-react';
+import { Lock, Network, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shared/ui/card';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
@@ -21,20 +14,19 @@ import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
-// Форматирует дату и время последнего изменения проекта в локальный читаемый вид.
+// Форматирует время последнего изменения проекта в относительный читаемый вид.
 const formatUpdatedAt = (value?: string) => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const formatted = date.toLocaleString('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  return `Updated ${formatted}`;
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return 'Updated just now';
+  if (minutes < 60) return `Updated ${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Updated ${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `Updated ${days}d ago`;
+  return `Updated ${date.toLocaleDateString('en-CA')}`;
 };
 
 export function WorkspaceProjectsPage() {
@@ -44,7 +36,7 @@ export function WorkspaceProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [creatingProduct, setCreatingProduct] = useState<'diagrams' | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
   // Превью первой диаграммы проекта (data URL); ключ — projectId.
@@ -96,11 +88,12 @@ export function WorkspaceProjectsPage() {
     };
   }, [projects]);
 
+  // Создаёт diagram-проект и сразу открывает редактор (быстрый старт без формы).
   const createDiagramProject = async () => {
     if (!workspace) return;
 
     setError('');
-    setCreatingProduct('diagrams');
+    setIsCreating(true);
     try {
       // Имя не передаём — backend присвоит имя по умолчанию ("Unnamed N").
       const project = await mainApi.createProject(workspaceId, {
@@ -113,7 +106,7 @@ export function WorkspaceProjectsPage() {
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {
-      setCreatingProduct(null);
+      setIsCreating(false);
     }
   };
 
@@ -144,141 +137,110 @@ export function WorkspaceProjectsPage() {
             </span>
           ) : null
         }
+        action={
+          canCreate ? (
+            <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
+              <Plus />
+              {isCreating ? 'Creating...' : 'New diagram'}
+            </Button>
+          ) : null
+        }
       />
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="mt-4 grid gap-6">
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Products</h2>
-              <p className="text-muted-foreground text-sm">
-                Choose a product to create a project and open its editor.
-              </p>
-            </div>
-            {workspace ? (
-              <Badge variant="outline" className="gap-1.5">
-                <ShieldCheck className="size-3.5" />
-                Security-first workspace
-              </Badge>
-            ) : null}
-          </div>
+      {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
 
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <Card className="gap-4 rounded-lg py-5">
-              <CardHeader className="gap-2 px-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-md">
-                    <Network className="size-5" />
-                  </span>
-                  <Badge variant="secondary">MVP</Badge>
-                </div>
-                <div className="grid gap-1">
-                  <CardTitle className="text-base">Diagrams</CardTitle>
-                  <CardDescription>
-                    Payment flow схемы для документации, share и будущего embed.
-                  </CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent className="grid gap-3 px-5">
-                {!canCreate && workspace ? (
-                  <p className="text-muted-foreground flex items-center gap-2 text-xs">
-                    <Lock className="size-3.5" />
-                    Только OWNER или ADMIN могут создавать проекты
-                  </p>
-                ) : null}
-                <Button
-                  type="button"
-                  onClick={createDiagramProject}
-                  disabled={!canCreate || creatingProduct === 'diagrams' || isLoading}
-                  className="w-full justify-between"
-                >
-                  <span>{creatingProduct === 'diagrams' ? 'Creating...' : 'Start diagram'}</span>
-                  <ArrowRight />
-                </Button>
-              </CardContent>
-            </Card>
+      {!isLoading && !projects.length ? (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
+          <span className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-xl">
+            <Network className="size-6" />
+          </span>
+          <div className="grid gap-1">
+            <p className="font-medium">No projects yet</p>
+            <p className="text-muted-foreground text-sm">
+              {canCreate ? (
+                'Create your first diagram to get started.'
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="size-3.5" />
+                  Только OWNER или ADMIN могут создавать проекты
+                </span>
+              )}
+            </p>
           </div>
-        </div>
-
-        <div className="grid gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <FolderKanban className="size-5" />
-              Existing projects
-            </h2>
-            <p className="text-muted-foreground text-sm">Open a project to jump straight into its canvas.</p>
-          </div>
-
-          {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
-          {!isLoading && !projects.length ? (
-            <p className="text-muted-foreground text-sm">No projects yet.</p>
+          {canCreate ? (
+            <Button type="button" onClick={createDiagramProject} disabled={isCreating}>
+              <Plus />
+              {isCreating ? 'Creating...' : 'New diagram'}
+            </Button>
           ) : null}
-
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {projects.map((project) => {
-              const typeMeta = getProjectTypeMeta(project.type);
-              const TypeIcon = typeMeta.icon;
-
-              const isOpening = openingProjectId === project.id;
-              const preview = previews[project.id];
-
-              return (
-                <div key={project.id} className="group relative">
-                  <button
-                    type="button"
-                    onClick={() => openProjectCanvas(project)}
-                    disabled={isOpening}
-                    className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
-                  >
-                    <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
-                      {preview ? (
-                        <img
-                          src={preview}
-                          alt=""
-                          loading="lazy"
-                          className="size-full object-contain"
-                        />
-                      ) : (
-                        <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
-                          <TypeIcon className="size-6" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid gap-1.5 border-t p-3">
-                      <Badge variant="secondary" className="w-fit">
-                        {typeMeta.label}
-                      </Badge>
-                      <div className="grid gap-1">
-                        <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
-                        <span className="text-muted-foreground text-xs">
-                          {isOpening
-                            ? 'Opening canvas...'
-                            : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-
-                  {canCreate ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-                      aria-label="Project settings"
-                      onClick={() => setSettingsProject(project)}
-                    >
-                      <Settings className="size-4" />
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
         </div>
-      </section>
+      ) : null}
+
+      {projects.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+          {projects.map((project) => {
+            const typeMeta = getProjectTypeMeta(project.type);
+            const TypeIcon = typeMeta.icon;
+
+            const isOpening = openingProjectId === project.id;
+            const preview = previews[project.id];
+
+            return (
+              <div key={project.id} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => openProjectCanvas(project)}
+                  disabled={isOpening}
+                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                >
+                  <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
+                    {preview ? (
+                      <img
+                        src={preview}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-contain"
+                      />
+                    ) : (
+                      <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                        <TypeIcon className="size-6" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid gap-1.5 border-t p-3">
+                    <Badge variant="secondary" className="w-fit">
+                      {typeMeta.label}
+                    </Badge>
+                    <div className="grid gap-1">
+                      <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
+                      <span className="text-muted-foreground text-xs">
+                        {isOpening
+                          ? 'Opening canvas...'
+                          : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                {canCreate ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                    aria-label="Project settings"
+                    onClick={() => setSettingsProject(project)}
+                  >
+                    <Settings className="size-4" />
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       {settingsProject ? (
         <ProjectSettingsDialog

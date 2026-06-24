@@ -1,10 +1,9 @@
 // Отвечает за маршруты модуля core (main) под префиксом /main.
 
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 import { MainOutlet } from './MainOutlet';
 import { WorkspaceProjectsPage } from './pages/WorkspaceProjectsPage';
-import { WorkspaceInvitationsPage } from './pages/WorkspaceInvitationsPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { WorkspaceMembersPage } from './pages/WorkspaceMembersPage';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
@@ -31,8 +30,9 @@ export const mainRoutes: RouteObject = {
           path: 'settings',
           children: [
             {
+              // Приглашения объединены со страницей Members; старые ссылки редиректим.
               path: 'invitations',
-              element: <WorkspaceInvitationsPage />
+              element: <Navigate to="../members" replace />
             },
             {
               path: 'members',

@@ -68,10 +68,10 @@
   - **Акцент — сине-голубой (cyan/blue)**: уходим от дефолтного shadcn-фиолетового (`oklch ~277`), чтобы продукт не выглядел как стартер из коробки.
   - Реализация поэтапно: дизайн-токены (`styles.css`) → примитивы `shared/ui` → экраны (auth, workspace/projects, members/invitations, presets) → редактор (`EditorPage`, палитра, ноды). Финальную дизайн-память по токенам/визуальному языку зафиксировать в [frontend.md](Направления/diagrams/frontend.md) по итогам.
 
-### 8. Объединить invitations со страницей Members
+### 8. Объединить invitations со страницей Members — сделано
 
-- Статус: идея.
-- Что сделать: убрать отдельную страницу `WorkspaceInvitationsPage` и встроить приглашения в `WorkspaceMembersPage` — на одной странице список участников + pending-приглашения (создание/отзыв). Пересмотреть навигацию в settings (роут `settings/invitations` уходит или редиректит на `members`).
+- Статус: сделано (в рамках UX-прохода редизайна #7).
+- Резолюция: отдельная `WorkspaceInvitationsPage` удалена; `WorkspaceMembersPage` теперь содержит и участников, и приглашения (форма Invite member + Pending invitations). Пункт сайдбара «Invitations» убран, роут `settings/invitations` редиректит на `settings/members`. См. [frontend.md](Направления/diagrams/frontend.md).
 
 ### 9. Локализация
 

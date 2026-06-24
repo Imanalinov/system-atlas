@@ -1,6 +1,6 @@
 // Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
-import { Boxes, FolderKanban, Hexagon, LogOut, Plus, Settings, Users } from 'lucide-react';
+import { Boxes, FolderKanban, Hexagon, LogOut, Plus, Users } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -200,20 +200,12 @@ export function MainOutlet() {
               </NavItem>
             ) : null}
             {canManageInvitations(selectedWorkspace.role) ? (
-              <>
-                <NavItem
-                  to={`/main/workspaces/${selectedWorkspace.id}/settings/members`}
-                  icon={Users}
-                >
-                  Members
-                </NavItem>
-                <NavItem
-                  to={`/main/workspaces/${selectedWorkspace.id}/settings/invitations`}
-                  icon={Settings}
-                >
-                  Invitations
-                </NavItem>
-              </>
+              <NavItem
+                to={`/main/workspaces/${selectedWorkspace.id}/settings/members`}
+                icon={Users}
+              >
+                Members
+              </NavItem>
             ) : null}
           </nav>
         ) : null}
