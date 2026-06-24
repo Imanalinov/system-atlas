@@ -14,7 +14,7 @@ export function PageHeader({ eyebrow, title, description, action }: PageHeaderPr
     <div className="mb-6 flex items-start justify-between gap-4">
       <div className="grid gap-1">
         {eyebrow ? (
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
             {eyebrow}
           </p>
         ) : null}

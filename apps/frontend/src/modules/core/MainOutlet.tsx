@@ -55,15 +55,22 @@ function NavItem({
       to={to}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+          'relative flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
           isActive
-            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            ? 'bg-sidebar-accent/50 text-sidebar-accent-foreground'
             : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
         )
       }
     >
-      <Icon className="size-4" />
-      {children}
+      {({ isActive }) => (
+        <>
+          {isActive ? (
+            <span className="bg-primary absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full" />
+          ) : null}
+          <Icon className="size-4" />
+          {children}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -157,14 +164,16 @@ export function MainOutlet() {
     <div className="bg-background flex min-h-screen flex-col md:flex-row">
       <aside className="bg-sidebar border-sidebar-border flex w-full shrink-0 flex-col gap-4 border-b p-4 md:min-h-screen md:w-64 md:border-r md:border-b-0">
         <Link to="/" className="flex items-center gap-2 px-1 py-1">
-          <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg shadow-sm">
+          <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
             <Hexagon className="size-[18px]" />
           </span>
           <span className="font-semibold tracking-tight">System Atlas</span>
         </Link>
 
         <div className="grid gap-1.5">
-          <span className="text-muted-foreground text-xs font-medium">Workspace</span>
+          <span className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+            Workspace
+          </span>
           <Select value={selectedWorkspace?.id ?? ''} onValueChange={handleSelectChange}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select workspace" />
