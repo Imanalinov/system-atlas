@@ -381,7 +381,7 @@ export function EditorPage() {
       <div className="flex min-h-0 flex-1">
         {editable ? (
           <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-2 overflow-auto border-r p-3">
-            <p className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
               Blocks
             </p>
             {presetsLoaded && !presetsError && presets.length > 0 ? (
@@ -408,7 +408,7 @@ export function EditorPage() {
 
             {paletteGroups.map((group) => (
               <div key={group.id} className="grid gap-1.5">
-                <p className="text-muted-foreground px-1 text-[11px] font-medium tracking-wide uppercase">
+                <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
                   {group.name}
                 </p>
                 {group.presets.map((preset) => {
@@ -454,7 +454,7 @@ export function EditorPage() {
 
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
               Properties
             </p>
             {editable && (selectedNode || selectedEdge) ? (

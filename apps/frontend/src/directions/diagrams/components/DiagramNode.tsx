@@ -17,8 +17,8 @@ export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
   return (
     <div
       className={cn(
-        'bg-card text-card-foreground flex max-w-64 items-start gap-3 rounded-lg border px-3.5 py-2.5 shadow-sm transition-shadow',
-        selected && 'ring-primary ring-2',
+        'bg-card text-card-foreground hover:border-primary/50 flex max-w-64 items-start gap-3 rounded-lg border px-3.5 py-2.5 transition-colors',
+        selected && 'border-primary ring-primary ring-2',
       )}
     >
       <Handle type="target" position={Position.Left} className="!size-2 !border-background !bg-primary" />

@@ -120,7 +120,7 @@ export function LabeledEdge({
         <EdgeLabelRenderer>
           <div
             className={cn(
-              'bg-background text-foreground nodrag nopan absolute rounded-md border px-1.5 py-0.5 text-xs shadow-sm select-none',
+              'bg-background text-foreground nodrag nopan absolute rounded-md border px-1.5 py-0.5 text-xs select-none',
               editable ? 'cursor-move' : 'cursor-default',
               selected && 'ring-primary ring-1',
             )}

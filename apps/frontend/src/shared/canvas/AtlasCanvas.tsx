@@ -11,6 +11,7 @@ import {
   type ReactFlowProps,
 } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
+import { useTheme } from '@/shared/ui/theme-provider';
 
 type AtlasCanvasProps<TNode extends Node = Node, TEdge extends Edge = Edge> = ReactFlowProps<
   TNode,
@@ -45,9 +46,17 @@ export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge
   wrapperClassName,
   ...props
 }: AtlasCanvasProps<TNode, TEdge>) {
+  // colorMode синхронизирует встроенные Controls/MiniMap/Background React Flow с темой приложения.
+  const { resolvedTheme } = useTheme();
+
   return (
     <section className={cn('bg-muted/30 min-w-0 flex-1', wrapperClassName)}>
-      <ReactFlow<TNode, TEdge> className={className} {...figmaNavigationDefaults} {...props}>
+      <ReactFlow<TNode, TEdge>
+        className={className}
+        colorMode={resolvedTheme}
+        {...figmaNavigationDefaults}
+        {...props}
+      >
         <Background className="!bg-transparent" gap={backgroundGap} />
         {showMiniMap ? <MiniMap pannable zoomable /> : null}
         {showControls ? <Controls /> : null}
