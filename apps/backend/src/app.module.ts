@@ -1,7 +1,9 @@
 // Отвечает за сборку корневого backend модуля.
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AllExceptionsFilter } from './common/logging/all-exceptions.filter';
+import { LoggingModule } from './common/logging/logging.module';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './core/projects/projects.module';
 import { WorkspaceInvitationsModule } from './core/workspace-invitations/workspace-invitations.module';
@@ -12,6 +14,7 @@ import { HealthController } from './health.controller';
 
 @Module({
   imports: [
+    LoggingModule,
     ThrottlerModule.forRoot([
       {
         name: 'default',
@@ -31,6 +34,10 @@ import { HealthController } from './health.controller';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
     },
   ],
 })

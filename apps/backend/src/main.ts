@@ -5,6 +5,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as cookieParser from 'cookie-parser';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 
 const DEFAULT_PORT = 8000;
@@ -63,7 +64,11 @@ function setupSwagger(app: Awaited<ReturnType<typeof NestFactory.create>>) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // bufferLogs: ранние логи буферизуются, пока не подключим pino-логгер.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+
+  // Системные логи Nest и логи приложения идут через pino (структурированный JSON).
+  app.useLogger(app.get(Logger));
 
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 

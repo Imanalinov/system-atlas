@@ -24,6 +24,17 @@
 - Не схлопывать nodes, edges и canvas layout в один JSON blob на `diagrams`.
 - Если backend-изменение меняет API-контракт, роли, permissions, auth flow, workspace/project/diagram ownership или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
 
+## Логирование
+
+Кросс-каттинг настройка всего backend (core + directions), живёт в `src/common/logging/`.
+
+- Логгер — **nestjs-pino** (структурированный JSON). Системные логи Nest и логи приложения идут через pino: в `main.ts` `bufferLogs: true` + `app.useLogger(app.get(Logger))`.
+- Каждый HTTP-запрос логируется автоматически (`pinoHttp.autoLogging`): `req` сводится к `{ id, method, url }`, `res` — к `{ statusCode }`, плюс `responseTime` и `userId` (из `req.user` после `JwtAuthGuard`). Уровень по статусу: `5xx`/ошибка → `error`, `4xx` → `warn`, иначе `info`. `/health` из логов исключён.
+- Заголовки и тело целиком **не логируются** (кастомные `serializers`), поэтому `Authorization`/`Cookie`/пароли в логи не попадают.
+- `request-id`: берётся из `x-request-id` (от прокси) либо генерируется и возвращается в ответе.
+- Необработанные ошибки: глобальный `AllExceptionsFilter` (extends `BaseExceptionFilter`) логирует `5xx` со стектрейсом, а HTTP-ответ формирует дефолтный Nest-фильтр — контракт ответов об ошибках не меняется.
+- Уровень логирования — `LOG_LEVEL` (по умолчанию `debug` вне production, `info` в production). В dev включён `pino-pretty`.
+
 ## Роль AI при backend-работе
 
 - Codex действует как team lead и technical lead для backend-работ.
