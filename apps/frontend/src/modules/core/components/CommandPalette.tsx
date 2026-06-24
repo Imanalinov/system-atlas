@@ -1,0 +1,257 @@
+// Отвечает за командную палитру (⌘K): быстрый переход по workspace, проектам, настройкам и создание диаграммы.
+
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import {
+  Boxes,
+  FolderKanban,
+  Layers,
+  Plus,
+  Search,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { canCreateDiagram, canCreateProject, canManageInvitations } from '@/shared/types/roles';
+import { cn } from '@/shared/lib/utils';
+import { mainApi } from '../api';
+import type { Project, Workspace } from '../types';
+
+type CommandItem = {
+  id: string;
+  label: string;
+  group: string;
+  icon: LucideIcon;
+  run: () => void;
+};
+
+type CommandPaletteProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  workspaces: Workspace[];
+  selectedWorkspace?: Workspace;
+};
+
+export function CommandPalette({
+  open,
+  onOpenChange,
+  workspaces,
+  selectedWorkspace,
+}: CommandPaletteProps) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Догружаем проекты выбранного workspace при открытии палитры (не блокируя список команд).
+  useEffect(() => {
+    if (!open || !selectedWorkspace) return;
+    let active = true;
+    mainApi
+      .getProjects(selectedWorkspace.id)
+      .then((data) => {
+        if (active) setProjects(data);
+      })
+      .catch(() => {
+        if (active) setProjects([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, selectedWorkspace]);
+
+  // Сбрасываем строку поиска при каждом открытии.
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActiveIndex(0);
+    }
+  }, [open]);
+
+  const close = () => onOpenChange(false);
+
+  const openProject = async (project: Project) => {
+    close();
+    try {
+      const diagrams = await mainApi.getDiagrams(project.id);
+      const target =
+        diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: project.name }));
+      navigate(`/diagrams/editor/${target.id}`);
+    } catch {
+      // Игнорируем: ошибку покажет целевой экран при повторной загрузке.
+    }
+  };
+
+  const createDiagram = async () => {
+    if (!selectedWorkspace) return;
+    close();
+    try {
+      const project = await mainApi.createProject(selectedWorkspace.id, { type: 'DIAGRAM' });
+      const diagram = await mainApi.createDiagram(project.id, { name: 'Payment flow' });
+      navigate(`/diagrams/editor/${diagram.id}`);
+    } catch {
+      // Игнорируем: повторную попытку пользователь сделает с главной.
+    }
+  };
+
+  const items = useMemo<CommandItem[]>(() => {
+    const result: CommandItem[] = [];
+    const role = selectedWorkspace?.role;
+
+    if (selectedWorkspace) {
+      if (canCreateProject(role)) {
+        result.push({
+          id: 'action-new-diagram',
+          label: 'New diagram',
+          group: 'Actions',
+          icon: Plus,
+          run: createDiagram,
+        });
+      }
+
+      result.push({
+        id: 'nav-projects',
+        label: 'Projects',
+        group: 'Navigate',
+        icon: FolderKanban,
+        run: () => {
+          close();
+          navigate(`/main/workspaces/${selectedWorkspace.id}/projects`);
+        },
+      });
+      if (canCreateDiagram(role)) {
+        result.push({
+          id: 'nav-presets',
+          label: 'Block presets',
+          group: 'Navigate',
+          icon: Boxes,
+          run: () => {
+            close();
+            navigate(`/main/workspaces/${selectedWorkspace.id}/settings/block-presets`);
+          },
+        });
+      }
+      if (canManageInvitations(role)) {
+        result.push({
+          id: 'nav-members',
+          label: 'Members',
+          group: 'Navigate',
+          icon: Users,
+          run: () => {
+            close();
+            navigate(`/main/workspaces/${selectedWorkspace.id}/settings/members`);
+          },
+        });
+      }
+    }
+
+    for (const project of projects) {
+      result.push({
+        id: `project-${project.id}`,
+        label: project.name,
+        group: 'Projects',
+        icon: FolderKanban,
+        run: () => openProject(project),
+      });
+    }
+
+    for (const workspace of workspaces) {
+      if (workspace.id === selectedWorkspace?.id) continue;
+      result.push({
+        id: `workspace-${workspace.id}`,
+        label: workspace.name,
+        group: 'Switch workspace',
+        icon: Layers,
+        run: () => {
+          close();
+          navigate(`/main/workspaces/${workspace.id}/projects`);
+        },
+      });
+    }
+
+    return result;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects, workspaces, selectedWorkspace]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) => item.label.toLowerCase().includes(q));
+  }, [items, query]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((index) => Math.max(index - 1, 0));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      filtered[activeIndex]?.run();
+    }
+  };
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+        <DialogPrimitive.Content
+          onKeyDown={handleKeyDown}
+          className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[18%] left-1/2 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border shadow-lg"
+        >
+          <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">
+            Search workspaces, projects and actions.
+          </DialogPrimitive.Description>
+
+          <div className="flex items-center gap-2 border-b px-3">
+            <Search className="text-muted-foreground size-4 shrink-0" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search projects, actions, workspaces…"
+              className="placeholder:text-muted-foreground h-11 w-full bg-transparent text-sm outline-none"
+            />
+          </div>
+
+          <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5">
+            {filtered.length === 0 ? (
+              <p className="text-muted-foreground px-2 py-6 text-center text-sm">No results.</p>
+            ) : (
+              filtered.map((item, index) => {
+                const Icon = item.icon;
+                const isActive = index === activeIndex;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.run}
+                    onMouseMove={() => setActiveIndex(index)}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                      isActive ? 'bg-accent text-accent-foreground' : 'text-foreground',
+                    )}
+                  >
+                    <Icon className="text-muted-foreground size-4 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    <span className="text-muted-foreground font-mono text-[10px] tracking-wider uppercase">
+                      {item.group}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}

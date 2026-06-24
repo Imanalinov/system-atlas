@@ -1,6 +1,6 @@
 // Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
-import { Boxes, FolderKanban, Hexagon, LogOut, Plus, Users } from 'lucide-react';
+import { Boxes, FolderKanban, Hexagon, LogOut, Plus, Search, Users } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -36,6 +36,7 @@ import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { useAuth } from '../auth/authContext';
 import { mainApi } from './api';
+import { CommandPalette } from './components/CommandPalette';
 import type { Workspace } from './types';
 
 // Спец-значение пункта списка для создания нового workspace.
@@ -86,6 +87,19 @@ export function MainOutlet() {
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [createError, setCreateError] = useState('');
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+
+  // Глобальный хоткей ⌘K / Ctrl+K открывает командную палитру.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const selectedWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === workspaceId) ?? workspaces[0],
@@ -195,6 +209,18 @@ export function MainOutlet() {
           </Select>
         </div>
 
+        <button
+          type="button"
+          onClick={() => setIsPaletteOpen(true)}
+          className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/60 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm transition-colors"
+        >
+          <Search className="size-4" />
+          <span>Search…</span>
+          <kbd className="bg-muted text-muted-foreground ml-auto rounded px-1.5 py-0.5 font-mono text-[10px]">
+            ⌘K
+          </kbd>
+        </button>
+
         {selectedWorkspace ? (
           <nav className="grid gap-1">
             <NavItem to={`/main/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
@@ -281,6 +307,13 @@ export function MainOutlet() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <CommandPalette
+        open={isPaletteOpen}
+        onOpenChange={setIsPaletteOpen}
+        workspaces={workspaces}
+        selectedWorkspace={selectedWorkspace}
+      />
     </div>
   );
 }
