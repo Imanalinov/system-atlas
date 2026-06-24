@@ -16,8 +16,17 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
   return (
     <main className="bg-background relative flex min-h-screen items-center justify-center px-4 py-10">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="bg-primary/15 absolute -top-40 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full blur-3xl" />
-        <div className="bg-chart-2/10 absolute -bottom-40 right-0 h-[24rem] w-[24rem] rounded-full blur-3xl" />
+        {/* Тонкая техническая сетка, затухающая к краям. */}
+        <div
+          className="absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
+          }}
+        />
+        {/* Одно мягкое акцентное свечение сверху. */}
+        <div className="bg-primary/10 absolute -top-40 left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full blur-3xl" />
       </div>
 
       <div className="absolute top-4 right-4">
@@ -26,7 +35,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
 
       <div className="relative w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2">
-          <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg shadow-sm">
+          <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-md">
             <Hexagon className="size-5" />
           </span>
           <span className="text-lg font-semibold tracking-tight">System Atlas</span>
