@@ -1,6 +1,6 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { Lock, Network, Plus, Settings } from 'lucide-react';
+import { FolderPlus, Lock, Network, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -37,10 +37,11 @@ export function WorkspaceProjectsPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
-  // Превью первой диаграммы проекта (data URL); ключ — projectId.
+  // Превью первой диаграммы проекта (data URL, обложка папки); ключ — projectId.
   const [previews, setPreviews] = useState<Record<string, string | null>>({});
+  // Количество файлов-диаграмм в проекте; ключ — projectId.
+  const [counts, setCounts] = useState<Record<string, number>>({});
 
   const canCreate = canCreateProject(workspace?.role);
 
@@ -65,7 +66,8 @@ export function WorkspaceProjectsPage() {
     if (workspaceId) load();
   }, [load, workspaceId]);
 
-  // Подтягиваем превью первой диаграммы каждого проекта (отдельно от основной загрузки, не блокируя список).
+  // Подтягиваем обложку (превью первой диаграммы) и счётчик файлов каждого проекта,
+  // отдельно от основной загрузки, не блокируя список.
   useEffect(() => {
     if (!projects.length) return;
     let active = true;
@@ -74,13 +76,21 @@ export function WorkspaceProjectsPage() {
       projects.map(async (project) => {
         try {
           const diagrams = await mainApi.getDiagrams(project.id);
-          return [project.id, diagrams[0]?.previewImage ?? null] as const;
+          return [project.id, diagrams[0]?.previewImage ?? null, diagrams.length] as const;
         } catch {
-          return [project.id, null] as const;
+          return [project.id, null, 0] as const;
         }
       }),
     ).then((entries) => {
-      if (active) setPreviews((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      if (!active) return;
+      setPreviews((prev) => ({
+        ...prev,
+        ...Object.fromEntries(entries.map(([id, preview]) => [id, preview])),
+      }));
+      setCounts((prev) => ({
+        ...prev,
+        ...Object.fromEntries(entries.map(([id, , count]) => [id, count])),
+      }));
     });
 
     return () => {
@@ -88,7 +98,7 @@ export function WorkspaceProjectsPage() {
     };
   }, [projects]);
 
-  // Создаёт diagram-проект и сразу открывает редактор (быстрый старт без формы).
+  // Быстрый старт: создаёт проект-папку + файл и сразу открывает редактор (без формы).
   const createDiagramProject = async () => {
     if (!workspace) return;
 
@@ -100,28 +110,35 @@ export function WorkspaceProjectsPage() {
         type: 'DIAGRAM',
       });
       const diagram = await mainApi.createDiagram(project.id, {
-        name: 'Payment flow',
+        name: 'Untitled 1',
       });
       navigate(`/diagrams/editor/${diagram.id}`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
-    } finally {
       setIsCreating(false);
     }
   };
 
-  // Клик по проекту открывает canvas его диаграммы; если диаграмм нет — создаёт пустую.
-  const openProjectCanvas = async (project: Project) => {
+  // Явное создание пустого проекта-папки: открывает список файлов проекта.
+  const createEmptyProject = async () => {
+    if (!workspace) return;
+
     setError('');
-    setOpeningProjectId(project.id);
+    setIsCreating(true);
     try {
-      const diagrams = await mainApi.getDiagrams(project.id);
-      const target = diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: project.name }));
-      navigate(`/diagrams/editor/${target.id}`);
+      const project = await mainApi.createProject(workspaceId, {
+        type: 'DIAGRAM',
+      });
+      navigate(`/main/projects/${project.id}/diagrams`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
-      setOpeningProjectId(null);
+      setIsCreating(false);
     }
+  };
+
+  // Клик по проекту открывает список его файлов-диаграмм (папку).
+  const openProjectFolder = (project: Project) => {
+    navigate(`/main/projects/${project.id}/diagrams`);
   };
 
   return (
@@ -139,10 +156,21 @@ export function WorkspaceProjectsPage() {
         }
         action={
           canCreate ? (
-            <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
-              <Plus />
-              {isCreating ? 'Creating...' : 'New diagram'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={createEmptyProject}
+                disabled={isCreating || isLoading}
+              >
+                <FolderPlus />
+                New project
+              </Button>
+              <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
+                <Plus />
+                {isCreating ? 'Creating...' : 'New diagram'}
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -184,16 +212,17 @@ export function WorkspaceProjectsPage() {
             const typeMeta = getProjectTypeMeta(project.type);
             const TypeIcon = typeMeta.icon;
 
-            const isOpening = openingProjectId === project.id;
             const preview = previews[project.id];
+            const count = counts[project.id];
+            const fileLabel =
+              count === undefined ? null : count === 1 ? '1 file' : `${count} files`;
 
             return (
               <div key={project.id} className="group relative">
                 <button
                   type="button"
-                  onClick={() => openProjectCanvas(project)}
-                  disabled={isOpening}
-                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                  onClick={() => openProjectFolder(project)}
+                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors"
                 >
                   <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
                     {preview ? (
@@ -216,9 +245,9 @@ export function WorkspaceProjectsPage() {
                     <div className="grid gap-1">
                       <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
                       <span className="text-muted-foreground text-xs">
-                        {isOpening
-                          ? 'Opening canvas...'
-                          : formatUpdatedAt(project.updatedAt) ?? 'Open project canvas'}
+                        {[fileLabel, formatUpdatedAt(project.updatedAt)]
+                          .filter(Boolean)
+                          .join(' · ') || 'Open folder'}
                       </span>
                     </div>
                   </div>

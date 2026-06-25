@@ -325,7 +325,18 @@ export function EditorPage() {
 
         {access.workspaceName ? (
           <span className="text-muted-foreground hidden text-xs md:inline">
-            {access.workspaceName} · {access.projectName} · {access.role}
+            {access.workspaceName} ·{' '}
+            {diagramMeta.projectId ? (
+              <Link
+                to={`/main/projects/${diagramMeta.projectId}/diagrams`}
+                className="hover:text-foreground underline-offset-2 hover:underline"
+              >
+                {access.projectName}
+              </Link>
+            ) : (
+              access.projectName
+            )}{' '}
+            · {access.role}
           </span>
         ) : null}
 

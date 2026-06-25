@@ -1,19 +1,30 @@
-// Отвечает за список diagram pages внутри project.
+// Отвечает за список файлов-диаграмм внутри проекта-папки.
 
-import { FilePlus2, Layers, Lock } from 'lucide-react';
+import { FileText, Lock, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram } from '@/shared/types/roles';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { Textarea } from '@/shared/ui/textarea';
 import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 import type { DiagramSummary, Project, Workspace } from '../types';
+
+// Форматирует время последнего изменения файла в относительный читаемый вид.
+const formatUpdatedAt = (value?: string) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return 'Updated just now';
+  if (minutes < 60) return `Updated ${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Updated ${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `Updated ${days}d ago`;
+  return `Updated ${date.toLocaleDateString('en-CA')}`;
+};
 
 export function ProjectDiagramsPage() {
   const { projectId = '' } = useParams();
@@ -21,8 +32,6 @@ export function ProjectDiagramsPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
@@ -52,34 +61,17 @@ export function ProjectDiagramsPage() {
     if (projectId) load();
   }, [load, projectId]);
 
-  const createDiagram = async (event: React.FormEvent) => {
-    event.preventDefault();
+  // Создаёт новый файл-диаграмму с именем по умолчанию и сразу открывает редактор.
+  const createDiagram = async () => {
     setError('');
-
-    const trimmedName = name.trim();
-    const trimmedDescription = description.trim();
-    if (!trimmedName || trimmedName.length > 120) {
-      setError('Название диаграммы обязательно, максимум 120 символов');
-      return;
-    }
-    if (trimmedDescription.length > 500) {
-      setError('Описание диаграммы максимум 500 символов');
-      return;
-    }
-
     setIsCreating(true);
     try {
       const diagram = await mainApi.createDiagram(projectId, {
-        name: trimmedName,
-        description: trimmedDescription || undefined,
+        name: `Untitled ${diagrams.length + 1}`,
       });
-      setDiagrams((current) => [diagram, ...current]);
-      setName('');
-      setDescription('');
       navigate(`/diagrams/editor/${diagram.id}`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
-    } finally {
       setIsCreating(false);
     }
   };
@@ -91,89 +83,85 @@ export function ProjectDiagramsPage() {
         title={project?.name ?? 'Diagrams'}
         description={project?.description ?? null}
         action={
-          workspace ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/main/workspaces/${workspace.id}/projects`}>Back to projects</Link>
-            </Button>
-          ) : null
+          <div className="flex items-center gap-2">
+            {workspace ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/main/workspaces/${workspace.id}/projects`}>Back to projects</Link>
+              </Button>
+            ) : null}
+            {canCreate ? (
+              <Button type="button" size="sm" onClick={createDiagram} disabled={isCreating}>
+                <Plus />
+                {isCreating ? 'Creating...' : 'New diagram'}
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
       <StatusMessage message={error} tone="error" />
 
-      <section className="mt-4 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FilePlus2 className="size-4" />
-              Create diagram
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="grid gap-4" onSubmit={createDiagram}>
-              <div className="grid gap-2">
-                <Label htmlFor="diagram-name">Name</Label>
-                <Input
-                  id="diagram-name"
-                  value={name}
-                  maxLength={120}
-                  onChange={(event) => setName(event.target.value)}
-                  disabled={!canCreate}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="diagram-description">Description</Label>
-                <Textarea
-                  id="diagram-description"
-                  value={description}
-                  maxLength={500}
-                  onChange={(event) => setDescription(event.target.value)}
-                  disabled={!canCreate}
-                />
-              </div>
-              {!canCreate && workspace ? (
-                <p className="text-muted-foreground flex items-center gap-2 text-xs">
+      {isLoading ? <p className="text-muted-foreground text-sm">Loading diagrams...</p> : null}
+
+      {!isLoading && !diagrams.length ? (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
+          <span className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-xl">
+            <FileText className="size-6" />
+          </span>
+          <div className="grid gap-1">
+            <p className="font-medium">No diagrams yet</p>
+            <p className="text-muted-foreground text-sm">
+              {canCreate ? (
+                'Create your first diagram in this project.'
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
                   <Lock className="size-3.5" />
                   VIEWER может только читать диаграммы
-                </p>
-              ) : null}
-              <Button type="submit" disabled={!canCreate || isCreating}>
-                <FilePlus2 />
-                {isCreating ? 'Creating...' : 'Create diagram'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                </span>
+              )}
+            </p>
+          </div>
+          {canCreate ? (
+            <Button type="button" onClick={createDiagram} disabled={isCreating}>
+              <Plus />
+              {isCreating ? 'Creating...' : 'New diagram'}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Layers className="size-4" />
-              Diagram pages
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? <p className="text-muted-foreground text-sm">Loading diagrams...</p> : null}
-            {!isLoading && !diagrams.length ? (
-              <p className="text-muted-foreground text-sm">No diagrams yet.</p>
-            ) : null}
-            <div className="grid gap-2">
-              {diagrams.map((diagram) => (
-                <Link
-                  key={diagram.id}
-                  to={`/diagrams/editor/${diagram.id}`}
-                  className="hover:bg-accent grid gap-0.5 rounded-lg border p-3 transition-colors"
-                >
-                  <strong className="text-sm font-medium">{diagram.name}</strong>
-                  <span className="text-muted-foreground truncate text-sm">
-                    {diagram.description || 'Canvas ready'}
+      {diagrams.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+          {diagrams.map((diagram) => (
+            <Link
+              key={diagram.id}
+              to={`/diagrams/editor/${diagram.id}`}
+              className="group hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors"
+            >
+              <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
+                {diagram.previewImage ? (
+                  <img
+                    src={diagram.previewImage}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-contain"
+                  />
+                ) : (
+                  <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                    <FileText className="size-6" />
                   </span>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+                )}
+              </div>
+              <div className="grid gap-1 border-t p-3">
+                <strong className="line-clamp-1 text-sm font-medium">{diagram.name}</strong>
+                <span className="text-muted-foreground truncate text-xs">
+                  {formatUpdatedAt(diagram.updatedAt) ?? diagram.description ?? 'Open canvas'}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

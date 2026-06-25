@@ -71,16 +71,10 @@ export function CommandPalette({
 
   const close = () => onOpenChange(false);
 
-  const openProject = async (project: Project) => {
+  // Проект — это папка: открываем список его файлов-диаграмм.
+  const openProject = (project: Project) => {
     close();
-    try {
-      const diagrams = await mainApi.getDiagrams(project.id);
-      const target =
-        diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: project.name }));
-      navigate(`/diagrams/editor/${target.id}`);
-    } catch {
-      // Игнорируем: ошибку покажет целевой экран при повторной загрузке.
-    }
+    navigate(`/main/projects/${project.id}/diagrams`);
   };
 
   const createDiagram = async () => {
@@ -88,7 +82,7 @@ export function CommandPalette({
     close();
     try {
       const project = await mainApi.createProject(selectedWorkspace.id, { type: 'DIAGRAM' });
-      const diagram = await mainApi.createDiagram(project.id, { name: 'Payment flow' });
+      const diagram = await mainApi.createDiagram(project.id, { name: 'Untitled 1' });
       navigate(`/diagrams/editor/${diagram.id}`);
     } catch {
       // Игнорируем: повторную попытку пользователь сделает с главной.
