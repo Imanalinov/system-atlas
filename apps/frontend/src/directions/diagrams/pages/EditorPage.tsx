@@ -4,9 +4,11 @@ import {
   addEdge,
   ConnectionMode,
   MarkerType,
+  reconnectEdge,
   useEdgesState,
   useNodesState,
   type Connection,
+  type Edge,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
 import {
@@ -52,12 +54,9 @@ import {
   DEFAULT_TARGET_SIDE,
   EDGE_MARKER_KINDS,
   EDGE_MARKER_LABELS,
-  EDGE_SIDE_LABELS,
-  EDGE_SIDES,
   kindToMarker,
   markerToKind,
   type EdgeMarkerKind,
-  type EdgeSide,
 } from '../utils/edgeMarkers';
 import { resolveBlockIcon } from '../presets/icons';
 import { PresetsProvider } from '../presets/presetsContext';
@@ -223,6 +222,14 @@ export function EditorPage() {
           current,
         ),
       );
+    },
+    [setEdges],
+  );
+
+  // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
+  const onReconnect = useCallback(
+    (oldEdge: Edge, newConnection: Connection) => {
+      setEdges((current) => reconnectEdge(oldEdge, newConnection, current));
     },
     [setEdges],
   );
@@ -564,6 +571,8 @@ export function EditorPage() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          onReconnect={editable ? onReconnect : undefined}
+          edgesReconnectable={editable}
           onSelectionChange={onSelectionChange}
           connectionMode={ConnectionMode.Loose}
           nodesDraggable={editable}
@@ -576,12 +585,13 @@ export function EditorPage() {
           }}
         />
 
+        {selectedNode || selectedEdge ? (
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
               Properties
             </p>
-            {editable && (selectedNode || selectedEdge) ? (
+            {editable ? (
               <Button
                 variant="ghost"
                 size="icon"
@@ -681,63 +691,26 @@ export function EditorPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div className="grid gap-2">
-                  <Label>Source side</Label>
-                  <Select
-                    value={(selectedEdge.sourceHandle as EdgeSide | undefined) ?? DEFAULT_SOURCE_SIDE}
-                    onValueChange={(value) => patchSelectedEdge({ sourceHandle: value as EdgeSide })}
-                    disabled={!editable}
-                  >
-                    <SelectTrigger className="w-full" size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDGE_SIDES.map((side) => (
-                        <SelectItem key={side} value={side}>
-                          {EDGE_SIDE_LABELS[side]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Target side</Label>
-                  <Select
-                    value={(selectedEdge.targetHandle as EdgeSide | undefined) ?? DEFAULT_TARGET_SIDE}
-                    onValueChange={(value) => patchSelectedEdge({ targetHandle: value as EdgeSide })}
-                    disabled={!editable}
-                  >
-                    <SelectTrigger className="w-full" size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDGE_SIDES.map((side) => (
-                        <SelectItem key={side} value={side}>
-                          {EDGE_SIDE_LABELS[side]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
               {editable ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  onClick={swapSelectedEdgeDirection}
-                >
-                  <ArrowLeftRight />
-                  Swap direction
-                </Button>
+                <>
+                  <p className="text-muted-foreground text-xs">
+                    Drag an arrow end to attach it to another side or block.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    onClick={swapSelectedEdgeDirection}
+                  >
+                    <ArrowLeftRight />
+                    Swap direction
+                  </Button>
+                </>
               ) : null}
             </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">Select a block or arrow.</p>
-          )}
+          ) : null}
         </aside>
+        ) : null}
       </div>
       </PresetsProvider>
     </main>
