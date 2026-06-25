@@ -1,6 +1,6 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { FolderPlus, Lock, Network, Plus, Settings } from 'lucide-react';
+import { Lock, Network, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -37,10 +37,11 @@ export function WorkspaceProjectsPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
-  // Превью первой диаграммы проекта (data URL, обложка папки); ключ — projectId.
+  // Превью первой диаграммы проекта (data URL, обложка); ключ — projectId.
   const [previews, setPreviews] = useState<Record<string, string | null>>({});
-  // Количество файлов-диаграмм в проекте; ключ — projectId.
+  // Количество диаграмм в проекте; ключ — projectId.
   const [counts, setCounts] = useState<Record<string, number>>({});
 
   const canCreate = canCreateProject(workspace?.role);
@@ -66,7 +67,7 @@ export function WorkspaceProjectsPage() {
     if (workspaceId) load();
   }, [load, workspaceId]);
 
-  // Подтягиваем обложку (превью первой диаграммы) и счётчик файлов каждого проекта,
+  // Подтягиваем обложку (превью первой диаграммы) и счётчик диаграмм каждого проекта,
   // отдельно от основной загрузки, не блокируя список.
   useEffect(() => {
     if (!projects.length) return;
@@ -98,14 +99,14 @@ export function WorkspaceProjectsPage() {
     };
   }, [projects]);
 
-  // Быстрый старт: создаёт проект-папку + файл и сразу открывает редактор (без формы).
+  // Быстрый старт: создаёт проект + диаграмму и сразу открывает редактор (без формы).
   const createDiagramProject = async () => {
     if (!workspace) return;
 
     setError('');
     setIsCreating(true);
     try {
-      // Имя не передаём — backend присвоит имя по умолчанию ("Unnamed N").
+      // Имя проекта не передаём — backend присвоит имя по умолчанию ("Unnamed N").
       const project = await mainApi.createProject(workspaceId, {
         type: 'DIAGRAM',
       });
@@ -119,26 +120,18 @@ export function WorkspaceProjectsPage() {
     }
   };
 
-  // Явное создание пустого проекта-папки: открывает список файлов проекта.
-  const createEmptyProject = async () => {
-    if (!workspace) return;
-
+  // Клик по проекту открывает редактор его первой диаграммы; если диаграмм нет — создаёт пустую.
+  const openProjectCanvas = async (project: Project) => {
     setError('');
-    setIsCreating(true);
+    setOpeningProjectId(project.id);
     try {
-      const project = await mainApi.createProject(workspaceId, {
-        type: 'DIAGRAM',
-      });
-      navigate(`/main/projects/${project.id}/diagrams`);
+      const diagrams = await mainApi.getDiagrams(project.id);
+      const target = diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: 'Untitled 1' }));
+      navigate(`/diagrams/editor/${target.id}`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
-      setIsCreating(false);
+      setOpeningProjectId(null);
     }
-  };
-
-  // Клик по проекту открывает список его файлов-диаграмм (папку).
-  const openProjectFolder = (project: Project) => {
-    navigate(`/main/projects/${project.id}/diagrams`);
   };
 
   return (
@@ -156,21 +149,10 @@ export function WorkspaceProjectsPage() {
         }
         action={
           canCreate ? (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={createEmptyProject}
-                disabled={isCreating || isLoading}
-              >
-                <FolderPlus />
-                New project
-              </Button>
-              <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
-                <Plus />
-                {isCreating ? 'Creating...' : 'New diagram'}
-              </Button>
-            </div>
+            <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
+              <Plus />
+              {isCreating ? 'Creating...' : 'New diagram'}
+            </Button>
           ) : null
         }
       />
@@ -212,17 +194,19 @@ export function WorkspaceProjectsPage() {
             const typeMeta = getProjectTypeMeta(project.type);
             const TypeIcon = typeMeta.icon;
 
+            const isOpening = openingProjectId === project.id;
             const preview = previews[project.id];
             const count = counts[project.id];
-            const fileLabel =
-              count === undefined ? null : count === 1 ? '1 file' : `${count} files`;
+            const countLabel =
+              count === undefined ? null : count === 1 ? '1 diagram' : `${count} diagrams`;
 
             return (
               <div key={project.id} className="group relative">
                 <button
                   type="button"
-                  onClick={() => openProjectFolder(project)}
-                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors"
+                  onClick={() => openProjectCanvas(project)}
+                  disabled={isOpening}
+                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
                 >
                   <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
                     {preview ? (
@@ -245,9 +229,11 @@ export function WorkspaceProjectsPage() {
                     <div className="grid gap-1">
                       <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
                       <span className="text-muted-foreground text-xs">
-                        {[fileLabel, formatUpdatedAt(project.updatedAt)]
-                          .filter(Boolean)
-                          .join(' · ') || 'Open folder'}
+                        {isOpening
+                          ? 'Opening canvas...'
+                          : [countLabel, formatUpdatedAt(project.updatedAt)]
+                              .filter(Boolean)
+                              .join(' · ') || 'Open project canvas'}
                       </span>
                     </div>
                   </div>

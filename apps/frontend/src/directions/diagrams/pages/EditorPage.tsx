@@ -8,17 +8,18 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { Hexagon, Lock, Save, Search, Settings, Trash2 } from 'lucide-react';
+import { FilePlus2, FileText, Hexagon, Lock, Save, Search, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
+import { cn } from '@/shared/lib/utils';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { mainApi } from '@/modules/core/api';
 import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
-import type { Project } from '@/modules/core/types';
+import type { DiagramSummary, Project } from '@/modules/core/types';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, canCreateProject, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
@@ -55,6 +56,8 @@ export function EditorPage() {
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
   const [project, setProject] = useState<Project | null>(null);
+  // Список диаграмм текущего проекта для панели Diagrams (переключение и создание).
+  const [projectDiagrams, setProjectDiagrams] = useState<DiagramSummary[]>([]);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
   const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
@@ -94,6 +97,14 @@ export function EditorPage() {
               role: workspace.role,
             };
             setProject(project);
+
+            // Список диаграмм проекта для панели Diagrams (не критичен для отрисовки схемы).
+            try {
+              const list = await mainApi.getDiagrams(project.id);
+              if (mounted) setProjectDiagrams(list);
+            } catch {
+              // Игнорируем: панель просто покажет текущую диаграмму.
+            }
 
             // Пресеты блоков (системные + workspace) и сегменты для палитры и рендера нод.
             try {
@@ -305,6 +316,20 @@ export function EditorPage() {
     }
   };
 
+  // Создаёт новую диаграмму в текущем проекте и открывает её в редакторе.
+  const createProjectDiagram = async () => {
+    if (!diagramMeta.projectId) return;
+    setError('');
+    try {
+      const created = await mainApi.createDiagram(diagramMeta.projectId, {
+        name: `Untitled ${projectDiagrams.length + 1}`,
+      });
+      navigate(`/diagrams/editor/${created.id}`);
+    } catch (caught) {
+      setError(getFriendlyErrorMessage(caught));
+    }
+  };
+
   return (
     <main className="bg-background flex h-screen flex-col">
       <header className="flex items-center gap-3 border-b px-4 py-2.5">
@@ -325,18 +350,7 @@ export function EditorPage() {
 
         {access.workspaceName ? (
           <span className="text-muted-foreground hidden text-xs md:inline">
-            {access.workspaceName} ·{' '}
-            {diagramMeta.projectId ? (
-              <Link
-                to={`/main/projects/${diagramMeta.projectId}/diagrams`}
-                className="hover:text-foreground underline-offset-2 hover:underline"
-              >
-                {access.projectName}
-              </Link>
-            ) : (
-              access.projectName
-            )}{' '}
-            · {access.role}
+            {access.workspaceName} · {access.projectName} · {access.role}
           </span>
         ) : null}
 
@@ -390,12 +404,50 @@ export function EditorPage() {
 
       <PresetsProvider value={presetsMap}>
       <div className="flex min-h-0 flex-1">
-        {editable ? (
-          <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-2 overflow-auto border-r p-3">
-            <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-              Blocks
-            </p>
-            {presetsLoaded && !presetsError && presets.length > 0 ? (
+        {diagramMeta.projectId || editable ? (
+          <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-3 overflow-auto border-r p-3">
+            {diagramMeta.projectId ? (
+              <div className="grid gap-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+                    Diagrams
+                  </p>
+                  {editable ? (
+                    <button
+                      type="button"
+                      onClick={createProjectDiagram}
+                      aria-label="New diagram"
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <FilePlus2 className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+                {projectDiagrams.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(`/diagrams/editor/${item.id}`)}
+                    className={cn(
+                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                      item.id === diagramMeta.id
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                    )}
+                  >
+                    <FileText className="size-3.5 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {editable ? (
+              <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+                Blocks
+              </p>
+            ) : null}
+            {editable && presetsLoaded && !presetsError && presets.length > 0 ? (
               <div className="relative">
                 <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
                 <Input
@@ -407,40 +459,42 @@ export function EditorPage() {
               </div>
             ) : null}
 
-            {!presetsLoaded ? (
+            {editable && !presetsLoaded ? (
               <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
-            ) : presetsError ? (
+            ) : editable && presetsError ? (
               <p className="text-destructive px-1 text-xs">{presetsError}</p>
-            ) : presets.length === 0 ? (
+            ) : editable && presets.length === 0 ? (
               <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
-            ) : paletteGroups.length === 0 ? (
+            ) : editable && paletteGroups.length === 0 ? (
               <p className="text-muted-foreground px-1 text-xs">No matches</p>
             ) : null}
 
-            {paletteGroups.map((group) => (
-              <div key={group.id} className="grid gap-1.5">
-                <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-                  {group.name}
-                </p>
-                {group.presets.map((preset) => {
-                  const Icon = resolveBlockIcon(preset.icon);
+            {editable
+              ? paletteGroups.map((group) => (
+                  <div key={group.id} className="grid gap-1.5">
+                    <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+                      {group.name}
+                    </p>
+                    {group.presets.map((preset) => {
+                      const Icon = resolveBlockIcon(preset.icon);
 
-                  return (
-                    <Button
-                      key={preset.id}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="justify-start"
-                      onClick={() => addBlock(preset)}
-                    >
-                      <Icon />
-                      {preset.name}
-                    </Button>
-                  );
-                })}
-              </div>
-            ))}
+                      return (
+                        <Button
+                          key={preset.id}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="justify-start"
+                          onClick={() => addBlock(preset)}
+                        >
+                          <Icon />
+                          {preset.name}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                ))
+              : null}
           </aside>
         ) : null}
 

@@ -71,10 +71,17 @@ export function CommandPalette({
 
   const close = () => onOpenChange(false);
 
-  // Проект — это папка: открываем список его файлов-диаграмм.
-  const openProject = (project: Project) => {
+  // Открываем редактор первой диаграммы проекта; остальными управляет панель Diagrams в редакторе.
+  const openProject = async (project: Project) => {
     close();
-    navigate(`/main/projects/${project.id}/diagrams`);
+    try {
+      const diagrams = await mainApi.getDiagrams(project.id);
+      const target =
+        diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: 'Untitled 1' }));
+      navigate(`/diagrams/editor/${target.id}`);
+    } catch {
+      // Игнорируем: ошибку покажет целевой экран при повторной загрузке.
+    }
   };
 
   const createDiagram = async () => {

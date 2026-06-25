@@ -4,7 +4,6 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 import { MainOutlet } from './MainOutlet';
 import { WorkspaceProjectsPage } from './pages/WorkspaceProjectsPage';
-import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { WorkspaceMembersPage } from './pages/WorkspaceMembersPage';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
 // Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
@@ -45,10 +44,6 @@ export const mainRoutes: RouteObject = {
           ]
         }
       ]
-    },
-    {
-      path: 'projects/:projectId/diagrams',
-      element: <ProjectDiagramsPage />
     },
     {
       path: 'invitations/accept',
