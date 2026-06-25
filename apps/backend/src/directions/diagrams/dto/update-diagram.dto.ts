@@ -84,7 +84,8 @@ export class UpdateDiagramEdgeDto {
     type: 'object',
     additionalProperties: true,
     nullable: true,
-    description: 'Произвольные данные связи, включая labelPosition (0..1).',
+    description:
+      'Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed).',
   })
   @IsOptional()
   @IsObject()

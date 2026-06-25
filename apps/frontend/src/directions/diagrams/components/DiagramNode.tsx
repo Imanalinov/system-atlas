@@ -1,12 +1,13 @@
 // Отвечает за отображение блока диаграммы внутри canvas (общий для редактора и read-only).
 
 import type { NodeProps } from '@xyflow/react';
-import { Handle, Position } from '@xyflow/react';
+import { Handle } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasFlowNode } from '../types/editor';
 import { resolveBlockAccent } from '../presets/accents';
 import { resolveBlockIcon } from '../presets/icons';
 import { usePreset } from '../presets/presetsContext';
+import { EDGE_SIDES, sideToPosition } from '../utils/edgeMarkers';
 
 export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
   // Иконка и акцент берутся из пресета (live по presetId), с фолбэком на дефолт.
@@ -21,7 +22,16 @@ export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
         selected && 'border-primary ring-primary ring-2',
       )}
     >
-      <Handle type="target" position={Position.Left} className="!size-2 !border-background !bg-primary" />
+      {/* Хэндл на каждой стороне: id = сторона; connectionMode=loose делает каждый и source, и target. */}
+      {EDGE_SIDES.map((side) => (
+        <Handle
+          key={side}
+          id={side}
+          type="source"
+          position={sideToPosition(side)}
+          className="!size-2 !border-background !bg-primary"
+        />
+      ))}
       <div className={cn('flex size-8 shrink-0 items-center justify-center rounded-md', accent)}>
         <Icon size={17} strokeWidth={2} />
       </div>
@@ -31,7 +41,6 @@ export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
           <div className="text-muted-foreground text-xs">{data.description}</div>
         ) : null}
       </div>
-      <Handle type="source" position={Position.Right} className="!size-2 !border-background !bg-primary" />
     </div>
   );
 }

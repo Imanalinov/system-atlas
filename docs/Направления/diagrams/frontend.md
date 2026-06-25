@@ -124,6 +124,20 @@
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
 - `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO; localStorage остаётся offline-fallback.
 
+## Edge: стороны привязки и маркеры
+
+Принятое решение:
+
+> У связи можно менять сторону привязки (top/right/bottom/left) для начала и конца и иконку маркера каждого конца — без удаления и пересоздания связи. Атрибуты сохраняются на backend.
+
+Детали:
+
+- Нода `components/DiagramNode` рендерит хэндл на каждой из 4 сторон (id = `top|right|bottom|left`); `AtlasCanvas` работает в `connectionMode="loose"`, поэтому любой хэндл служит и source, и target.
+- Сторона привязки хранится в `edge.sourceHandle`/`edge.targetHandle` (id стороны), маркеры — в `edge.markerStart`/`edge.markerEnd`. Базовый набор маркеров: `none | arrow | arrowclosed` (см. `utils/edgeMarkers.ts`); кастомные SVG-маркеры — в [бэклоге](../../backlog.md).
+- В панели свойств `EditorPage` для выбранной связи: селекты **Start/End** (маркеры) и **Source side/Target side** (стороны) + кнопка **Swap direction** (меняет местами начало и конец вместе со сторонами и маркерами). В read-only селекты задизейблены.
+- `LabeledEdge` рисует и `markerStart`, и `markerEnd` на `BaseEdge`.
+- При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
+
 ## Preview карточки проекта
 
 > Карточка проекта в `WorkspaceProjectsPage` показывает снапшот-тамбнейл его первой диаграммы как обложку; при отсутствии превью — fallback на иконку типа.

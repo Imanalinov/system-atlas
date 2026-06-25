@@ -24,6 +24,7 @@ export function LabeledEdge({
   targetY,
   sourcePosition,
   targetPosition,
+  markerStart,
   markerEnd,
   style,
   data,
@@ -113,7 +114,7 @@ export function LabeledEdge({
 
   return (
     <>
-      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+      <BaseEdge id={id} path={edgePath} markerStart={markerStart} markerEnd={markerEnd} style={style} />
       <path ref={measureRef} d={edgePath} fill="none" stroke="none" />
 
       {label && labelXY ? (

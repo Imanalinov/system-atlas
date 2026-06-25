@@ -2,13 +2,24 @@
 
 import {
   addEdge,
+  ConnectionMode,
   MarkerType,
   useEdgesState,
   useNodesState,
   type Connection,
   type OnSelectionChangeParams,
 } from '@xyflow/react';
-import { FilePlus2, FileText, Hexagon, Lock, Save, Search, Settings, Trash2 } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  FilePlus2,
+  FileText,
+  Hexagon,
+  Lock,
+  Save,
+  Search,
+  Settings,
+  Trash2,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -16,6 +27,13 @@ import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { cn } from '@/shared/lib/utils';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { mainApi } from '@/modules/core/api';
 import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
@@ -29,6 +47,18 @@ import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
+import {
+  DEFAULT_SOURCE_SIDE,
+  DEFAULT_TARGET_SIDE,
+  EDGE_MARKER_KINDS,
+  EDGE_MARKER_LABELS,
+  EDGE_SIDE_LABELS,
+  EDGE_SIDES,
+  kindToMarker,
+  markerToKind,
+  type EdgeMarkerKind,
+  type EdgeSide,
+} from '../utils/edgeMarkers';
 import { resolveBlockIcon } from '../presets/icons';
 import { PresetsProvider } from '../presets/presetsContext';
 import type { BlockPreset, BlockPresetCategory } from '../types/presets';
@@ -273,6 +303,34 @@ export function EditorPage() {
     );
   };
 
+  // Точечный патч выбранной связи (сторона привязки, маркеры).
+  const patchSelectedEdge = (patch: Partial<CanvasFlowEdge>) => {
+    if (!selectedEdgeId) return;
+    setEdges((current) =>
+      current.map((edge) => (edge.id === selectedEdgeId ? { ...edge, ...patch } : edge)),
+    );
+  };
+
+  // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
+  const swapSelectedEdgeDirection = () => {
+    if (!selectedEdgeId) return;
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === selectedEdgeId
+          ? {
+              ...edge,
+              source: edge.target,
+              target: edge.source,
+              sourceHandle: edge.targetHandle ?? DEFAULT_TARGET_SIDE,
+              targetHandle: edge.sourceHandle ?? DEFAULT_SOURCE_SIDE,
+              markerStart: edge.markerEnd,
+              markerEnd: edge.markerStart,
+            }
+          : edge,
+      ),
+    );
+  };
+
   const deleteSelected = () => {
     if (selectedNodeId) {
       setNodes((current) => current.filter((node) => node.id !== selectedNodeId));
@@ -507,6 +565,7 @@ export function EditorPage() {
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
+          connectionMode={ConnectionMode.Loose}
           nodesDraggable={editable}
           nodesConnectable={editable}
           fitView
@@ -566,14 +625,114 @@ export function EditorPage() {
               ) : null}
             </div>
           ) : selectedEdge ? (
-            <div className="grid gap-2">
-              <Label htmlFor="arrow-label">Arrow label</Label>
-              <Input
-                id="arrow-label"
-                value={(selectedEdge.data?.label ?? '').toString()}
-                onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
-                disabled={!editable}
-              />
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="arrow-label">Arrow label</Label>
+                <Input
+                  id="arrow-label"
+                  value={(selectedEdge.data?.label ?? '').toString()}
+                  onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
+                  disabled={!editable}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
+                  <Label>Start</Label>
+                  <Select
+                    value={markerToKind(selectedEdge.markerStart)}
+                    onValueChange={(value) =>
+                      patchSelectedEdge({ markerStart: kindToMarker(value as EdgeMarkerKind) })
+                    }
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_MARKER_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {EDGE_MARKER_LABELS[kind]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>End</Label>
+                  <Select
+                    value={markerToKind(selectedEdge.markerEnd)}
+                    onValueChange={(value) =>
+                      patchSelectedEdge({ markerEnd: kindToMarker(value as EdgeMarkerKind) })
+                    }
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_MARKER_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {EDGE_MARKER_LABELS[kind]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
+                  <Label>Source side</Label>
+                  <Select
+                    value={(selectedEdge.sourceHandle as EdgeSide | undefined) ?? DEFAULT_SOURCE_SIDE}
+                    onValueChange={(value) => patchSelectedEdge({ sourceHandle: value as EdgeSide })}
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_SIDES.map((side) => (
+                        <SelectItem key={side} value={side}>
+                          {EDGE_SIDE_LABELS[side]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Target side</Label>
+                  <Select
+                    value={(selectedEdge.targetHandle as EdgeSide | undefined) ?? DEFAULT_TARGET_SIDE}
+                    onValueChange={(value) => patchSelectedEdge({ targetHandle: value as EdgeSide })}
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_SIDES.map((side) => (
+                        <SelectItem key={side} value={side}>
+                          {EDGE_SIDE_LABELS[side]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {editable ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={swapSelectedEdgeDirection}
+                >
+                  <ArrowLeftRight />
+                  Swap direction
+                </Button>
+              ) : null}
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">Select a block or arrow.</p>

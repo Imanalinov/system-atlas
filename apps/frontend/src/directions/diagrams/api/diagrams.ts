@@ -1,6 +1,5 @@
 // Отвечает за загрузку и сохранение диаграммы: backend через apiRequest + localStorage fallback + маппинг.
 
-import { MarkerType } from '@xyflow/react';
 import { apiRequest } from '@/shared/api/http';
 import { ApiError } from '@/shared/api/errors';
 import type {
@@ -9,6 +8,18 @@ import type {
   DiagramDetail,
   EditorDiagram,
 } from '../types/editor';
+import {
+  DEFAULT_MARKER_END,
+  DEFAULT_MARKER_START,
+  DEFAULT_SOURCE_SIDE,
+  DEFAULT_TARGET_SIDE,
+  EDGE_MARKER_KINDS,
+  EDGE_SIDES,
+  kindToMarker,
+  markerToKind,
+  type EdgeMarkerKind,
+  type EdgeSide,
+} from '../utils/edgeMarkers';
 
 const STORAGE_PREFIX = 'system-atlas:diagram:';
 
@@ -40,6 +51,14 @@ type UpdateDiagramPayload = {
   previewImage?: string;
 };
 
+// Валидирует значение стороны привязки из metadata (с фолбэком на дефолт).
+const toSide = (value: unknown, fallback: EdgeSide): EdgeSide =>
+  EDGE_SIDES.includes(value as EdgeSide) ? (value as EdgeSide) : fallback;
+
+// Валидирует токен маркера из metadata (с фолбэком на дефолт).
+const toMarkerKind = (value: unknown, fallback: EdgeMarkerKind): EdgeMarkerKind =>
+  EDGE_MARKER_KINDS.includes(value as EdgeMarkerKind) ? (value as EdgeMarkerKind) : fallback;
+
 // backend DiagramDetail -> React Flow модель диаграммы.
 export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   id: detail.id,
@@ -66,7 +85,11 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     type: 'labeled',
     source: edge.sourceNodeId,
     target: edge.targetNodeId,
-    markerEnd: { type: MarkerType.ArrowClosed },
+    // Сторона привязки и маркеры восстанавливаются из metadata (старые связи берут дефолты).
+    sourceHandle: toSide(edge.metadata?.sourceHandle, DEFAULT_SOURCE_SIDE),
+    targetHandle: toSide(edge.metadata?.targetHandle, DEFAULT_TARGET_SIDE),
+    markerStart: kindToMarker(toMarkerKind(edge.metadata?.markerStart, DEFAULT_MARKER_START)),
+    markerEnd: kindToMarker(toMarkerKind(edge.metadata?.markerEnd, DEFAULT_MARKER_END)),
     data: {
       label: edge.label ?? undefined,
       labelPosition:
@@ -76,6 +99,19 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     },
   })) as CanvasFlowEdge[],
 });
+
+// Собирает metadata связи: позиция подписи, стороны привязки и маркеры концов (undefined, если пусто).
+const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | undefined => {
+  const metadata: Record<string, unknown> = {};
+  if (typeof edge.data?.labelPosition === 'number') {
+    metadata.labelPosition = edge.data.labelPosition;
+  }
+  metadata.sourceHandle = toSide(edge.sourceHandle, DEFAULT_SOURCE_SIDE);
+  metadata.targetHandle = toSide(edge.targetHandle, DEFAULT_TARGET_SIDE);
+  metadata.markerStart = markerToKind(edge.markerStart);
+  metadata.markerEnd = markerToKind(edge.markerEnd);
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+};
 
 // React Flow модель диаграммы -> тело запроса backend.
 export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
@@ -98,10 +134,7 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
     sourceNodeId: edge.source,
     targetNodeId: edge.target,
     label: edge.data?.label,
-    metadata:
-      typeof edge.data?.labelPosition === 'number'
-        ? { labelPosition: edge.data.labelPosition }
-        : undefined,
+    metadata: buildEdgeMetadata(edge),
   })),
   previewImage: diagram.previewImage ?? undefined,
 });

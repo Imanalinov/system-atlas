@@ -92,6 +92,8 @@ export class DiagramEdgeResponseDto {
     type: 'object',
     additionalProperties: true,
     nullable: true,
+    description:
+      'Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed).',
   })
   metadata?: Record<string, unknown> | null;
 

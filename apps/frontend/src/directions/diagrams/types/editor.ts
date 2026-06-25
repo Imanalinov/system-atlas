@@ -81,6 +81,9 @@ export type CanvasEdgeData = {
   editable?: boolean;
 };
 
+// Стороны привязки (edge.sourceHandle/targetHandle) и маркеры (edge.markerStart/markerEnd)
+// живут на самом объекте Edge React Flow, а не в data; см. utils/edgeMarkers.ts.
+
 export type CanvasFlowEdge = Edge<CanvasEdgeData, 'labeled'>;
 
 // In-memory модель диаграммы в редакторе (после маппинга из backend DiagramDetail).
