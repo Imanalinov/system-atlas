@@ -191,6 +191,7 @@ PostgreSQL schemas используются как database namespaces:
 - Визуальные атрибуты edge хранятся внутри `DiagramEdge.metadata`, отдельные колонки не вводятся: позиция подписи `labelPosition` (0..1), стороны привязки `sourceHandle`/`targetHandle` (`top|right|bottom|left`), маркеры концов `markerStart`/`markerEnd` (`none|arrow|arrowclosed`). Эти ключи прозрачно проходят через `replaceContent` (поле `Json`), backend-код их не валидирует по отдельности; смысл и дефолты задаёт фронт (см. [frontend.md → Edge](frontend.md)).
 - `DiagramNode.type` хранит ключ пресета блока (denormalized), а `DiagramNode.presetId` — ссылку на `BlockPreset` (`onDelete: SetNull`). `type` остаётся свободной строкой; набор блоков задаётся пресетами (см. ниже), а не enum.
 - Значения кастомных полей ноды хранятся в `DiagramNode.metadata.fields` (`{ fieldKey: value }`), отдельные таблицы под значения не вводятся.
+- Размер ноды после ресайза на полотне хранится в `DiagramNode.metadata.width`/`height` (числа); пишется только при явном ресайзе, отдельные колонки не вводятся. Backend прозрачно прокидывает эти ключи (поле `Json`); смысл задаёт фронт (см. [frontend.md → Размер блока](frontend.md)).
 - `Diagram.previewImage` (nullable `Text`) хранит снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта. Поле опционально приходит в `PUT /diagrams/:diagramId` и возвращается в ответах `GET` (список и деталь), чтобы карточка проекта показывала превью без дочитывания полной диаграммы. Снапшот генерирует фронт; backend только хранит и отдаёт.
 
 ## Block Presets

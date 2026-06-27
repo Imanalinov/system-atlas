@@ -110,6 +110,11 @@
 - drag по пустому месту — рамка выделения;
 - drag по ноде — перемещение ноды.
 
+Чувствительность навигации (заданы в `figmaNavigationDefaults`, переопределяются пропами):
+
+- `panOnScrollSpeed = 0.8` — панорамирование тачпадом/колесом чуть отзывчивее дефолта (0.5);
+- `minZoom = 0.2`, `maxZoom = 3` — расширенный диапазон зума (дефолт 0.5–2), ближе к FigJam; зум идёт к курсору.
+
 ## Edge label
 
 Принятое решение:
@@ -139,6 +144,18 @@
 - Панель свойств (правый aside) рендерится только когда выбран блок или связь; без выбора она скрыта.
 - `LabeledEdge` рисует и `markerStart`, и `markerEnd` на `BaseEdge`.
 - При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
+
+## Размер блока на полотне
+
+Принятое решение:
+
+> Блок можно ресайзить прямо на полотне за углы/края; заданный размер сохраняется на backend.
+
+Детали:
+
+- `components/DiagramNode` рендерит `NodeResizer` (React Flow), видимый только когда нода выбрана и доступно редактирование; корневой div ноды тянется на 100% (`h-full w-full`) с минимумами `min-w-[160px]`/`min-h`.
+- Флаг редактируемости приходит нодам через контекст `presets/editableContext` (`EditableProvider value={editable}` в `EditorPage`), а не через данные каждой ноды — поэтому в read-only ресайз скрыт.
+- Размер сохраняется только при явном ресайзе: `node.width`/`node.height` → `DiagramNode.metadata.width`/`height` (не measured-габариты, иначе блок перестал бы расти под контент). Маппинг — `api/diagrams.ts`; ноды без размера остаются по контенту. См. [backend.md](backend.md).
 
 ## Preview карточки проекта
 

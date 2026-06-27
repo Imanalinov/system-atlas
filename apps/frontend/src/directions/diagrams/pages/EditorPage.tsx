@@ -60,6 +60,7 @@ import {
 } from '../utils/edgeMarkers';
 import { resolveBlockIcon } from '../presets/icons';
 import { PresetsProvider } from '../presets/presetsContext';
+import { EditableProvider } from '../presets/editableContext';
 import type { BlockPreset, BlockPresetCategory } from '../types/presets';
 import type {
   CanvasFlowEdge,
@@ -468,6 +469,7 @@ export function EditorPage() {
       ) : null}
 
       <PresetsProvider value={presetsMap}>
+      <EditableProvider value={editable}>
       <div className="flex min-h-0 flex-1">
         {diagramMeta.projectId || editable ? (
           <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-3 overflow-auto border-r p-3">
@@ -712,6 +714,7 @@ export function EditorPage() {
         </aside>
         ) : null}
       </div>
+      </EditableProvider>
       </PresetsProvider>
     </main>
   );

@@ -71,6 +71,9 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     id: node.id,
     type: 'diagramNode',
     position: { x: node.positionX, y: node.positionY },
+    // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
+    ...(typeof node.metadata?.width === 'number' ? { width: node.metadata.width } : {}),
+    ...(typeof node.metadata?.height === 'number' ? { height: node.metadata.height } : {}),
     data: {
       presetId: node.presetId ?? undefined,
       type: node.type,
@@ -113,6 +116,23 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };
 
+// Собирает metadata ноды: кастомные поля и размеры после ресайза (undefined, если пусто).
+const buildNodeMetadata = (node: CanvasFlowNode): Record<string, unknown> | undefined => {
+  const metadata: Record<string, unknown> = {};
+  if (node.data.fields && Object.keys(node.data.fields).length > 0) {
+    metadata.fields = node.data.fields;
+  }
+  // Сохраняем только явный размер после ресайза (node.width/height), не measured-габариты,
+  // иначе зафиксируем размер и блок перестанет расти под контент.
+  if (typeof node.width === 'number') {
+    metadata.width = node.width;
+  }
+  if (typeof node.height === 'number') {
+    metadata.height = node.height;
+  }
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+};
+
 // React Flow модель диаграммы -> тело запроса backend.
 export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
   name: diagram.title,
@@ -124,10 +144,7 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
     description: node.data.description,
     positionX: node.position.x,
     positionY: node.position.y,
-    metadata:
-      node.data.fields && Object.keys(node.data.fields).length > 0
-        ? { fields: node.data.fields }
-        : undefined,
+    metadata: buildNodeMetadata(node),
   })),
   edges: diagram.edges.map((edge) => ({
     id: edge.id,

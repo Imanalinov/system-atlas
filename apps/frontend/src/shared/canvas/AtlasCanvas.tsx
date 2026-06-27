@@ -26,8 +26,11 @@ type AtlasCanvasProps<TNode extends Node = Node, TEdge extends Edge = Edge> = Re
 // Figma-подобная навигация: двумя пальцами по тачпаду — панорамирование,
 // pinch и Cmd/Ctrl+scroll — зум, пробел/средняя/правая кнопка — pan,
 // drag по пустому месту — рамка выделения.
+// Чувствительность: панорамирование чуть отзывчивее дефолта, зум к курсору
+// и расширенный диапазон зума ближе к FigJam (см. backlog #15).
 const figmaNavigationDefaults = {
   panOnScroll: true,
+  panOnScrollSpeed: 0.8,
   zoomOnScroll: false,
   zoomOnPinch: true,
   zoomOnDoubleClick: false,
@@ -35,6 +38,8 @@ const figmaNavigationDefaults = {
   panActivationKeyCode: 'Space',
   selectionOnDrag: true,
   selectionMode: SelectionMode.Partial,
+  minZoom: 0.2,
+  maxZoom: 3,
 } satisfies Partial<ReactFlowProps>;
 
 export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge>({
