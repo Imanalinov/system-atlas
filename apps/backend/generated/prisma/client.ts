@@ -97,6 +97,11 @@ export type BlockPresetCategory = Prisma.BlockPresetCategoryModel
  */
 export type BlockPreset = Prisma.BlockPresetModel
 /**
+ * Model BlockPresetFavorite
+ * Хранит пометку «избранное» пользователем для пресета блока (per-user, синхронизируется между устройствами).
+ */
+export type BlockPresetFavorite = Prisma.BlockPresetFavoriteModel
+/**
  * Model BlockPresetField
  * Хранит определение кастомного поля пресета блока.
  */

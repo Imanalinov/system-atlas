@@ -35,7 +35,31 @@ export class BlockPresetsService {
   async findManyForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
 
-    return this.blockPresetsRepository.findManyForWorkspace(workspaceId);
+    return this.blockPresetsRepository.findManyForWorkspaceWithFavorites(
+      workspaceId,
+      userId,
+    );
+  }
+
+  // Помечает пресет избранным для текущего пользователя (per-user, идемпотентно).
+  async addFavorite(workspaceId: string, presetId: string, userId: string) {
+    await this.workspacesService.assertMembership(workspaceId, userId);
+
+    const preset = await this.blockPresetsRepository.findVisibleInWorkspace(
+      presetId,
+      workspaceId,
+    );
+    if (!preset) {
+      throw new NotFoundException('Block preset not found');
+    }
+
+    await this.blockPresetsRepository.addFavorite(userId, presetId);
+  }
+
+  async removeFavorite(workspaceId: string, presetId: string, userId: string) {
+    await this.workspacesService.assertMembership(workspaceId, userId);
+
+    await this.blockPresetsRepository.removeFavorite(userId, presetId);
   }
 
   async findCategoriesForWorkspace(workspaceId: string, userId: string) {

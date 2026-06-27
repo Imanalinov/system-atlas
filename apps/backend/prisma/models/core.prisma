@@ -37,6 +37,7 @@ model User {
   createdProjects        Project[]
   sentWorkspaceInvites   WorkspaceInvitation[]   @relation("WorkspaceInvitationInviter")
   createdBlockPresets    BlockPreset[]
+  favoriteBlockPresets   BlockPresetFavorite[]
 
   @@schema("core")
 }

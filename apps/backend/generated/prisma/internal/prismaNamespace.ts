@@ -395,6 +395,7 @@ export const ModelName = {
   DiagramNode: 'DiagramNode',
   BlockPresetCategory: 'BlockPresetCategory',
   BlockPreset: 'BlockPreset',
+  BlockPresetFavorite: 'BlockPresetFavorite',
   BlockPresetField: 'BlockPresetField',
   DiagramEdge: 'DiagramEdge',
   DiagramCanvasLayout: 'DiagramCanvasLayout'
@@ -413,7 +414,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "emailVerificationCode" | "refreshSession" | "user" | "workspace" | "workspaceMember" | "workspaceInvitation" | "project" | "diagram" | "diagramNode" | "blockPresetCategory" | "blockPreset" | "blockPresetField" | "diagramEdge" | "diagramCanvasLayout"
+    modelProps: "emailVerificationCode" | "refreshSession" | "user" | "workspace" | "workspaceMember" | "workspaceInvitation" | "project" | "diagram" | "diagramNode" | "blockPresetCategory" | "blockPreset" | "blockPresetFavorite" | "blockPresetField" | "diagramEdge" | "diagramCanvasLayout"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1231,6 +1232,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BlockPresetFavorite: {
+      payload: Prisma.$BlockPresetFavoritePayload<ExtArgs>
+      fields: Prisma.BlockPresetFavoriteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BlockPresetFavoriteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BlockPresetFavoriteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        findFirst: {
+          args: Prisma.BlockPresetFavoriteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BlockPresetFavoriteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        findMany: {
+          args: Prisma.BlockPresetFavoriteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>[]
+        }
+        create: {
+          args: Prisma.BlockPresetFavoriteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        createMany: {
+          args: Prisma.BlockPresetFavoriteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BlockPresetFavoriteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>[]
+        }
+        delete: {
+          args: Prisma.BlockPresetFavoriteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        update: {
+          args: Prisma.BlockPresetFavoriteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        deleteMany: {
+          args: Prisma.BlockPresetFavoriteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BlockPresetFavoriteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BlockPresetFavoriteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>[]
+        }
+        upsert: {
+          args: Prisma.BlockPresetFavoriteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlockPresetFavoritePayload>
+        }
+        aggregate: {
+          args: Prisma.BlockPresetFavoriteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBlockPresetFavorite>
+        }
+        groupBy: {
+          args: Prisma.BlockPresetFavoriteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetFavoriteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BlockPresetFavoriteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlockPresetFavoriteCountAggregateOutputType> | number
+        }
+      }
+    }
     BlockPresetField: {
       payload: Prisma.$BlockPresetFieldPayload<ExtArgs>
       fields: Prisma.BlockPresetFieldFieldRefs
@@ -1646,6 +1721,16 @@ export const BlockPresetScalarFieldEnum = {
 export type BlockPresetScalarFieldEnum = (typeof BlockPresetScalarFieldEnum)[keyof typeof BlockPresetScalarFieldEnum]
 
 
+export const BlockPresetFavoriteScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  presetId: 'presetId',
+  createdAt: 'createdAt'
+} as const
+
+export type BlockPresetFavoriteScalarFieldEnum = (typeof BlockPresetFavoriteScalarFieldEnum)[keyof typeof BlockPresetFavoriteScalarFieldEnum]
+
+
 export const BlockPresetFieldScalarFieldEnum = {
   id: 'id',
   presetId: 'presetId',
@@ -1991,6 +2076,7 @@ export type GlobalOmitConfig = {
   diagramNode?: Prisma.DiagramNodeOmit
   blockPresetCategory?: Prisma.BlockPresetCategoryOmit
   blockPreset?: Prisma.BlockPresetOmit
+  blockPresetFavorite?: Prisma.BlockPresetFavoriteOmit
   blockPresetField?: Prisma.BlockPresetFieldOmit
   diagramEdge?: Prisma.DiagramEdgeOmit
   diagramCanvasLayout?: Prisma.DiagramCanvasLayoutOmit

@@ -118,4 +118,36 @@ export class BlockPresetsController {
       request.user.id,
     );
   }
+
+  @Put('workspaces/:workspaceId/block-presets/:presetId/favorite')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Mark block preset as favorite for current user' })
+  @ApiNoContentResponse({ description: 'Block preset favorited' })
+  addFavorite(
+    @Param('workspaceId') workspaceId: string,
+    @Param('presetId') presetId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.addFavorite(
+      workspaceId,
+      presetId,
+      request.user.id,
+    );
+  }
+
+  @Delete('workspaces/:workspaceId/block-presets/:presetId/favorite')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove block preset from current user favorites' })
+  @ApiNoContentResponse({ description: 'Block preset unfavorited' })
+  removeFavorite(
+    @Param('workspaceId') workspaceId: string,
+    @Param('presetId') presetId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.blockPresetsService.removeFavorite(
+      workspaceId,
+      presetId,
+      request.user.id,
+    );
+  }
 }

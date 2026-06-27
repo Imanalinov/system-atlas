@@ -42,3 +42,17 @@ export const deleteBlockPreset = (workspaceId: string, presetId: string) =>
   apiRequest<void>(`/workspaces/${workspaceId}/block-presets/${presetId}`, {
     method: 'DELETE',
   });
+
+// Помечает пресет избранным для текущего пользователя.
+export const addBlockPresetFavorite = (workspaceId: string, presetId: string) =>
+  apiRequest<void>(
+    `/workspaces/${workspaceId}/block-presets/${presetId}/favorite`,
+    { method: 'PUT' },
+  );
+
+// Снимает пометку избранного.
+export const removeBlockPresetFavorite = (workspaceId: string, presetId: string) =>
+  apiRequest<void>(
+    `/workspaces/${workspaceId}/block-presets/${presetId}/favorite`,
+    { method: 'DELETE' },
+  );

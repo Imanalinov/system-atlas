@@ -62,6 +62,52 @@ export class BlockPresetsRepository {
     });
   }
 
+  // Тот же список, но с пометкой isFavorite для конкретного пользователя.
+  async findManyForWorkspaceWithFavorites(workspaceId: string, userId: string) {
+    const presets = await this.prisma.blockPreset.findMany({
+      where: {
+        OR: [{ workspaceId }, { workspaceId: null }],
+      },
+      include: {
+        ...fieldsInclude,
+        favorites: { where: { userId }, select: { id: true } },
+      },
+      orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
+    });
+
+    return presets.map(({ favorites, ...preset }) => ({
+      ...preset,
+      isFavorite: favorites.length > 0,
+    }));
+  }
+
+  // Пресет виден в workspace, если он системный (workspaceId null) или принадлежит ему.
+  findVisibleInWorkspace(presetId: string, workspaceId: string) {
+    return this.prisma.blockPreset.findFirst({
+      where: {
+        id: presetId,
+        OR: [{ workspaceId }, { workspaceId: null }],
+      },
+      select: { id: true },
+    });
+  }
+
+  // Идемпотентно помечает пресет избранным для пользователя.
+  addFavorite(userId: string, presetId: string) {
+    return this.prisma.blockPresetFavorite.upsert({
+      where: { userId_presetId: { userId, presetId } },
+      create: { userId, presetId },
+      update: {},
+    });
+  }
+
+  // Снимает пометку избранного; отсутствие записи не считается ошибкой.
+  removeFavorite(userId: string, presetId: string) {
+    return this.prisma.blockPresetFavorite.deleteMany({
+      where: { userId, presetId },
+    });
+  }
+
   // Ищет только кастомный пресет workspace — системные (workspaceId null) сюда не попадают.
   findByIdForWorkspace(id: string, workspaceId: string) {
     return this.prisma.blockPreset.findFirst({

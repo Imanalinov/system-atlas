@@ -77,12 +77,28 @@ model BlockPreset {
   createdBy   User?                @relation(fields: [createdById], references: [id])
   fields      BlockPresetField[]
   nodes       DiagramNode[]
+  favorites   BlockPresetFavorite[]
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
   @@unique([workspaceId, key])
   @@index([workspaceId])
   @@index([categoryId])
+  @@schema("diagrams")
+}
+
+/// Хранит пометку «избранное» пользователем для пресета блока (per-user, синхронизируется между устройствами).
+model BlockPresetFavorite {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  presetId  String      @db.Uuid
+  preset    BlockPreset @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, presetId])
+  @@index([userId])
+  @@index([presetId])
   @@schema("diagrams")
 }
 

@@ -203,6 +203,7 @@ Rail-панель редактора: слева от aside есть тонки�
 - Кастомные поля рисует `components/BlockFieldsForm` по схеме пресета (типы `text / long-text / link / number / date / boolean / select`); значения пишутся в `node.data.fields`.
 - Менеджер пресетов — страница направления `pages/WorkspaceBlockPresetsPage` (CRUD пресета и полей, `components/BlockPresetEditor`, `components/IconPicker`). Доступ — роли `canCreateDiagram`; системные пресеты read-only.
 - Пресеты группируются по сегментам (`BlockPresetCategory`): менеджер показывает вкладки (All + сегменты + «Other» для пресетов без категории) и поиск по названию; в редакторе пресета — селект Segment. Палитра редактора тоже группирует блоки по сегментам и имеет поиск. Категории грузятся через `getBlockPresetCategories`, у пресета — `categoryId`.
+- Палитра: избранное. Каждый элемент палитры имеет звёздочку-тогл (`Star`); избранные пресеты собираются в отдельную группу **Favorites** сверху палитры (пресет остаётся и в своём сегменте). Избранное **per-user** на backend (`isFavorite` в ответе пресетов; `addBlockPresetFavorite`/`removeBlockPresetFavorite` в `api/blockPresets.ts`, см. [backend.md](backend.md)); тогл оптимистичный, откатывается при ошибке. Звезда видна всегда у избранного и по hover у остальных.
 - Страница менеджера встроена в settings-шелл `core`: маршрут `/main/workspaces/:id/settings/block-presets` и пункт сайдбара объявлены в `modules/core` и импортируют страницу из `directions/diagrams` (единичная composition-связь в роутере, не бизнес-логика в core).
 
 ## Workspace product launcher

@@ -41,6 +41,8 @@ export type BlockPreset = {
   icon: string;
   accent?: string | null;
   isSystem: boolean;
+  // Помечен ли пресет избранным текущим пользователем (per-user).
+  isFavorite: boolean;
   fields: BlockPresetField[];
 };
 

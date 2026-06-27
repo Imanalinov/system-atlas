@@ -65,6 +65,12 @@ export class BlockPresetResponseDto {
   @ApiProperty({ default: false, description: 'Системный пресет доступен только для чтения.' })
   isSystem: boolean;
 
+  @ApiProperty({
+    default: false,
+    description: 'Помечен ли пресет избранным текущим пользователем (per-user).',
+  })
+  isFavorite: boolean;
+
   @ApiProperty({ type: [BlockPresetFieldResponseDto] })
   fields: BlockPresetFieldResponseDto[];
 }

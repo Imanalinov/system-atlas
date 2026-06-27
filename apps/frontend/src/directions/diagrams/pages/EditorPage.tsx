@@ -25,6 +25,7 @@ import {
   Search,
   Settings,
   Shapes,
+  Star,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -57,7 +58,12 @@ import type { DiagramSummary, Project } from '@/modules/core/types';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, canCreateProject, type WorkspaceRole } from '@/shared/types/roles';
 import { getDiagram, saveDiagram } from '../api/diagrams';
-import { getBlockPresetCategories, getBlockPresets } from '../api/blockPresets';
+import {
+  addBlockPresetFavorite,
+  getBlockPresetCategories,
+  getBlockPresets,
+  removeBlockPresetFavorite,
+} from '../api/blockPresets';
 import { captureDiagramPreview } from '../utils/diagramSnapshot';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
@@ -301,7 +307,13 @@ export function EditorPage() {
       groups.push({ id: 'other', name: 'Other', presets: uncategorized });
     }
 
-    return groups.filter((group) => group.presets.length > 0);
+    const result = groups.filter((group) => group.presets.length > 0);
+
+    // Избранное — отдельная группа сверху (пресет может дублироваться в своём сегменте).
+    const favorites = presets.filter((preset) => preset.isFavorite && matches(preset));
+    return favorites.length > 0
+      ? [{ id: 'favorites', name: 'Favorites', presets: favorites }, ...result]
+      : result;
   }, [categories, presets, paletteSearch]);
 
   const addBlock = (preset: BlockPreset) => {
@@ -317,6 +329,32 @@ export function EditorPage() {
       },
     };
     setNodes((current) => [...current, newNode]);
+  };
+
+  // Переключает «избранное» у пресета: оптимистично обновляем флаг и синхронизируем с backend.
+  const toggleFavorite = async (preset: BlockPreset) => {
+    const workspaceId = project?.workspaceId;
+    if (!workspaceId) return;
+
+    const next = !preset.isFavorite;
+    setPresets((current) =>
+      current.map((item) =>
+        item.id === preset.id ? { ...item, isFavorite: next } : item,
+      ),
+    );
+    try {
+      await (next
+        ? addBlockPresetFavorite(workspaceId, preset.id)
+        : removeBlockPresetFavorite(workspaceId, preset.id));
+    } catch (caught) {
+      // Откат флага при ошибке.
+      setPresets((current) =>
+        current.map((item) =>
+          item.id === preset.id ? { ...item, isFavorite: preset.isFavorite } : item,
+        ),
+      );
+      setError(getFriendlyErrorMessage(caught));
+    }
   };
 
   const updateSelectedNode = (patch: Partial<CanvasNodeData>) => {
@@ -726,17 +764,45 @@ export function EditorPage() {
                           const Icon = resolveBlockIcon(preset.icon);
 
                           return (
-                            <Button
-                              key={preset.id}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="justify-start"
-                              onClick={() => addBlock(preset)}
-                            >
-                              <Icon />
-                              {preset.name}
-                            </Button>
+                            <div key={preset.id} className="group/preset relative">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full justify-start pr-8"
+                                onClick={() => addBlock(preset)}
+                              >
+                                <Icon />
+                                <span className="truncate">{preset.name}</span>
+                              </Button>
+                              <button
+                                type="button"
+                                onClick={() => toggleFavorite(preset)}
+                                aria-label={
+                                  preset.isFavorite
+                                    ? 'Remove from favorites'
+                                    : 'Add to favorites'
+                                }
+                                title={
+                                  preset.isFavorite
+                                    ? 'Remove from favorites'
+                                    : 'Add to favorites'
+                                }
+                                className={cn(
+                                  'absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 transition-colors',
+                                  preset.isFavorite
+                                    ? 'text-amber-500'
+                                    : 'text-muted-foreground hover:text-foreground opacity-0 group-hover/preset:opacity-100',
+                                )}
+                              >
+                                <Star
+                                  className={cn(
+                                    'size-3.5',
+                                    preset.isFavorite && 'fill-current',
+                                  )}
+                                />
+                              </button>
+                            </div>
                           );
                         })}
                       </div>

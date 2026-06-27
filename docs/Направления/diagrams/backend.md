@@ -211,7 +211,10 @@ PostgreSQL schemas используются как database namespaces:
   - `POST /workspaces/:workspaceId/block-presets` — создать кастомный пресет.
   - `PUT /workspaces/:workspaceId/block-presets/:presetId` — обновить (поля заменяются целиком).
   - `DELETE /workspaces/:workspaceId/block-presets/:presetId` — удалить.
+  - `PUT /workspaces/:workspaceId/block-presets/:presetId/favorite` — пометить избранным для текущего пользователя (идемпотентно, `204`).
+  - `DELETE /workspaces/:workspaceId/block-presets/:presetId/favorite` — снять пометку (`204`).
 - Создавать/менять/удалять пресеты могут роли `OWNER / ADMIN / MEMBER`; системные пресеты редактировать нельзя (у них `workspaceId = null`, поэтому workspace-scoped lookup их не находит → `404`).
+- Избранное — **per-user**, модель `BlockPresetFavorite` (`userId`+`presetId`, `@@unique([userId, presetId])`, FK с `onDelete: Cascade` на `User` и `BlockPreset`). Гейт favorite-эндпоинтов — membership workspace + видимость пресета в нём (системный или этого workspace). В ответе `GET .../block-presets` каждый пресет помечен `isFavorite` для текущего пользователя (Prisma `include` favorites, фильтрованных по `userId`); системный пресет, добавленный в избранное, считается избранным во всех workspace. Миграция — `20260627120000_block_preset_favorites`.
 - При `PUT /diagrams/:diagramId` значения кастомных полей нод валидируются против схемы пресета workspace проекта (`BlockPresetsService.validateNodeFields`): обязательность, типы, значение `SELECT` из options, доступность `presetId`.
 
 ## Core Module

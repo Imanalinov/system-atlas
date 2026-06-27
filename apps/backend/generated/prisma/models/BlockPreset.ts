@@ -235,6 +235,7 @@ export type BlockPresetWhereInput = {
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   fields?: Prisma.BlockPresetFieldListRelationFilter
   nodes?: Prisma.DiagramNodeListRelationFilter
+  favorites?: Prisma.BlockPresetFavoriteListRelationFilter
 }
 
 export type BlockPresetOrderByWithRelationInput = {
@@ -254,6 +255,7 @@ export type BlockPresetOrderByWithRelationInput = {
   createdBy?: Prisma.UserOrderByWithRelationInput
   fields?: Prisma.BlockPresetFieldOrderByRelationAggregateInput
   nodes?: Prisma.DiagramNodeOrderByRelationAggregateInput
+  favorites?: Prisma.BlockPresetFavoriteOrderByRelationAggregateInput
 }
 
 export type BlockPresetWhereUniqueInput = Prisma.AtLeast<{
@@ -277,6 +279,7 @@ export type BlockPresetWhereUniqueInput = Prisma.AtLeast<{
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   fields?: Prisma.BlockPresetFieldListRelationFilter
   nodes?: Prisma.DiagramNodeListRelationFilter
+  favorites?: Prisma.BlockPresetFavoriteListRelationFilter
 }, "id" | "workspaceId_key">
 
 export type BlockPresetOrderByWithAggregationInput = {
@@ -327,6 +330,7 @@ export type BlockPresetCreateInput = {
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateInput = {
@@ -343,6 +347,7 @@ export type BlockPresetUncheckedCreateInput = {
   updatedAt?: Date | string
   fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUpdateInput = {
@@ -359,6 +364,7 @@ export type BlockPresetUpdateInput = {
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateInput = {
@@ -375,6 +381,7 @@ export type BlockPresetUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetCreateManyInput = {
@@ -625,6 +632,20 @@ export type BlockPresetUncheckedUpdateManyWithoutCategoryNestedInput = {
   deleteMany?: Prisma.BlockPresetScalarWhereInput | Prisma.BlockPresetScalarWhereInput[]
 }
 
+export type BlockPresetCreateNestedOneWithoutFavoritesInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutFavoritesInput, Prisma.BlockPresetUncheckedCreateWithoutFavoritesInput>
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutFavoritesInput
+  connect?: Prisma.BlockPresetWhereUniqueInput
+}
+
+export type BlockPresetUpdateOneRequiredWithoutFavoritesNestedInput = {
+  create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutFavoritesInput, Prisma.BlockPresetUncheckedCreateWithoutFavoritesInput>
+  connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutFavoritesInput
+  upsert?: Prisma.BlockPresetUpsertWithoutFavoritesInput
+  connect?: Prisma.BlockPresetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BlockPresetUpdateToOneWithWhereWithoutFavoritesInput, Prisma.BlockPresetUpdateWithoutFavoritesInput>, Prisma.BlockPresetUncheckedUpdateWithoutFavoritesInput>
+}
+
 export type BlockPresetCreateNestedOneWithoutFieldsInput = {
   create?: Prisma.XOR<Prisma.BlockPresetCreateWithoutFieldsInput, Prisma.BlockPresetUncheckedCreateWithoutFieldsInput>
   connectOrCreate?: Prisma.BlockPresetCreateOrConnectWithoutFieldsInput
@@ -652,6 +673,7 @@ export type BlockPresetCreateWithoutCreatedByInput = {
   category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateWithoutCreatedByInput = {
@@ -667,6 +689,7 @@ export type BlockPresetUncheckedCreateWithoutCreatedByInput = {
   updatedAt?: Date | string
   fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetCreateOrConnectWithoutCreatedByInput = {
@@ -725,6 +748,7 @@ export type BlockPresetCreateWithoutWorkspaceInput = {
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateWithoutWorkspaceInput = {
@@ -740,6 +764,7 @@ export type BlockPresetUncheckedCreateWithoutWorkspaceInput = {
   updatedAt?: Date | string
   fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetCreateOrConnectWithoutWorkspaceInput = {
@@ -781,6 +806,7 @@ export type BlockPresetCreateWithoutNodesInput = {
   category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateWithoutNodesInput = {
@@ -796,6 +822,7 @@ export type BlockPresetUncheckedCreateWithoutNodesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetCreateOrConnectWithoutNodesInput = {
@@ -827,6 +854,7 @@ export type BlockPresetUpdateWithoutNodesInput = {
   category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateWithoutNodesInput = {
@@ -842,6 +870,7 @@ export type BlockPresetUncheckedUpdateWithoutNodesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetCreateWithoutCategoryInput = {
@@ -857,6 +886,7 @@ export type BlockPresetCreateWithoutCategoryInput = {
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateWithoutCategoryInput = {
@@ -872,6 +902,7 @@ export type BlockPresetUncheckedCreateWithoutCategoryInput = {
   updatedAt?: Date | string
   fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetCreateOrConnectWithoutCategoryInput = {
@@ -900,6 +931,86 @@ export type BlockPresetUpdateManyWithWhereWithoutCategoryInput = {
   data: Prisma.XOR<Prisma.BlockPresetUpdateManyMutationInput, Prisma.BlockPresetUncheckedUpdateManyWithoutCategoryInput>
 }
 
+export type BlockPresetCreateWithoutFavoritesInput = {
+  id?: string
+  key: string
+  name: string
+  icon: string
+  accent?: string | null
+  isSystem?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  workspace?: Prisma.WorkspaceCreateNestedOneWithoutBlockPresetsInput
+  category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
+  fields?: Prisma.BlockPresetFieldCreateNestedManyWithoutPresetInput
+  nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+}
+
+export type BlockPresetUncheckedCreateWithoutFavoritesInput = {
+  id?: string
+  workspaceId?: string | null
+  categoryId?: string | null
+  key: string
+  name: string
+  icon: string
+  accent?: string | null
+  isSystem?: boolean
+  createdById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  fields?: Prisma.BlockPresetFieldUncheckedCreateNestedManyWithoutPresetInput
+  nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+}
+
+export type BlockPresetCreateOrConnectWithoutFavoritesInput = {
+  where: Prisma.BlockPresetWhereUniqueInput
+  create: Prisma.XOR<Prisma.BlockPresetCreateWithoutFavoritesInput, Prisma.BlockPresetUncheckedCreateWithoutFavoritesInput>
+}
+
+export type BlockPresetUpsertWithoutFavoritesInput = {
+  update: Prisma.XOR<Prisma.BlockPresetUpdateWithoutFavoritesInput, Prisma.BlockPresetUncheckedUpdateWithoutFavoritesInput>
+  create: Prisma.XOR<Prisma.BlockPresetCreateWithoutFavoritesInput, Prisma.BlockPresetUncheckedCreateWithoutFavoritesInput>
+  where?: Prisma.BlockPresetWhereInput
+}
+
+export type BlockPresetUpdateToOneWithWhereWithoutFavoritesInput = {
+  where?: Prisma.BlockPresetWhereInput
+  data: Prisma.XOR<Prisma.BlockPresetUpdateWithoutFavoritesInput, Prisma.BlockPresetUncheckedUpdateWithoutFavoritesInput>
+}
+
+export type BlockPresetUpdateWithoutFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.StringFieldUpdateOperationsInput | string
+  accent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  workspace?: Prisma.WorkspaceUpdateOneWithoutBlockPresetsNestedInput
+  category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
+  fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
+  nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+}
+
+export type BlockPresetUncheckedUpdateWithoutFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.StringFieldUpdateOperationsInput | string
+  accent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
+  nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+}
+
 export type BlockPresetCreateWithoutFieldsInput = {
   id?: string
   key: string
@@ -913,6 +1024,7 @@ export type BlockPresetCreateWithoutFieldsInput = {
   category?: Prisma.BlockPresetCategoryCreateNestedOneWithoutPresetsInput
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedBlockPresetsInput
   nodes?: Prisma.DiagramNodeCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetUncheckedCreateWithoutFieldsInput = {
@@ -928,6 +1040,7 @@ export type BlockPresetUncheckedCreateWithoutFieldsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   nodes?: Prisma.DiagramNodeUncheckedCreateNestedManyWithoutPresetInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutPresetInput
 }
 
 export type BlockPresetCreateOrConnectWithoutFieldsInput = {
@@ -959,6 +1072,7 @@ export type BlockPresetUpdateWithoutFieldsInput = {
   category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateWithoutFieldsInput = {
@@ -974,6 +1088,7 @@ export type BlockPresetUncheckedUpdateWithoutFieldsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetCreateManyCreatedByInput = {
@@ -1002,6 +1117,7 @@ export type BlockPresetUpdateWithoutCreatedByInput = {
   category?: Prisma.BlockPresetCategoryUpdateOneWithoutPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateWithoutCreatedByInput = {
@@ -1017,6 +1133,7 @@ export type BlockPresetUncheckedUpdateWithoutCreatedByInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateManyWithoutCreatedByInput = {
@@ -1058,6 +1175,7 @@ export type BlockPresetUpdateWithoutWorkspaceInput = {
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateWithoutWorkspaceInput = {
@@ -1073,6 +1191,7 @@ export type BlockPresetUncheckedUpdateWithoutWorkspaceInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateManyWithoutWorkspaceInput = {
@@ -1114,6 +1233,7 @@ export type BlockPresetUpdateWithoutCategoryInput = {
   createdBy?: Prisma.UserUpdateOneWithoutCreatedBlockPresetsNestedInput
   fields?: Prisma.BlockPresetFieldUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateWithoutCategoryInput = {
@@ -1129,6 +1249,7 @@ export type BlockPresetUncheckedUpdateWithoutCategoryInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fields?: Prisma.BlockPresetFieldUncheckedUpdateManyWithoutPresetNestedInput
   nodes?: Prisma.DiagramNodeUncheckedUpdateManyWithoutPresetNestedInput
+  favorites?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutPresetNestedInput
 }
 
 export type BlockPresetUncheckedUpdateManyWithoutCategoryInput = {
@@ -1152,11 +1273,13 @@ export type BlockPresetUncheckedUpdateManyWithoutCategoryInput = {
 export type BlockPresetCountOutputType = {
   fields: number
   nodes: number
+  favorites: number
 }
 
 export type BlockPresetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   fields?: boolean | BlockPresetCountOutputTypeCountFieldsArgs
   nodes?: boolean | BlockPresetCountOutputTypeCountNodesArgs
+  favorites?: boolean | BlockPresetCountOutputTypeCountFavoritesArgs
 }
 
 /**
@@ -1183,6 +1306,13 @@ export type BlockPresetCountOutputTypeCountNodesArgs<ExtArgs extends runtime.Typ
   where?: Prisma.DiagramNodeWhereInput
 }
 
+/**
+ * BlockPresetCountOutputType without action
+ */
+export type BlockPresetCountOutputTypeCountFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BlockPresetFavoriteWhereInput
+}
+
 
 export type BlockPresetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1201,6 +1331,7 @@ export type BlockPresetSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
   fields?: boolean | Prisma.BlockPreset$fieldsArgs<ExtArgs>
   nodes?: boolean | Prisma.BlockPreset$nodesArgs<ExtArgs>
+  favorites?: boolean | Prisma.BlockPreset$favoritesArgs<ExtArgs>
   _count?: boolean | Prisma.BlockPresetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["blockPreset"]>
 
@@ -1259,6 +1390,7 @@ export type BlockPresetInclude<ExtArgs extends runtime.Types.Extensions.Internal
   createdBy?: boolean | Prisma.BlockPreset$createdByArgs<ExtArgs>
   fields?: boolean | Prisma.BlockPreset$fieldsArgs<ExtArgs>
   nodes?: boolean | Prisma.BlockPreset$nodesArgs<ExtArgs>
+  favorites?: boolean | Prisma.BlockPreset$favoritesArgs<ExtArgs>
   _count?: boolean | Prisma.BlockPresetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BlockPresetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1280,6 +1412,7 @@ export type $BlockPresetPayload<ExtArgs extends runtime.Types.Extensions.Interna
     createdBy: Prisma.$UserPayload<ExtArgs> | null
     fields: Prisma.$BlockPresetFieldPayload<ExtArgs>[]
     nodes: Prisma.$DiagramNodePayload<ExtArgs>[]
+    favorites: Prisma.$BlockPresetFavoritePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1692,6 +1825,7 @@ export interface Prisma__BlockPresetClient<T, Null = never, ExtArgs extends runt
   createdBy<T extends Prisma.BlockPreset$createdByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$createdByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   fields<T extends Prisma.BlockPreset$fieldsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$fieldsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetFieldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   nodes<T extends Prisma.BlockPreset$nodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$nodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DiagramNodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  favorites<T extends Prisma.BlockPreset$favoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlockPreset$favoritesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetFavoritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2235,6 +2369,30 @@ export type BlockPreset$nodesArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.DiagramNodeScalarFieldEnum | Prisma.DiagramNodeScalarFieldEnum[]
+}
+
+/**
+ * BlockPreset.favorites
+ */
+export type BlockPreset$favoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BlockPresetFavorite
+   */
+  select?: Prisma.BlockPresetFavoriteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BlockPresetFavorite
+   */
+  omit?: Prisma.BlockPresetFavoriteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockPresetFavoriteInclude<ExtArgs> | null
+  where?: Prisma.BlockPresetFavoriteWhereInput
+  orderBy?: Prisma.BlockPresetFavoriteOrderByWithRelationInput | Prisma.BlockPresetFavoriteOrderByWithRelationInput[]
+  cursor?: Prisma.BlockPresetFavoriteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BlockPresetFavoriteScalarFieldEnum | Prisma.BlockPresetFavoriteScalarFieldEnum[]
 }
 
 /**

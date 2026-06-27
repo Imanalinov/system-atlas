@@ -62,6 +62,7 @@ export const ModelName = {
   DiagramNode: 'DiagramNode',
   BlockPresetCategory: 'BlockPresetCategory',
   BlockPreset: 'BlockPreset',
+  BlockPresetFavorite: 'BlockPresetFavorite',
   BlockPresetField: 'BlockPresetField',
   DiagramEdge: 'DiagramEdge',
   DiagramCanvasLayout: 'DiagramCanvasLayout'
@@ -235,6 +236,16 @@ export const BlockPresetScalarFieldEnum = {
 } as const
 
 export type BlockPresetScalarFieldEnum = (typeof BlockPresetScalarFieldEnum)[keyof typeof BlockPresetScalarFieldEnum]
+
+
+export const BlockPresetFavoriteScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  presetId: 'presetId',
+  createdAt: 'createdAt'
+} as const
+
+export type BlockPresetFavoriteScalarFieldEnum = (typeof BlockPresetFavoriteScalarFieldEnum)[keyof typeof BlockPresetFavoriteScalarFieldEnum]
 
 
 export const BlockPresetFieldScalarFieldEnum = {
