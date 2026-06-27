@@ -21,11 +21,16 @@ export class DiagramsService {
   ) {
     await this.projectsService.assertCreateDiagramAccess(projectId, userId);
 
-    return this.diagramsRepository.create({
+    const diagram = await this.diagramsRepository.create({
       projectId,
       name: createDiagramDto.name.trim(),
       description: createDiagramDto.description?.trim(),
     });
+
+    // Создание диаграммы — активность в проекте: освежаем дату последнего обновления.
+    await this.projectsService.touch(projectId);
+
+    return diagram;
   }
 
   async replaceContent(
@@ -83,6 +88,9 @@ export class DiagramsService {
       layout: updateDiagramDto.layout,
     });
 
+    // Сохранение контента диаграммы — активность в проекте: освежаем его updatedAt.
+    await this.projectsService.touch(existing.projectId);
+
     return this.findByIdForUser(diagramId, userId);
   }
 
@@ -102,7 +110,11 @@ export class DiagramsService {
       userId,
     );
 
-    return this.diagramsRepository.rename(diagramId, name.trim());
+    const renamed = await this.diagramsRepository.rename(diagramId, name.trim());
+
+    await this.projectsService.touch(existing.projectId);
+
+    return renamed;
   }
 
   async remove(diagramId: string, userId: string) {
@@ -121,6 +133,8 @@ export class DiagramsService {
     );
 
     await this.diagramsRepository.delete(diagramId);
+
+    await this.projectsService.touch(existing.projectId);
   }
 
   async findManyForProject(projectId: string, userId: string) {

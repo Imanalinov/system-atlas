@@ -70,6 +70,12 @@ export class ProjectsService {
     await this.projectsRepository.delete(id);
   }
 
+  // Помечает проект как обновлённый (последняя активность); без проверки роли —
+  // вызывается из операций над диаграммами, которые уже проверили доступ.
+  async touch(projectId: string) {
+    await this.projectsRepository.touch(projectId);
+  }
+
   async findManyForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
 

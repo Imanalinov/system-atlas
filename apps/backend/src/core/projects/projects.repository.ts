@@ -57,4 +57,12 @@ export class ProjectsRepository {
   delete(id: string) {
     return this.prisma.project.delete({ where: { id } });
   }
+
+  // Обновляет updatedAt проекта (последняя активность), не меняя остальных полей.
+  touch(id: string) {
+    return this.prisma.project.update({
+      where: { id },
+      data: { updatedAt: new Date() },
+    });
+  }
 }
