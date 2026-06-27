@@ -15,12 +15,16 @@ import {
   ArrowLeftRight,
   FilePlus2,
   FileText,
+  Files,
   Hexagon,
   Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Save,
   Search,
   Settings,
+  Shapes,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -90,6 +94,21 @@ type AccessMeta = {
   role?: WorkspaceRole;
 };
 
+// Активная секция левого aside редактора: список диаграмм или палитра блоков.
+type EditorPanel = 'diagrams' | 'blocks';
+
+const ASIDE_PANEL_KEY = 'editor:aside:panel';
+const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
+
+// Читает сохранённую активную секцию rail-панели (между сессиями).
+const readStoredPanel = (): EditorPanel => {
+  const value = localStorage.getItem(ASIDE_PANEL_KEY);
+  return value === 'blocks' ? 'blocks' : 'diagrams';
+};
+
+const readStoredCollapsed = (): boolean =>
+  localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1';
+
 export function EditorPage() {
   const { diagramId } = useParams();
   const navigate = useNavigate();
@@ -102,6 +121,9 @@ export function EditorPage() {
   // Контекст-меню по диаграмме в панели Diagrams: переименование и удаление.
   const [renameDiagram, setRenameDiagram] = useState<DiagramSummary | null>(null);
   const [deleteDiagram, setDeleteDiagram] = useState<DiagramSummary | null>(null);
+  // Rail-панель: активная секция aside и его свёрнутость (сохраняются между сессиями).
+  const [activePanel, setActivePanel] = useState<EditorPanel>(readStoredPanel);
+  const [asideCollapsed, setAsideCollapsed] = useState<boolean>(readStoredCollapsed);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
   const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
   const [paletteSearch, setPaletteSearch] = useState('');
@@ -397,6 +419,21 @@ export function EditorPage() {
     }
   };
 
+  // Сохраняем выбор секции и свёрнутость rail-панели между сессиями.
+  useEffect(() => {
+    localStorage.setItem(ASIDE_PANEL_KEY, activePanel);
+  }, [activePanel]);
+
+  useEffect(() => {
+    localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed ? '1' : '0');
+  }, [asideCollapsed]);
+
+  // Клик по иконке секции в rail: переключает секцию и раскрывает свёрнутый aside.
+  const selectPanel = (panel: EditorPanel) => {
+    setActivePanel(panel);
+    setAsideCollapsed(false);
+  };
+
   // Создаёт новую диаграмму в текущем проекте и открывает её в редакторе.
   const createProjectDiagram = async () => {
     if (!diagramMeta.projectId) return;
@@ -410,6 +447,20 @@ export function EditorPage() {
       setError(getFriendlyErrorMessage(caught));
     }
   };
+
+  // Доступность секций rail-панели и эффективная активная секция с фолбэком.
+  const showDiagramsPanel = Boolean(diagramMeta.projectId);
+  const showBlocksPanel = editable;
+  const hasRail = showDiagramsPanel || showBlocksPanel;
+  const effectivePanel: EditorPanel =
+    activePanel === 'blocks' && showBlocksPanel
+      ? 'blocks'
+      : activePanel === 'diagrams' && showDiagramsPanel
+        ? 'diagrams'
+        : showDiagramsPanel
+          ? 'diagrams'
+          : 'blocks';
+  const asideOpen = hasRail && !asideCollapsed;
 
   return (
     <main className="bg-background flex h-screen flex-col">
@@ -530,117 +581,171 @@ export function EditorPage() {
       <PresetsProvider value={presetsMap}>
       <EditableProvider value={editable}>
       <div className="flex min-h-0 flex-1">
-        {diagramMeta.projectId || editable ? (
-          <aside className="bg-sidebar flex w-56 shrink-0 flex-col gap-3 overflow-auto border-r p-3">
-            {diagramMeta.projectId ? (
-              <div className="grid gap-1.5">
-                <div className="flex items-center justify-between px-1">
-                  <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-                    Diagrams
-                  </p>
-                  {editable ? (
-                    <button
-                      type="button"
-                      onClick={createProjectDiagram}
-                      aria-label="New diagram"
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <FilePlus2 className="size-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-                {projectDiagrams.map((item) => (
-                  <ContextMenu key={item.id}>
-                    <ContextMenuTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/diagrams/editor/${item.id}`)}
-                        className={cn(
-                          'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-                          item.id === diagramMeta.id
-                            ? 'bg-accent text-accent-foreground'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
-                        )}
-                      >
-                        <FileText className="size-3.5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                      </button>
-                    </ContextMenuTrigger>
-                    {editable ? (
-                      <ContextMenuContent>
-                        <ContextMenuItem onSelect={() => setRenameDiagram(item)}>
-                          <Pencil />
-                          Rename
-                        </ContextMenuItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuItem
-                          variant="destructive"
-                          onSelect={() => setDeleteDiagram(item)}
-                        >
-                          <Trash2 />
-                          Delete diagram
-                        </ContextMenuItem>
-                      </ContextMenuContent>
-                    ) : null}
-                  </ContextMenu>
-                ))}
-              </div>
-            ) : null}
+        {hasRail ? (
+          <div className="bg-sidebar flex shrink-0 border-r">
+            {/* Узкий rail: переключение секции aside и его сворачивание. */}
+            <div className="flex w-11 shrink-0 flex-col items-center gap-1 py-2">
+              <button
+                type="button"
+                onClick={() => setAsideCollapsed((value) => !value)}
+                aria-label={asideOpen ? 'Collapse panel' : 'Expand panel'}
+                title={asideOpen ? 'Collapse panel' : 'Expand panel'}
+                className="text-muted-foreground hover:text-foreground hover:bg-accent/50 flex size-8 items-center justify-center rounded-md transition-colors"
+              >
+                {asideOpen ? (
+                  <PanelLeftClose className="size-4" />
+                ) : (
+                  <PanelLeftOpen className="size-4" />
+                )}
+              </button>
+              <div className="bg-border my-1 h-px w-5" />
+              {showDiagramsPanel ? (
+                <button
+                  type="button"
+                  onClick={() => selectPanel('diagrams')}
+                  aria-label="Diagrams"
+                  title="Diagrams"
+                  className={cn(
+                    'flex size-8 items-center justify-center rounded-md transition-colors',
+                    asideOpen && effectivePanel === 'diagrams'
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                  )}
+                >
+                  <Files className="size-4" />
+                </button>
+              ) : null}
+              {showBlocksPanel ? (
+                <button
+                  type="button"
+                  onClick={() => selectPanel('blocks')}
+                  aria-label="Blocks"
+                  title="Blocks"
+                  className={cn(
+                    'flex size-8 items-center justify-center rounded-md transition-colors',
+                    asideOpen && effectivePanel === 'blocks'
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                  )}
+                >
+                  <Shapes className="size-4" />
+                </button>
+              ) : null}
+            </div>
 
-            {editable ? (
-              <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-                Blocks
-              </p>
-            ) : null}
-            {editable && presetsLoaded && !presetsError && presets.length > 0 ? (
-              <div className="relative">
-                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                <Input
-                  value={paletteSearch}
-                  onChange={(event) => setPaletteSearch(event.target.value)}
-                  placeholder="Search..."
-                  className="h-8 pl-8 text-sm"
-                />
-              </div>
-            ) : null}
-
-            {editable && !presetsLoaded ? (
-              <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
-            ) : editable && presetsError ? (
-              <p className="text-destructive px-1 text-xs">{presetsError}</p>
-            ) : editable && presets.length === 0 ? (
-              <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
-            ) : editable && paletteGroups.length === 0 ? (
-              <p className="text-muted-foreground px-1 text-xs">No matches</p>
-            ) : null}
-
-            {editable
-              ? paletteGroups.map((group) => (
-                  <div key={group.id} className="grid gap-1.5">
-                    <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-                      {group.name}
-                    </p>
-                    {group.presets.map((preset) => {
-                      const Icon = resolveBlockIcon(preset.icon);
-
-                      return (
-                        <Button
-                          key={preset.id}
+            {asideOpen ? (
+              <aside className="flex w-56 shrink-0 flex-col gap-3 overflow-auto border-l p-3">
+                {effectivePanel === 'diagrams' && showDiagramsPanel ? (
+                  <div className="grid gap-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+                        Diagrams
+                      </p>
+                      {editable ? (
+                        <button
                           type="button"
-                          variant="outline"
-                          size="sm"
-                          className="justify-start"
-                          onClick={() => addBlock(preset)}
+                          onClick={createProjectDiagram}
+                          aria-label="New diagram"
+                          className="text-muted-foreground hover:text-foreground transition-colors"
                         >
-                          <Icon />
-                          {preset.name}
-                        </Button>
-                      );
-                    })}
+                          <FilePlus2 className="size-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                    {projectDiagrams.map((item) => (
+                      <ContextMenu key={item.id}>
+                        <ContextMenuTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/diagrams/editor/${item.id}`)}
+                            className={cn(
+                              'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                              item.id === diagramMeta.id
+                                ? 'bg-accent text-accent-foreground'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                            )}
+                          >
+                            <FileText className="size-3.5 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                          </button>
+                        </ContextMenuTrigger>
+                        {editable ? (
+                          <ContextMenuContent>
+                            <ContextMenuItem onSelect={() => setRenameDiagram(item)}>
+                              <Pencil />
+                              Rename
+                            </ContextMenuItem>
+                            <ContextMenuSeparator />
+                            <ContextMenuItem
+                              variant="destructive"
+                              onSelect={() => setDeleteDiagram(item)}
+                            >
+                              <Trash2 />
+                              Delete diagram
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        ) : null}
+                      </ContextMenu>
+                    ))}
                   </div>
-                ))
-              : null}
-          </aside>
+                ) : null}
+
+                {effectivePanel === 'blocks' && showBlocksPanel ? (
+                  <>
+                    <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+                      Blocks
+                    </p>
+                    {presetsLoaded && !presetsError && presets.length > 0 ? (
+                      <div className="relative">
+                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+                        <Input
+                          value={paletteSearch}
+                          onChange={(event) => setPaletteSearch(event.target.value)}
+                          placeholder="Search..."
+                          className="h-8 pl-8 text-sm"
+                        />
+                      </div>
+                    ) : null}
+
+                    {!presetsLoaded ? (
+                      <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
+                    ) : presetsError ? (
+                      <p className="text-destructive px-1 text-xs">{presetsError}</p>
+                    ) : presets.length === 0 ? (
+                      <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
+                    ) : paletteGroups.length === 0 ? (
+                      <p className="text-muted-foreground px-1 text-xs">No matches</p>
+                    ) : null}
+
+                    {paletteGroups.map((group) => (
+                      <div key={group.id} className="grid gap-1.5">
+                        <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+                          {group.name}
+                        </p>
+                        {group.presets.map((preset) => {
+                          const Icon = resolveBlockIcon(preset.icon);
+
+                          return (
+                            <Button
+                              key={preset.id}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="justify-start"
+                              onClick={() => addBlock(preset)}
+                            >
+                              <Icon />
+                              {preset.name}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+              </aside>
+            ) : null}
+          </div>
         ) : null}
 
         <AtlasCanvas
