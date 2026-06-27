@@ -76,6 +76,15 @@ export const mainApi = {
 
   getDiagram: (diagramId: string) => apiRequest<DiagramSummary>(`/diagrams/${diagramId}`),
 
+  renameDiagram: (diagramId: string, name: string) =>
+    apiRequest<DiagramSummary>(`/diagrams/${diagramId}`, {
+      method: 'PATCH',
+      body: { name },
+    }),
+
+  deleteDiagram: (diagramId: string) =>
+    apiRequest<void>(`/diagrams/${diagramId}`, { method: 'DELETE' }),
+
   createInvitation: (workspaceId: string, payload: CreateInvitationPayload) =>
     apiRequest<WorkspaceInvitation>(`/workspaces/${workspaceId}/invitations`, {
       method: 'POST',

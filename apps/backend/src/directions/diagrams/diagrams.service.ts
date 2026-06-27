@@ -86,6 +86,43 @@ export class DiagramsService {
     return this.findByIdForUser(diagramId, userId);
   }
 
+  // Лёгкое переименование без замены контента; гейт — как у создания/редактирования диаграммы.
+  async rename(diagramId: string, name: string, userId: string) {
+    const existing = await this.diagramsRepository.findByIdForUser(
+      diagramId,
+      userId,
+    );
+
+    if (!existing) {
+      throw new NotFoundException('Diagram not found');
+    }
+
+    await this.projectsService.assertCreateDiagramAccess(
+      existing.projectId,
+      userId,
+    );
+
+    return this.diagramsRepository.rename(diagramId, name.trim());
+  }
+
+  async remove(diagramId: string, userId: string) {
+    const existing = await this.diagramsRepository.findByIdForUser(
+      diagramId,
+      userId,
+    );
+
+    if (!existing) {
+      throw new NotFoundException('Diagram not found');
+    }
+
+    await this.projectsService.assertCreateDiagramAccess(
+      existing.projectId,
+      userId,
+    );
+
+    await this.diagramsRepository.delete(diagramId);
+  }
+
   async findManyForProject(projectId: string, userId: string) {
     await this.projectsService.assertAccess(projectId, userId);
 

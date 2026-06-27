@@ -125,6 +125,19 @@ export class DiagramsRepository {
     });
   }
 
+  rename(diagramId: string, name: string) {
+    return this.prisma.diagram.update({
+      where: { id: diagramId },
+      data: { name },
+    });
+  }
+
+  delete(diagramId: string) {
+    return this.prisma.diagram.delete({
+      where: { id: diagramId },
+    });
+  }
+
   findManyForProject(projectId: string) {
     return this.prisma.diagram.findMany({
       where: { projectId },

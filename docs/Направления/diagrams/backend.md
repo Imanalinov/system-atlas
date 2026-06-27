@@ -184,9 +184,12 @@ PostgreSQL schemas используются как database namespaces:
   - `GET /projects/:projectId/diagrams`
   - `GET /diagrams/:diagramId`
   - `PUT /diagrams/:diagramId`
+  - `PATCH /diagrams/:diagramId` — переименование диаграммы (только `name`, контент не трогает).
+  - `DELETE /diagrams/:diagramId` — удаление диаграммы (каскад на `DiagramNode`/`DiagramEdge`/`DiagramCanvasLayout`).
 - Хранить diagram nodes в `DiagramNode`, edges в `DiagramEdge`, canvas layout в `DiagramCanvasLayout`.
 - Не хранить nodes, edges или canvas layout как один JSON blob на `Diagram`.
 - `PUT /diagrams/:diagramId` полностью заменяет контент диаграммы (nodes, edges, layout) в одной транзакции: старые nodes/edges удаляются, новые пересоздаются. Write-доступ проверяется так же, как создание diagram.
+- `PATCH /diagrams/:diagramId` — лёгкое переименование без замены контента (отдельно от тяжёлого `PUT`); `DELETE /diagrams/:diagramId` отдаёт `204`. Оба используют тот же write-гейт, что и создание диаграммы (`assertCreateDiagramAccess`). Используются контекстным меню диаграммы во фронте (см. [frontend.md → Контекстное меню](frontend.md)).
 - Frontend владеет client-id узлов (строки вроде `actor-...`); при replace backend генерирует свои uuid и ремапит `sourceNodeId`/`targetNodeId` внутри payload. `GET` возвращает актуальные uuid.
 - Визуальные атрибуты edge хранятся внутри `DiagramEdge.metadata`, отдельные колонки не вводятся: позиция подписи `labelPosition` (0..1), стороны привязки `sourceHandle`/`targetHandle` (`top|right|bottom|left`), маркеры концов `markerStart`/`markerEnd` (`none|arrow|arrowclosed`), точки перегиба линии `waypoints` (массив `{ x, y }` в координатах полотна). Эти ключи прозрачно проходят через `replaceContent` (поле `Json`), backend-код их не валидирует по отдельности; смысл и дефолты задаёт фронт (см. [frontend.md → Edge](frontend.md)).
 - `DiagramNode.type` хранит ключ пресета блока (denormalized), а `DiagramNode.presetId` — ссылку на `BlockPreset` (`onDelete: SetNull`). `type` остаётся свободной строкой; набор блоков задаётся пресетами (см. ниже), а не enum.

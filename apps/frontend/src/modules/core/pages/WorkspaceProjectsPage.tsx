@@ -1,12 +1,21 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { Lock, Network, Plus, Settings } from 'lucide-react';
+import { Lock, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/shared/ui/context-menu';
+import { RenameDialog } from '@/shared/ui/RenameDialog';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
@@ -39,6 +48,9 @@ export function WorkspaceProjectsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
+  // Контекст-меню по карточке проекта: переименование и удаление.
+  const [renameProject, setRenameProject] = useState<Project | null>(null);
+  const [deleteProject, setDeleteProject] = useState<Project | null>(null);
   // Превью первой диаграммы проекта (data URL, обложка); ключ — projectId.
   const [previews, setPreviews] = useState<Record<string, string | null>>({});
   // Количество диаграмм в проекте; ключ — projectId.
@@ -201,57 +213,79 @@ export function WorkspaceProjectsPage() {
               count === undefined ? null : count === 1 ? '1 diagram' : `${count} diagrams`;
 
             return (
-              <div key={project.id} className="group relative">
-                <button
-                  type="button"
-                  onClick={() => openProjectCanvas(project)}
-                  disabled={isOpening}
-                  className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
-                >
-                  <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
-                    {preview ? (
-                      <img
-                        src={preview}
-                        alt=""
-                        loading="lazy"
-                        className="size-full object-contain"
-                      />
-                    ) : (
-                      <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
-                        <TypeIcon className="size-6" />
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid gap-1.5 border-t p-3">
-                    <Badge variant="secondary" className="w-fit">
-                      {typeMeta.label}
-                    </Badge>
-                    <div className="grid gap-1">
-                      <strong className="line-clamp-1 text-sm font-medium">{project.name}</strong>
-                      <span className="text-muted-foreground text-xs">
-                        {isOpening
-                          ? 'Opening canvas...'
-                          : [countLabel, formatUpdatedAt(project.updatedAt)]
-                              .filter(Boolean)
-                              .join(' · ') || 'Open project canvas'}
-                      </span>
-                    </div>
-                  </div>
-                </button>
+              <ContextMenu key={project.id}>
+                <ContextMenuTrigger asChild>
+                  <div className="group relative">
+                    <button
+                      type="button"
+                      onClick={() => openProjectCanvas(project)}
+                      disabled={isOpening}
+                      className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
+                    >
+                      <div className="bg-muted/30 relative flex flex-1 items-center justify-center overflow-hidden">
+                        {preview ? (
+                          <img
+                            src={preview}
+                            alt=""
+                            loading="lazy"
+                            className="size-full object-contain"
+                          />
+                        ) : (
+                          <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg">
+                            <TypeIcon className="size-6" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid gap-1.5 border-t p-3">
+                        <Badge variant="secondary" className="w-fit">
+                          {typeMeta.label}
+                        </Badge>
+                        <div className="grid gap-1">
+                          <strong className="line-clamp-1 text-sm font-medium">
+                            {project.name}
+                          </strong>
+                          <span className="text-muted-foreground text-xs">
+                            {isOpening
+                              ? 'Opening canvas...'
+                              : [countLabel, formatUpdatedAt(project.updatedAt)]
+                                  .filter(Boolean)
+                                  .join(' · ') || 'Open project canvas'}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
 
+                    {canCreate ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                        aria-label="Project settings"
+                        onClick={() => setSettingsProject(project)}
+                      >
+                        <Settings className="size-4" />
+                      </Button>
+                    ) : null}
+                  </div>
+                </ContextMenuTrigger>
                 {canCreate ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-                    aria-label="Project settings"
-                    onClick={() => setSettingsProject(project)}
-                  >
-                    <Settings className="size-4" />
-                  </Button>
+                  <ContextMenuContent>
+                    <ContextMenuItem onSelect={() => setRenameProject(project)}>
+                      <Pencil />
+                      Rename
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      variant="destructive"
+                      onSelect={() => setDeleteProject(project)}
+                    >
+                      <Trash2 />
+                      Delete project
+                    </ContextMenuItem>
+                  </ContextMenuContent>
                 ) : null}
-              </div>
+              </ContextMenu>
             );
           })}
         </div>
@@ -272,6 +306,42 @@ export function WorkspaceProjectsPage() {
           }}
           onDeleted={(deleted) => {
             setProjects((prev) => prev.filter((item) => item.id !== deleted.id));
+          }}
+        />
+      ) : null}
+
+      {renameProject ? (
+        <RenameDialog
+          open={renameProject !== null}
+          onOpenChange={(open) => {
+            if (!open) setRenameProject(null);
+          }}
+          title="Rename project"
+          label="Name"
+          initialValue={renameProject.name}
+          onSubmit={async (name) => {
+            const updated = await mainApi.updateProject(renameProject.id, { name });
+            setProjects((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item)),
+            );
+          }}
+        />
+      ) : null}
+
+      {deleteProject ? (
+        <ConfirmDialog
+          open={deleteProject !== null}
+          onOpenChange={(open) => {
+            if (!open) setDeleteProject(null);
+          }}
+          title="Delete project"
+          description="Удаление проекта необратимо: вместе с ним удаляются его диаграммы."
+          confirmLabel="Delete project"
+          busyLabel="Deleting..."
+          destructive
+          onConfirm={async () => {
+            await mainApi.deleteProject(deleteProject.id);
+            setProjects((prev) => prev.filter((item) => item.id !== deleteProject.id));
           }}
         />
       ) : null}

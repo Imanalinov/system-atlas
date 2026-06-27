@@ -17,6 +17,7 @@ import {
   FileText,
   Hexagon,
   Lock,
+  Pencil,
   Save,
   Search,
   Settings,
@@ -26,6 +27,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/shared/ui/context-menu';
+import { RenameDialog } from '@/shared/ui/RenameDialog';
 import { cn } from '@/shared/lib/utils';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -89,6 +99,9 @@ export function EditorPage() {
   // Список диаграмм текущего проекта для панели Diagrams (переключение и создание).
   const [projectDiagrams, setProjectDiagrams] = useState<DiagramSummary[]>([]);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
+  // Контекст-меню по диаграмме в панели Diagrams: переименование и удаление.
+  const [renameDiagram, setRenameDiagram] = useState<DiagramSummary | null>(null);
+  const [deleteDiagram, setDeleteDiagram] = useState<DiagramSummary | null>(null);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
   const [categories, setCategories] = useState<BlockPresetCategory[]>([]);
   const [paletteSearch, setPaletteSearch] = useState('');
@@ -230,7 +243,9 @@ export function EditorPage() {
   // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((current) => reconnectEdge(oldEdge, newConnection, current));
+      setEdges((current) =>
+        reconnectEdge(oldEdge as CanvasFlowEdge, newConnection, current),
+      );
     },
     [setEdges],
   );
@@ -468,6 +483,50 @@ export function EditorPage() {
         />
       ) : null}
 
+      {renameDiagram ? (
+        <RenameDialog
+          open={renameDiagram !== null}
+          onOpenChange={(open) => {
+            if (!open) setRenameDiagram(null);
+          }}
+          title="Rename diagram"
+          label="Name"
+          initialValue={renameDiagram.name}
+          onSubmit={async (name) => {
+            const updated = await mainApi.renameDiagram(renameDiagram.id, name);
+            setProjectDiagrams((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item)),
+            );
+            if (renameDiagram.id === diagramMeta.id) {
+              setTitle(updated.name);
+            }
+          }}
+        />
+      ) : null}
+
+      {deleteDiagram ? (
+        <ConfirmDialog
+          open={deleteDiagram !== null}
+          onOpenChange={(open) => {
+            if (!open) setDeleteDiagram(null);
+          }}
+          title="Delete diagram"
+          description="Удаление диаграммы необратимо."
+          confirmLabel="Delete diagram"
+          busyLabel="Deleting..."
+          destructive
+          onConfirm={async () => {
+            await mainApi.deleteDiagram(deleteDiagram.id);
+            const remaining = projectDiagrams.filter((item) => item.id !== deleteDiagram.id);
+            setProjectDiagrams(remaining);
+            // Если удалили открытую диаграмму — переключаемся на соседнюю или на главную.
+            if (deleteDiagram.id === diagramMeta.id) {
+              navigate(remaining[0] ? `/diagrams/editor/${remaining[0].id}` : '/');
+            }
+          }}
+        />
+      ) : null}
+
       <PresetsProvider value={presetsMap}>
       <EditableProvider value={editable}>
       <div className="flex min-h-0 flex-1">
@@ -491,20 +550,39 @@ export function EditorPage() {
                   ) : null}
                 </div>
                 {projectDiagrams.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(`/diagrams/editor/${item.id}`)}
-                    className={cn(
-                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-                      item.id === diagramMeta.id
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
-                    )}
-                  >
-                    <FileText className="size-3.5 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                  </button>
+                  <ContextMenu key={item.id}>
+                    <ContextMenuTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/diagrams/editor/${item.id}`)}
+                        className={cn(
+                          'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                          item.id === diagramMeta.id
+                            ? 'bg-accent text-accent-foreground'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                        )}
+                      >
+                        <FileText className="size-3.5 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                      </button>
+                    </ContextMenuTrigger>
+                    {editable ? (
+                      <ContextMenuContent>
+                        <ContextMenuItem onSelect={() => setRenameDiagram(item)}>
+                          <Pencil />
+                          Rename
+                        </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
+                          variant="destructive"
+                          onSelect={() => setDeleteDiagram(item)}
+                        >
+                          <Trash2 />
+                          Delete diagram
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    ) : null}
+                  </ContextMenu>
                 ))}
               </div>
             ) : null}

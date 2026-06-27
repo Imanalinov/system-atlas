@@ -2,8 +2,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
   Req,
@@ -13,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -24,6 +29,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { DiagramsService } from './diagrams.service';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
+import { RenameDiagramDto } from './dto/rename-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
 import {
   DiagramDetailResponseDto,
@@ -94,5 +100,31 @@ export class DiagramsController {
       updateDiagramDto,
       request.user.id,
     );
+  }
+
+  @Patch('diagrams/:diagramId')
+  @ApiOperation({ summary: 'Rename diagram (name only, content untouched)' })
+  @ApiOkResponse({ type: DiagramResponseDto })
+  rename(
+    @Param('diagramId') diagramId: string,
+    @Body() renameDiagramDto: RenameDiagramDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.rename(
+      diagramId,
+      renameDiagramDto.name,
+      request.user.id,
+    );
+  }
+
+  @Delete('diagrams/:diagramId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete diagram' })
+  @ApiNoContentResponse({ description: 'Diagram deleted' })
+  remove(
+    @Param('diagramId') diagramId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.remove(diagramId, request.user.id);
   }
 }

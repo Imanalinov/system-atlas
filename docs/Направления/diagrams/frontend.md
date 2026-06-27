@@ -158,6 +158,15 @@
 - Редактирование доступно только когда связь выбрана и `editable`: точки-углы тащатся (`screenToFlowPosition`), двойной клик по углу удаляет его, клик по «+» на середине сегмента добавляет новый угол в этот сегмент. В read-only ручки не рендерятся.
 - При сохранении `waypoints` уходят в `DiagramEdge.metadata.waypoints` (маппинг в `api/diagrams.ts`); связи без точек остаются на smoothstep. См. [backend.md](backend.md).
 
+## Контекстное меню (проект и диаграмма)
+
+Меню по правому клику в двух местах, через общий примитив `shared/ui/context-menu` (обёртка над Radix `@radix-ui/react-context-menu`, стиль как у остальных `shared/ui`):
+
+- карточка проекта на главной (`WorkspaceProjectsPage`): пункты **Rename** / **Delete project**, видны только OWNER/ADMIN (`canCreateProject`);
+- диаграмма в панели Diagrams редактора (`EditorPage`): пункты **Rename** / **Delete diagram**, видны только в режиме `editable`.
+
+Действия используют переиспользуемые лёгкие диалоги `shared/ui/RenameDialog` (одно поле имени) и `shared/ui/ConfirmDialog` (подтверждение, в т.ч. деструктивное) — а не точечные реализации. Удаление всегда через подтверждение. Проект: `mainApi.updateProject`/`deleteProject` (как у шестерёнки настроек). Диаграмма: `mainApi.renameDiagram` (`PATCH /diagrams/:id`) и `mainApi.deleteDiagram` (`DELETE /diagrams/:id`, см. [backend.md](backend.md)); после удаления открытой диаграммы редактор переключается на соседнюю или уходит на главную, переименование открытой синхронизирует заголовок шапки.
+
 ## Размер блока на полотне
 
 Принятое решение:

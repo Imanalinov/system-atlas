@@ -9,7 +9,7 @@ import {
 } from '@xyflow/react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { cn } from '@/shared/lib/utils';
-import type { CanvasEdgePoint, CanvasFlowEdge } from '../types/editor';
+import type { CanvasEdgePoint, CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 
 const DEFAULT_LABEL_POSITION = 0.5;
 const PROJECTION_SAMPLES = 120;
@@ -39,7 +39,7 @@ export function LabeledEdge({
   data,
   selected,
 }: EdgeProps<CanvasFlowEdge>) {
-  const { setEdges, screenToFlowPosition } = useReactFlow();
+  const { setEdges, screenToFlowPosition } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
   const draggingLabelRef = useRef(false);
@@ -187,7 +187,7 @@ export function LabeledEdge({
 
   // Клик по «+» на середине сегмента добавляет точку перегиба в этот сегмент.
   const handleAddWaypoint =
-    (segmentIndex: number, at: CanvasEdgePoint) => (event: PointerEvent<HTMLDivElement>) => {
+    (segmentIndex: number, at: CanvasEdgePoint) => (event: PointerEvent<HTMLElement>) => {
       event.stopPropagation();
       updateWaypoints((current) => [
         ...current.slice(0, segmentIndex),
