@@ -73,10 +73,18 @@ export type CanvasNodeData = Record<string, unknown> & {
 
 export type CanvasFlowNode = Node<CanvasNodeData, 'diagramNode'>;
 
+// Точка перегиба связи в координатах полотна (flow coordinates).
+export type CanvasEdgePoint = {
+  x: number;
+  y: number;
+};
+
 export type CanvasEdgeData = {
   label?: string;
   // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
   labelPosition?: number;
+  // Точки перегиба (углы) линии: при наличии связь рисуется ломаной через них.
+  waypoints?: CanvasEdgePoint[];
   // Можно ли таскать подпись (false в read-only режиме).
   editable?: boolean;
 };

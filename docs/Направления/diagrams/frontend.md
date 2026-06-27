@@ -145,6 +145,19 @@
 - `LabeledEdge` рисует и `markerStart`, и `markerEnd` на `BaseEdge`.
 - При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
 
+## Точки перегиба связи (waypoints)
+
+Принятое решение:
+
+> Линию связи можно гнуть: добавлять и удалять углы (waypoints) и таскать их, как при редактировании кривой в Figma. Точки сохраняются на backend.
+
+Детали:
+
+- Пока у связи нет точек перегиба, `LabeledEdge` рисует привычный `getSmoothStepPath`. Как только добавлен хотя бы один угол — путь становится ломаной `M source L wp… L target` через точки перегиба.
+- Точки хранятся как `edge.data.waypoints` (массив `{ x, y }` в координатах полотна; тип `CanvasEdgePoint`).
+- Редактирование доступно только когда связь выбрана и `editable`: точки-углы тащатся (`screenToFlowPosition`), двойной клик по углу удаляет его, клик по «+» на середине сегмента добавляет новый угол в этот сегмент. В read-only ручки не рендерятся.
+- При сохранении `waypoints` уходят в `DiagramEdge.metadata.waypoints` (маппинг в `api/diagrams.ts`); связи без точек остаются на smoothstep. См. [backend.md](backend.md).
+
 ## Размер блока на полотне
 
 Принятое решение:

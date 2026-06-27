@@ -3,6 +3,7 @@
 import { apiRequest } from '@/shared/api/http';
 import { ApiError } from '@/shared/api/errors';
 import type {
+  CanvasEdgePoint,
   CanvasFlowEdge,
   CanvasFlowNode,
   DiagramDetail,
@@ -59,6 +60,22 @@ const toSide = (value: unknown, fallback: EdgeSide): EdgeSide =>
 const toMarkerKind = (value: unknown, fallback: EdgeMarkerKind): EdgeMarkerKind =>
   EDGE_MARKER_KINDS.includes(value as EdgeMarkerKind) ? (value as EdgeMarkerKind) : fallback;
 
+// Валидирует точки перегиба связи из metadata: массив { x: number, y: number }.
+const toWaypoints = (value: unknown): CanvasEdgePoint[] | undefined => {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const points = value
+    .filter(
+      (point): point is CanvasEdgePoint =>
+        Boolean(point) &&
+        typeof (point as CanvasEdgePoint).x === 'number' &&
+        typeof (point as CanvasEdgePoint).y === 'number',
+    )
+    .map((point) => ({ x: point.x, y: point.y }));
+  return points.length > 0 ? points : undefined;
+};
+
 // backend DiagramDetail -> React Flow модель диаграммы.
 export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   id: detail.id,
@@ -99,6 +116,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         typeof edge.metadata?.labelPosition === 'number'
           ? edge.metadata.labelPosition
           : undefined,
+      waypoints: toWaypoints(edge.metadata?.waypoints),
     },
   })) as CanvasFlowEdge[],
 });
@@ -108,6 +126,9 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   const metadata: Record<string, unknown> = {};
   if (typeof edge.data?.labelPosition === 'number') {
     metadata.labelPosition = edge.data.labelPosition;
+  }
+  if (edge.data?.waypoints && edge.data.waypoints.length > 0) {
+    metadata.waypoints = edge.data.waypoints;
   }
   metadata.sourceHandle = toSide(edge.sourceHandle, DEFAULT_SOURCE_SIDE);
   metadata.targetHandle = toSide(edge.targetHandle, DEFAULT_TARGET_SIDE);
