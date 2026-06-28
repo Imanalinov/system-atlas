@@ -2,6 +2,7 @@
 
 import { Lock, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
@@ -23,24 +24,25 @@ import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 
-// Форматирует время последнего изменения проекта в относительный читаемый вид.
-const formatUpdatedAt = (value?: string) => {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
-  if (minutes < 1) return 'Updated just now';
-  if (minutes < 60) return `Updated ${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Updated ${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Updated ${days}d ago`;
-  return `Updated ${date.toLocaleDateString('en-CA')}`;
-};
-
 export function WorkspaceProjectsPage() {
+  const { t } = useTranslation(['core', 'common']);
   const { workspaceId = '' } = useParams();
   const navigate = useNavigate();
+
+  // Форматирует время последнего изменения проекта в относительный читаемый вид (локализованный).
+  const formatUpdatedAt = (value?: string) => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+    if (minutes < 1) return t('projects.updatedJustNow');
+    if (minutes < 60) return t('projects.updatedMinutes', { count: minutes });
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return t('projects.updatedHours', { count: hours });
+    const days = Math.round(hours / 24);
+    if (days < 30) return t('projects.updatedDays', { count: days });
+    return t('projects.updatedDate', { date: date.toLocaleDateString('en-CA') });
+  };
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState('');
@@ -149,12 +151,12 @@ export function WorkspaceProjectsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Workspace"
-        title={workspace?.name ?? 'Projects'}
+        eyebrow={t('projects.eyebrow')}
+        title={workspace?.name ?? t('nav.projects')}
         description={
           workspace ? (
             <span className="inline-flex items-center gap-2">
-              Your role
+              {t('projects.yourRole')}
               <Badge variant="secondary">{workspace.role}</Badge>
             </span>
           ) : null
@@ -163,7 +165,7 @@ export function WorkspaceProjectsPage() {
           canCreate ? (
             <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
               <Plus />
-              {isCreating ? 'Creating...' : 'New diagram'}
+              {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
             </Button>
           ) : null
         }
@@ -171,7 +173,7 @@ export function WorkspaceProjectsPage() {
 
       <StatusMessage message={error} tone="error" />
 
-      {isLoading ? <p className="text-muted-foreground text-sm">Loading projects...</p> : null}
+      {isLoading ? <p className="text-muted-foreground text-sm">{t('projects.loading')}</p> : null}
 
       {!isLoading && !projects.length ? (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
@@ -179,14 +181,14 @@ export function WorkspaceProjectsPage() {
             <Network className="size-6" />
           </span>
           <div className="grid gap-1">
-            <p className="font-medium">No projects yet</p>
+            <p className="font-medium">{t('projects.emptyTitle')}</p>
             <p className="text-muted-foreground text-sm">
               {canCreate ? (
-                'Create your first diagram to get started.'
+                t('projects.emptyCta')
               ) : (
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="size-3.5" />
-                  Только OWNER или ADMIN могут создавать проекты
+                  {t('projects.noPermission')}
                 </span>
               )}
             </p>
@@ -194,7 +196,7 @@ export function WorkspaceProjectsPage() {
           {canCreate ? (
             <Button type="button" onClick={createDiagramProject} disabled={isCreating}>
               <Plus />
-              {isCreating ? 'Creating...' : 'New diagram'}
+              {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
             </Button>
           ) : null}
         </div>
@@ -209,8 +211,7 @@ export function WorkspaceProjectsPage() {
             const isOpening = openingProjectId === project.id;
             const preview = previews[project.id];
             const count = counts[project.id];
-            const countLabel =
-              count === undefined ? null : count === 1 ? '1 diagram' : `${count} diagrams`;
+            const countLabel = count === undefined ? null : t('projects.diagrams', { count });
 
             return (
               <ContextMenu key={project.id}>
@@ -246,10 +247,10 @@ export function WorkspaceProjectsPage() {
                           </strong>
                           <span className="text-muted-foreground text-xs">
                             {isOpening
-                              ? 'Opening canvas...'
+                              ? t('projects.opening')
                               : [countLabel, formatUpdatedAt(project.updatedAt)]
                                   .filter(Boolean)
-                                  .join(' · ') || 'Open project canvas'}
+                                  .join(' · ') || t('projects.openHint')}
                           </span>
                         </div>
                       </div>
@@ -261,7 +262,7 @@ export function WorkspaceProjectsPage() {
                         variant="ghost"
                         size="icon"
                         className="text-muted-foreground hover:text-foreground bg-background/80 absolute top-2 right-2 size-8 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-                        aria-label="Project settings"
+                        aria-label={t('projects.settingsAria')}
                         onClick={() => setSettingsProject(project)}
                       >
                         <Settings className="size-4" />
@@ -273,7 +274,7 @@ export function WorkspaceProjectsPage() {
                   <ContextMenuContent>
                     <ContextMenuItem onSelect={() => setRenameProject(project)}>
                       <Pencil />
-                      Rename
+                      {t('projects.rename')}
                     </ContextMenuItem>
                     <ContextMenuSeparator />
                     <ContextMenuItem
@@ -281,7 +282,7 @@ export function WorkspaceProjectsPage() {
                       onSelect={() => setDeleteProject(project)}
                     >
                       <Trash2 />
-                      Delete project
+                      {t('projects.delete')}
                     </ContextMenuItem>
                   </ContextMenuContent>
                 ) : null}
@@ -316,8 +317,8 @@ export function WorkspaceProjectsPage() {
           onOpenChange={(open) => {
             if (!open) setRenameProject(null);
           }}
-          title="Rename project"
-          label="Name"
+          title={t('projects.renameTitle')}
+          label={t('common:field.name')}
           initialValue={renameProject.name}
           onSubmit={async (name) => {
             const updated = await mainApi.updateProject(renameProject.id, { name });
@@ -334,10 +335,10 @@ export function WorkspaceProjectsPage() {
           onOpenChange={(open) => {
             if (!open) setDeleteProject(null);
           }}
-          title="Delete project"
-          description="Удаление проекта необратимо: вместе с ним удаляются его диаграммы."
-          confirmLabel="Delete project"
-          busyLabel="Deleting..."
+          title={t('projects.deleteTitle')}
+          description={t('projects.deleteDescription')}
+          confirmLabel={t('projects.delete')}
+          busyLabel={t('projects.deleting')}
           destructive
           onConfirm={async () => {
             await mainApi.deleteProject(deleteProject.id);

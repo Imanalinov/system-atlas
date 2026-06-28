@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, canManageInvitations } from '@/shared/types/roles';
@@ -77,6 +78,7 @@ function NavItem({
 }
 
 export function MainOutlet() {
+  const { t } = useTranslation(['core', 'common']);
   const { workspaceId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -147,7 +149,7 @@ export function MainOutlet() {
     event.preventDefault();
     const name = newWorkspaceName.trim();
     if (!name || name.length > 80) {
-      setCreateError('Название workspace обязательно, максимум 80 символов');
+      setCreateError(t('workspaceDialog.nameRequired'));
       return;
     }
 
@@ -186,11 +188,11 @@ export function MainOutlet() {
 
         <div className="grid gap-1.5">
           <span className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-            Workspace
+            {t('nav.workspace')}
           </span>
           <Select value={selectedWorkspace?.id ?? ''} onValueChange={handleSelectChange}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select workspace" />
+              <SelectValue placeholder={t('nav.selectWorkspace')} />
             </SelectTrigger>
             <SelectContent>
               {workspaces.map((workspace) => (
@@ -203,7 +205,7 @@ export function MainOutlet() {
                 className="text-muted-foreground border-border mt-1 border-t"
               >
                 <Plus />
-                New workspace
+                {t('nav.newWorkspace')}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -215,7 +217,7 @@ export function MainOutlet() {
           className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/60 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm transition-colors"
         >
           <Search className="size-4" />
-          <span>Search…</span>
+          <span>{t('nav.search')}</span>
           <kbd className="bg-muted text-muted-foreground ml-auto rounded px-1.5 py-0.5 font-mono text-[10px]">
             ⌘K
           </kbd>
@@ -224,14 +226,14 @@ export function MainOutlet() {
         {selectedWorkspace ? (
           <nav className="grid gap-1">
             <NavItem to={`/main/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
-              Projects
+              {t('nav.projects')}
             </NavItem>
             {canCreateDiagram(selectedWorkspace.role) ? (
               <NavItem
                 to={`/main/workspaces/${selectedWorkspace.id}/settings/block-presets`}
                 icon={Boxes}
               >
-                Block presets
+                {t('nav.blockPresets')}
               </NavItem>
             ) : null}
             {canManageInvitations(selectedWorkspace.role) ? (
@@ -239,7 +241,7 @@ export function MainOutlet() {
                 to={`/main/workspaces/${selectedWorkspace.id}/settings/members`}
                 icon={Users}
               >
-                Members
+                {t('nav.members')}
               </NavItem>
             ) : null}
           </nav>
@@ -260,7 +262,7 @@ export function MainOutlet() {
           <div className="flex min-w-0 items-center justify-between">
             <Button variant="ghost" size="sm" onClick={logout}>
               <LogOut />
-              Logout
+              {t('nav.logout')}
             </Button>
             <ThemeToggle />
           </div>
@@ -276,16 +278,16 @@ export function MainOutlet() {
       <Dialog open={isCreateOpen} onOpenChange={handleCreateOpenChange}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New workspace</DialogTitle>
+            <DialogTitle>{t('workspaceDialog.title')}</DialogTitle>
           </DialogHeader>
           <form className="grid gap-4" onSubmit={createWorkspace}>
             <div className="grid gap-2">
-              <Label htmlFor="new-workspace-name">Name</Label>
+              <Label htmlFor="new-workspace-name">{t('common:field.name')}</Label>
               <Input
                 id="new-workspace-name"
                 autoFocus
                 maxLength={80}
-                placeholder="Workspace name"
+                placeholder={t('workspaceDialog.namePlaceholder')}
                 value={newWorkspaceName}
                 onChange={(event) => setNewWorkspaceName(event.target.value)}
               />
@@ -296,12 +298,12 @@ export function MainOutlet() {
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('common:action.cancel')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isCreatingWorkspace}>
                 <Plus />
-                {isCreatingWorkspace ? 'Creating...' : 'Create'}
+                {isCreatingWorkspace ? t('common:action.creating') : t('common:action.create')}
               </Button>
             </DialogFooter>
           </form>

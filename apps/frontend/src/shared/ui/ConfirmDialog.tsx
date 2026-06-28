@@ -1,6 +1,7 @@
 // Отвечает за диалог подтверждения действия (например, удаления); переиспользуется в разных местах.
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
 import {
@@ -31,11 +32,12 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
-  busyLabel = 'Working...',
+  confirmLabel,
+  busyLabel,
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation('common');
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
 
@@ -70,7 +72,7 @@ export function ConfirmDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline" disabled={isBusy}>
-              Cancel
+              {t('action.cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -79,7 +81,9 @@ export function ConfirmDialog({
             disabled={isBusy}
             onClick={confirm}
           >
-            {isBusy ? busyLabel : confirmLabel}
+            {isBusy
+              ? (busyLabel ?? t('action.working'))
+              : (confirmLabel ?? t('action.confirm'))}
           </Button>
         </DialogFooter>
       </DialogContent>

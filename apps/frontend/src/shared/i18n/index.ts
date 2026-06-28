@@ -25,7 +25,7 @@ void i18n
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES,
     defaultNS: DEFAULT_NS,
-    ns: ['common', 'auth'],
+    ns: ['common', 'auth', 'core'],
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
     detection: {

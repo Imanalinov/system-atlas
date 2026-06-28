@@ -2,6 +2,7 @@
 
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -13,6 +14,7 @@ import { PageHeader } from '../components/PageHeader';
 import { mainApi } from '../api';
 
 export function AcceptInvitationPage() {
+  const { t } = useTranslation('core');
   const navigate = useNavigate();
   const [inviteToken, setInviteToken] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +26,7 @@ export function AcceptInvitationPage() {
 
     const token = inviteToken.trim();
     if (!token) {
-      setError('Вставьте invite token');
+      setError(t('invitation.tokenRequired'));
       return;
     }
 
@@ -41,13 +43,13 @@ export function AcceptInvitationPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Invitation" title="Accept workspace invite" />
+      <PageHeader eyebrow={t('invitation.eyebrow')} title={t('invitation.title')} />
 
       <Card className="max-w-xl">
         <CardContent>
           <form className="grid gap-4" onSubmit={submit}>
             <div className="grid gap-2">
-              <Label htmlFor="invite-token">Invite token</Label>
+              <Label htmlFor="invite-token">{t('invitation.tokenLabel')}</Label>
               <Textarea
                 id="invite-token"
                 value={inviteToken}
@@ -57,7 +59,7 @@ export function AcceptInvitationPage() {
             <StatusMessage message={error} tone="error" />
             <Button type="submit" disabled={isSubmitting} className="justify-self-start">
               <CheckCircle2 />
-              {isSubmitting ? 'Accepting...' : 'Accept invitation'}
+              {isSubmitting ? t('invitation.accepting') : t('invitation.submit')}
             </Button>
           </form>
         </CardContent>

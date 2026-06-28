@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { canCreateDiagram, canCreateProject, canManageInvitations } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
@@ -38,6 +39,7 @@ export function CommandPalette({
   workspaces,
   selectedWorkspace,
 }: CommandPaletteProps) {
+  const { t } = useTranslation('core');
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [projects, setProjects] = useState<Project[]>([]);
@@ -104,8 +106,8 @@ export function CommandPalette({
       if (canCreateProject(role)) {
         result.push({
           id: 'action-new-diagram',
-          label: 'New diagram',
-          group: 'Actions',
+          label: t('palette.newDiagram'),
+          group: t('palette.group.actions'),
           icon: Plus,
           run: createDiagram,
         });
@@ -113,8 +115,8 @@ export function CommandPalette({
 
       result.push({
         id: 'nav-projects',
-        label: 'Projects',
-        group: 'Navigate',
+        label: t('nav.projects'),
+        group: t('palette.group.navigate'),
         icon: FolderKanban,
         run: () => {
           close();
@@ -124,8 +126,8 @@ export function CommandPalette({
       if (canCreateDiagram(role)) {
         result.push({
           id: 'nav-presets',
-          label: 'Block presets',
-          group: 'Navigate',
+          label: t('nav.blockPresets'),
+          group: t('palette.group.navigate'),
           icon: Boxes,
           run: () => {
             close();
@@ -136,8 +138,8 @@ export function CommandPalette({
       if (canManageInvitations(role)) {
         result.push({
           id: 'nav-members',
-          label: 'Members',
-          group: 'Navigate',
+          label: t('nav.members'),
+          group: t('palette.group.navigate'),
           icon: Users,
           run: () => {
             close();
@@ -151,7 +153,7 @@ export function CommandPalette({
       result.push({
         id: `project-${project.id}`,
         label: project.name,
-        group: 'Projects',
+        group: t('palette.group.projects'),
         icon: FolderKanban,
         run: () => openProject(project),
       });
@@ -162,7 +164,7 @@ export function CommandPalette({
       result.push({
         id: `workspace-${workspace.id}`,
         label: workspace.name,
-        group: 'Switch workspace',
+        group: t('palette.group.switchWorkspace'),
         icon: Layers,
         run: () => {
           close();
@@ -173,7 +175,7 @@ export function CommandPalette({
 
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, workspaces, selectedWorkspace]);
+  }, [projects, workspaces, selectedWorkspace, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -206,9 +208,9 @@ export function CommandPalette({
           onKeyDown={handleKeyDown}
           className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[18%] left-1/2 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border shadow-lg"
         >
-          <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t('palette.title')}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            Search workspaces, projects and actions.
+            {t('palette.description')}
           </DialogPrimitive.Description>
 
           <div className="flex items-center gap-2 border-b px-3">
@@ -217,14 +219,16 @@ export function CommandPalette({
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search projects, actions, workspaces…"
+              placeholder={t('palette.placeholder')}
               className="placeholder:text-muted-foreground h-11 w-full bg-transparent text-sm outline-none"
             />
           </div>
 
           <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5">
             {filtered.length === 0 ? (
-              <p className="text-muted-foreground px-2 py-6 text-center text-sm">No results.</p>
+              <p className="text-muted-foreground px-2 py-6 text-center text-sm">
+                {t('palette.noResults')}
+              </p>
             ) : (
               filtered.map((item, index) => {
                 const Icon = item.icon;

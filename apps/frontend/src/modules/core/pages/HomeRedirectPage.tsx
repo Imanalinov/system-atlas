@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -9,6 +10,7 @@ import { useAuth } from '../../auth/authContext';
 import { mainApi } from '../api';
 
 export function HomeRedirectPage() {
+  const { t } = useTranslation('core');
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [error, setError] = useState('');
@@ -33,7 +35,7 @@ export function HomeRedirectPage() {
       <div className="grid max-w-sm gap-4 text-center">
         <div className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
           <Loader2 className="size-4 animate-spin" />
-          Loading workspace...
+          {t('home.loadingWorkspace')}
         </div>
         <StatusMessage message={error} tone="error" />
       </div>

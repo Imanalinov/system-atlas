@@ -3,6 +3,7 @@
 
 import { Save, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject, type WorkspaceRole } from '@/shared/types/roles';
 import { Button } from '@/shared/ui/button';
@@ -41,6 +42,7 @@ export function ProjectSettingsDialog({
   onUpdated,
   onDeleted,
 }: ProjectSettingsDialogProps) {
+  const { t } = useTranslation(['core', 'common']);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? '');
   const [error, setError] = useState('');
@@ -65,7 +67,7 @@ export function ProjectSettingsDialog({
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('Название проекта не может быть пустым');
+      setError(t('projectSettings.nameRequired'));
       return;
     }
 
@@ -102,18 +104,18 @@ export function ProjectSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Project settings</DialogTitle>
-          <DialogDescription>Переименование, описание и удаление проекта.</DialogDescription>
+          <DialogTitle>{t('projectSettings.title')}</DialogTitle>
+          <DialogDescription>{t('projectSettings.description')}</DialogDescription>
         </DialogHeader>
 
         <form className="grid gap-4" onSubmit={save}>
           <div className="grid gap-2">
-            <Label htmlFor="project-settings-name">Name</Label>
+            <Label htmlFor="project-settings-name">{t('common:field.name')}</Label>
             <Input
               id="project-settings-name"
               autoFocus
               maxLength={120}
-              placeholder="Project name"
+              placeholder={t('projectSettings.namePlaceholder')}
               value={name}
               onChange={(event) => setName(event.target.value)}
               disabled={!canManage || isSaving || isDeleting}
@@ -121,12 +123,14 @@ export function ProjectSettingsDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="project-settings-description">Description</Label>
+            <Label htmlFor="project-settings-description">
+              {t('projectSettings.descriptionLabel')}
+            </Label>
             <Textarea
               id="project-settings-description"
               maxLength={500}
               rows={3}
-              placeholder="Optional description"
+              placeholder={t('projectSettings.descriptionPlaceholder')}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               disabled={!canManage || isSaving || isDeleting}
@@ -138,12 +142,12 @@ export function ProjectSettingsDialog({
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                Cancel
+                {t('common:action.cancel')}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={!canManage || isSaving || isDeleting}>
               <Save />
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? t('common:action.saving') : t('common:action.save')}
             </Button>
           </DialogFooter>
         </form>
@@ -152,10 +156,10 @@ export function ProjectSettingsDialog({
           <div className="border-destructive/30 mt-2 grid gap-3 rounded-lg border border-dashed p-4">
             <div className="flex items-center gap-2">
               <TriangleAlert className="text-destructive size-4" />
-              <strong className="text-sm font-medium">Danger zone</strong>
+              <strong className="text-sm font-medium">{t('projectSettings.dangerZone')}</strong>
             </div>
             <p className="text-muted-foreground text-xs">
-              Удаление проекта необратимо: вместе с ним удаляются его диаграммы.
+              {t('projectSettings.deleteWarning')}
             </p>
             {confirmDelete ? (
               <div className="flex items-center gap-2">
@@ -167,7 +171,7 @@ export function ProjectSettingsDialog({
                   onClick={remove}
                 >
                   <Trash2 />
-                  {isDeleting ? 'Deleting...' : 'Confirm delete'}
+                  {isDeleting ? t('projectSettings.deleting') : t('projectSettings.confirmDelete')}
                 </Button>
                 <Button
                   type="button"
@@ -176,7 +180,7 @@ export function ProjectSettingsDialog({
                   disabled={isDeleting}
                   onClick={() => setConfirmDelete(false)}
                 >
-                  Cancel
+                  {t('common:action.cancel')}
                 </Button>
               </div>
             ) : (
@@ -189,7 +193,7 @@ export function ProjectSettingsDialog({
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 />
-                Delete project
+                {t('projectSettings.delete')}
               </Button>
             )}
           </div>

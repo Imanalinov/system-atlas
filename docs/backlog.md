@@ -75,13 +75,16 @@
 - Статус: сделано (в рамках UX-прохода редизайна #7).
 - Резолюция: отдельная `WorkspaceInvitationsPage` удалена; `WorkspaceMembersPage` теперь содержит и участников, и приглашения (форма Invite member + Pending invitations). Пункт сайдбара «Invitations» убран, роут `settings/invitations` редиректит на `settings/members`. См. [frontend.md](Направления/diagrams/frontend.md).
 
-### 9. Локализация — в работе (фаза 1)
+### 9. Локализация — в работе (фазы 1–2)
 
-- Статус: в работе. Фаза 1 (инфраструктура + пилот auth) сделана; остальные модули — поэтапно.
-- Решения: библиотека — **react-i18next** (+ `i18next-browser-languagedetector`); языки **en/ru**, дефолт **English** (без авто-детекта браузера — первый визит всегда EN, выбор сохраняется в `localStorage`). Словари — типизированные TS-объекты по неймспейсам (`common`, `auth`), `t()` проверяется по ключам через аугментацию типов. Переключатель языка — `shared/ui/language-toggle` (рядом с `ThemeToggle`).
-- Сделано (фаза 1): инфраструктура `shared/i18n` (init, словари en/ru, типы), `LanguageToggle` в `AuthShell`, весь модуль **auth** переведён (5 страниц) — раньше строки были вперемешку EN/RU. Детали — [frontend.md → Локализация](Направления/diagrams/frontend.md).
-- Осталось (отдельными пунктами/фазами): вынести строки `modules/core` (workspaces/projects/members/командная палитра/`MainOutlet`), `directions/diagrams` (`EditorPage`, менеджер пресетов, свойства), `shared/ui` тосты/ошибки; перевод `getFriendlyErrorMessage`/серверных сообщений; вынести оставшиеся захардкоженные русские строки (например, описания/`aria-label`).
-- Требуется docker-пересборка web (новые зависимости i18next): `docker compose up -d --build -V web`.
+- Статус: в работе. Фаза 1 (инфраструктура + auth) и фаза 2 (`modules/core`) сделаны; остаётся `directions/diagrams` и серверные ошибки.
+- Решения: библиотека — **react-i18next** (+ `i18next-browser-languagedetector`); языки **en/ru**, дефолт **English** (без авто-детекта браузера — первый визит всегда EN, выбор сохраняется в `localStorage`). Словари — типизированные TS-объекты по неймспейсам (`common`, `auth`, `core`), `t()` проверяется по ключам через аугментацию типов. Переключатель языка — `shared/ui/language-toggle`.
+- Сделано:
+  - фаза 1 — инфраструктура `shared/i18n` (init, словари en/ru, типы), `LanguageToggle`, модуль **auth** (5 страниц);
+  - фаза 2 — модуль **core**: `MainOutlet` (сайдбар/навигация/диалог workspace), `CommandPalette`, страницы Projects/Members/Accept invitation/Home redirect, `ProjectSettingsDialog`, плюс общие `shared/ui/RenameDialog` и `ConfirmDialog` (неймспейс `core` + расширенный `common`). Плюрализация (`projects.diagrams`) и интерполяция («Updated …») через i18next.
+  - Детали — [frontend.md → Локализация](Направления/diagrams/frontend.md).
+- Осталось (фазы): `directions/diagrams` (`EditorPage`, менеджер пресетов `WorkspaceBlockPresetsPage`, формы блоков/свойств, rail/контекст-меню диаграмм); перевод серверных сообщений `getFriendlyErrorMessage`; ревизия оставшихся захардкоженных строк.
+- Требуется docker-пересборка web (зависимости i18next): `docker compose up -d --build -V web`.
 
 ### 10. Командная палитра (⌘K) — сделано
 

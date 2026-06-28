@@ -2,6 +2,7 @@
 
 import { Copy, Send, ShieldAlert, Trash2, UserCog } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import {
@@ -30,6 +31,7 @@ import type { Workspace, WorkspaceInvitation, WorkspaceMember } from '../types';
 const isValidEmail = (value: string) => /\S+@\S+\.\S+/.test(value);
 
 export function WorkspaceMembersPage() {
+  const { t } = useTranslation(['core', 'common']);
   const { workspaceId = '' } = useParams();
   const { currentUser } = useAuth();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -104,7 +106,7 @@ export function WorkspaceMembersPage() {
 
     const trimmedEmail = email.trim();
     if (!isValidEmail(trimmedEmail)) {
-      setError('Введите корректный email');
+      setError(t('members.emailInvalid'));
       return;
     }
 
@@ -137,8 +139,8 @@ export function WorkspaceMembersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Workspace settings"
-        title="Members"
+        eyebrow={t('members.eyebrow')}
+        title={t('members.title')}
         description={workspace?.name ?? null}
       />
 
@@ -149,13 +151,13 @@ export function WorkspaceMembersPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Send className="size-4" />
-              Invite member
+              {t('members.inviteTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <form className="grid gap-4" onSubmit={createInvitation}>
               <div className="grid gap-2">
-                <Label htmlFor="invite-email">Email</Label>
+                <Label htmlFor="invite-email">{t('common:field.email')}</Label>
                 <Input
                   id="invite-email"
                   type="email"
@@ -164,7 +166,7 @@ export function WorkspaceMembersPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Role</Label>
+                <Label>{t('members.role')}</Label>
                 <Select
                   value={inviteRole}
                   onValueChange={(value) =>
@@ -185,22 +187,24 @@ export function WorkspaceMembersPage() {
               </div>
               <p className="text-muted-foreground flex items-center gap-2 text-xs">
                 <ShieldAlert className="size-3.5" />
-                OWNER нельзя выбрать для invitation
+                {t('members.ownerNote')}
               </p>
               <Button type="submit" disabled={isCreating}>
                 <Send />
-                {isCreating ? 'Creating...' : 'Create invitation'}
+                {isCreating ? t('common:action.creating') : t('members.inviteSubmit')}
               </Button>
 
               {lastInviteToken ? (
                 <div className="bg-muted/50 grid gap-2 rounded-lg border p-3">
-                  <span className="text-muted-foreground text-xs font-medium">Invite token</span>
+                  <span className="text-muted-foreground text-xs font-medium">
+                    {t('members.inviteToken')}
+                  </span>
                   <code className="text-foreground font-mono break-all text-xs">
                     {lastInviteToken}
                   </code>
                   <Button type="button" variant="outline" size="sm" onClick={copyToken}>
                     <Copy />
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? t('members.copied') : t('members.copy')}
                   </Button>
                 </div>
               ) : null}
@@ -213,12 +217,12 @@ export function WorkspaceMembersPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <UserCog className="size-4" />
-                Members
+                {t('members.title')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <p className="text-muted-foreground text-sm">Loading members...</p>
+                <p className="text-muted-foreground text-sm">{t('members.loadingMembers')}</p>
               ) : null}
               <div className="grid gap-2">
                 {members.map((member) => {
@@ -245,7 +249,7 @@ export function WorkspaceMembersPage() {
                         <div className="flex items-center gap-2">
                           <strong className="truncate text-sm font-medium">{member.name}</strong>
                           {isSelf ? (
-                            <span className="text-muted-foreground text-xs">(you)</span>
+                            <span className="text-muted-foreground text-xs">{t('members.you')}</span>
                           ) : null}
                         </div>
                         <span className="text-muted-foreground truncate text-xs">
@@ -280,7 +284,7 @@ export function WorkspaceMembersPage() {
                             variant="ghost"
                             size="icon"
                             className="text-destructive hover:text-destructive"
-                            aria-label="Remove member"
+                            aria-label={t('members.removeAria')}
                             disabled={locked}
                             onClick={() => removeMember(member.userId)}
                           >
@@ -297,14 +301,14 @@ export function WorkspaceMembersPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Pending invitations</CardTitle>
+              <CardTitle className="text-base">{t('members.pendingTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <p className="text-muted-foreground text-sm">Loading invitations...</p>
+                <p className="text-muted-foreground text-sm">{t('members.loadingInvitations')}</p>
               ) : null}
               {!isLoading && !invitations.length ? (
-                <p className="text-muted-foreground text-sm">No pending invitations.</p>
+                <p className="text-muted-foreground text-sm">{t('members.noPending')}</p>
               ) : null}
               <div className="grid gap-2">
                 {invitations.map((invitation) => (

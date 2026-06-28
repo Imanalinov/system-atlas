@@ -1,6 +1,7 @@
 // Отвечает за лёгкий диалог переименования (одно поле имени); переиспользуется для проекта и диаграммы.
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
 import {
@@ -38,6 +39,7 @@ export function RenameDialog({
   maxLength = 120,
   onSubmit,
 }: RenameDialogProps) {
+  const { t } = useTranslation('common');
   const [name, setName] = useState(initialValue);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -53,7 +55,7 @@ export function RenameDialog({
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Имя не может быть пустым');
+      setError(t('validation.nameRequired'));
       return;
     }
 
@@ -95,11 +97,11 @@ export function RenameDialog({
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={isSaving}>
-                Cancel
+                {t('action.cancel')}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? t('action.saving') : t('action.save')}
             </Button>
           </DialogFooter>
         </form>
