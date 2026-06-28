@@ -189,6 +189,41 @@ Rail-панель редактора: слева от aside есть тонки�
 - `previewImage` хранится на backend (`Diagram.previewImage`) и возвращается в `DiagramSummary`, поэтому карточке хватает `getDiagrams(projectId)` без дочитывания полной диаграммы.
 - У существующих диаграмм превью появляется после первого пересохранения; до этого карточка показывает иконку типа.
 
+## Архитектура редактора-доски (FigJam-направление, #18/#20)
+
+Это целевой дизайн редактора как доски (FigJam/Figma whiteboard), к которому идём отдельными пунктами под зонтиком [#18]. Спроектировано в [backlog #20](../../backlog.md); часть уже реализована (#1, #12, #15, #16, #17).
+
+Принятое решение (архитектура состояния):
+
+> Канон состояния редактора живёт в **отдельном editor-store** (Zustand), а React Flow — это **контролируемый слой рендера**, а не источник правды. Сейчас состояние держится в хуках React Flow (`useNodesState`/`useEdgesState`) внутри `EditorPage`; переход на отдельный store — первый шаг этого направления (рефактор без смены поведения).
+
+Состояние (`editorStore`):
+
+- Элементы доски как в брифе — **blocks / lines / stickers / shapes** (+ text). Каноническое представление — нормализованная мапа `byId` с дискриминатором `kind`, а `blocks()/lines()/stickers()/shapes()` — селекторы по `kind` (даёт и плоские коллекции из брифа, и единую модель выбора/z-порядка).
+- Выбор — `selectedIds: ElementId[]` (обобщение текущих `selectedNodeId`/`selectedEdgeId` до групп).
+- Инструмент — `tool: 'select' | 'hand' | 'text' | 'sticky' | 'connector' | 'shape'`.
+- Вьюпорт — `{ x, y, zoom }`.
+- Действия — `addElement`/`updateElement`/`removeElement`/`moveElement`, `select`/`clearSelection`, `setTool`, `setViewport`.
+
+React Flow как слой рендера:
+
+- Store → производные `nodes` (blocks/stickers/shapes/text) и `edges` (lines) через мемо-селекторы; типы доски — это разные `nodeType`-компоненты (`DiagramNode` для блока + будущие `StickyNode`/`ShapeNode`/`TextNode`), связи — `LabeledEdge`.
+- Колбэки React Flow (`onNodesChange`/`onConnect`/`onSelectionChange`/`onMoveEnd`) диспатчат изменения обратно в store (позиции, размеры, выбор, вьюпорт). Линии остаются подключёнными к блокам, т.к. ссылаются на их `id` — геометрия пересчитывается при перемещении блока.
+
+Инструменты (`tool`):
+
+- `select` — выбор/перетаскивание (дефолт); `hand` — pan везде, выбор выключен; `text`/`sticky`/`shape` — click-to-place (создание элемента в точке клика и возврат в `select`); `connector` — drag от блока к блоку создаёт линию.
+- Плавающий `Toolbar` (новый компонент) задаёт `tool`; курсор и интерактивные флаги React Flow зависят от `tool`.
+
+Выбор и control points (правило FigJam):
+
+- Control points показываются **только у выбранного** элемента и рисуются его компонентом по типу: блок — `NodeResizer` (#16), линия — концы привязки + точки перегиба (#12, #17). У невыбранных скрыты; при выборе линии видны только её control points.
+- Одиночный выбор → Properties панель элемента; групповой (`selectedIds.length > 1`) → общий bounding box и групповые действия (выравнивание/распределение — позже). Клик по пустому месту сбрасывает выбор (дефолт React Flow).
+
+Хранение: новые типы (sticky/shape/text) ложатся в существующий `DiagramNode` с дискриминатором `type` и спецификой в `metadata` (Json, без миграции для MVP — как уже сделано для размеров и waypoints); линии — `DiagramEdge`. См. [backend.md](backend.md).
+
+Последовательность работ (отдельные пункты под #18): (1) вынести editor-store, RF — контролируемый; (2) `tool` + `Toolbar` (`select`/`hand`); (3) групповой выбор (`selectedIds`) + bbox/действия; (4) `text`; (5) `sticky`; (6) `shape` + доработка `connector`. Zustand — новая зависимость, вводится на шаге 1.
+
 ## Block presets
 
 Принятое решение:
