@@ -2,6 +2,7 @@
 
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import { authApi } from '../api';
 import { AuthShell } from '../components/AuthShell';
 
 export function RequestPasswordResetPage() {
+  const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -21,7 +23,7 @@ export function RequestPasswordResetPage() {
     setError('');
 
     if (!email) {
-      setError('Введите email');
+      setError(t('requestReset.emailRequired'));
       return;
     }
 
@@ -38,20 +40,20 @@ export function RequestPasswordResetPage() {
 
   return (
     <AuthShell
-      title="Reset password"
-      description="Укажите email — отправим код для сброса пароля."
+      title={t('requestReset.title')}
+      description={t('requestReset.description')}
       footer={
         <>
-          Back to{' '}
+          {t('backTo')}{' '}
           <Link to="/auth/login" className="text-foreground font-medium hover:underline">
-            login
+            {t('loginLink')}
           </Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('common:field.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -69,10 +71,10 @@ export function RequestPasswordResetPage() {
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           <KeyRound />
-          {isSubmitting ? 'Sending...' : 'Send reset code'}
+          {isSubmitting ? t('requestReset.submitting') : t('requestReset.submit')}
         </Button>
         <Button asChild type="button" variant="ghost" className="w-full">
-          <Link to="/auth/reset-password">Already have a code?</Link>
+          <Link to="/auth/reset-password">{t('requestReset.haveCode')}</Link>
         </Button>
       </form>
     </AuthShell>

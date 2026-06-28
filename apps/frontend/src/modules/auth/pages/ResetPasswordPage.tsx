@@ -2,6 +2,7 @@
 
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import { authApi } from '../api';
 import { AuthShell } from '../components/AuthShell';
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const location = useLocation();
   const prefilledEmail = (location.state as { email?: string } | null)?.email ?? '';
@@ -26,17 +28,17 @@ export function ResetPasswordPage() {
     setError('');
 
     if (!email || !code || !password || !confirmPassword) {
-      setError('Заполните все поля');
+      setError(t('reset.allFields'));
       return;
     }
 
     if (password.length < 8) {
-      setError('Пароль должен быть не короче 8 символов');
+      setError(t('errors.minPassword'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError(t('errors.passwordMismatch'));
       return;
     }
 
@@ -53,20 +55,20 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell
-      title="New password"
-      description="Введите код из письма и придумайте новый пароль."
+      title={t('reset.title')}
+      description={t('reset.description')}
       footer={
         <>
-          Back to{' '}
+          {t('backTo')}{' '}
           <Link to="/auth/login" className="text-foreground font-medium hover:underline">
-            login
+            {t('loginLink')}
           </Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('common:field.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -77,7 +79,7 @@ export function ResetPasswordPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="code">Code</Label>
+          <Label htmlFor="code">{t('common:field.code')}</Label>
           <Input
             id="code"
             inputMode="numeric"
@@ -87,7 +89,7 @@ export function ResetPasswordPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t('common:field.password')}</Label>
           <Input
             id="password"
             type="password"
@@ -98,7 +100,7 @@ export function ResetPasswordPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <Label htmlFor="confirmPassword">{t('common:field.confirmPassword')}</Label>
           <Input
             id="confirmPassword"
             type="password"
@@ -116,7 +118,7 @@ export function ResetPasswordPage() {
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           <KeyRound />
-          {isSubmitting ? 'Saving...' : 'Set new password'}
+          {isSubmitting ? t('reset.submitting') : t('reset.submit')}
         </Button>
       </form>
     </AuthShell>

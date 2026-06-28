@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import { useAuth } from '../authContext';
 import { AuthShell } from '../components/AuthShell';
 
 export function RegisterPage() {
+  const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const { register } = useAuth();
   const [name, setName] = useState('');
@@ -25,17 +27,17 @@ export function RegisterPage() {
     setError('');
 
     if (!name || !email || !password || !confirmPassword) {
-      setError('Заполните имя, email и пароль');
+      setError(t('register.required'));
       return;
     }
 
     if (password.length < 8) {
-      setError('Пароль должен быть не короче 8 символов');
+      setError(t('errors.minPassword'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError(t('errors.passwordMismatch'));
       return;
     }
 
@@ -52,20 +54,20 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create account"
-      description="Заведите аккаунт, чтобы создавать и публиковать схемы."
+      title={t('register.title')}
+      description={t('register.description')}
       footer={
         <>
-          Have an account?{' '}
+          {t('register.haveAccount')}{' '}
           <Link to="/auth/login" className="text-foreground font-medium hover:underline">
-            Login
+            {t('register.login')}
           </Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2">
-          <Label htmlFor="name">Name</Label>
+          <Label htmlFor="name">{t('common:field.name')}</Label>
           <Input
             id="name"
             autoComplete="name"
@@ -75,7 +77,7 @@ export function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('common:field.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -86,7 +88,7 @@ export function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t('common:field.password')}</Label>
           <Input
             id="password"
             type="password"
@@ -97,7 +99,7 @@ export function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <Label htmlFor="confirmPassword">{t('common:field.confirmPassword')}</Label>
           <Input
             id="confirmPassword"
             type="password"
@@ -114,7 +116,7 @@ export function RegisterPage() {
         ) : null}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating...' : 'Create account'}
+          {isSubmitting ? t('register.submitting') : t('register.submit')}
           <ArrowRight />
         </Button>
       </form>

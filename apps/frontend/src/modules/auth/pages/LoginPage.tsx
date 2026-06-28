@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -12,6 +13,7 @@ import { isAuthSuccess } from '../types';
 import { AuthShell } from '../components/AuthShell';
 
 export function LoginPage() {
+  const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
@@ -24,7 +26,7 @@ export function LoginPage() {
     setError('');
 
     if (!email || !password) {
-      setError('Введите email и пароль');
+      setError(t('login.required'));
       return;
     }
 
@@ -45,20 +47,20 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Sign in"
-      description="Войдите в аккаунт, чтобы продолжить работу со схемами."
+      title={t('login.title')}
+      description={t('login.description')}
       footer={
         <>
-          No account?{' '}
+          {t('login.noAccount')}{' '}
           <Link to="/auth/register" className="text-foreground font-medium hover:underline">
-            Register
+            {t('login.register')}
           </Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('common:field.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -70,12 +72,12 @@ export function LoginPage() {
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('common:field.password')}</Label>
             <Link
               to="/auth/request-password-reset"
               className="text-muted-foreground text-xs hover:underline"
             >
-              Forgot password?
+              {t('login.forgotPassword')}
             </Link>
           </div>
           <Input
@@ -94,7 +96,7 @@ export function LoginPage() {
         ) : null}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in...' : 'Sign in'}
+          {isSubmitting ? t('login.submitting') : t('login.submit')}
           <ArrowRight />
         </Button>
       </form>

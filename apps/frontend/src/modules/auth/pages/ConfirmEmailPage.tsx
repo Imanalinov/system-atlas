@@ -2,6 +2,7 @@
 
 import { MailCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { Button } from '@/shared/ui/button';
@@ -13,6 +14,7 @@ import { useAuth } from '../authContext';
 import { AuthShell } from '../components/AuthShell';
 
 export function ConfirmEmailPage() {
+  const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const location = useLocation();
   const { setSession } = useAuth();
@@ -29,7 +31,7 @@ export function ConfirmEmailPage() {
     setMessage('');
 
     if (!email || !code) {
-      setError('Введите email и код');
+      setError(t('confirm.required'));
       return;
     }
 
@@ -49,13 +51,13 @@ export function ConfirmEmailPage() {
     setError('');
     setMessage('');
     if (!email) {
-      setError('Введите email');
+      setError(t('confirm.emailRequired'));
       return;
     }
 
     try {
       await authApi.resendConfirmationCode(email);
-      setMessage('Код отправлен повторно');
+      setMessage(t('confirm.resent'));
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     }
@@ -63,20 +65,20 @@ export function ConfirmEmailPage() {
 
   return (
     <AuthShell
-      title="Confirm email"
-      description="Введите код, который мы отправили на ваш email."
+      title={t('confirm.title')}
+      description={t('confirm.description')}
       footer={
         <>
-          Back to{' '}
+          {t('backTo')}{' '}
           <Link to="/auth/login" className="text-foreground font-medium hover:underline">
-            login
+            {t('loginLink')}
           </Link>
         </>
       }
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('common:field.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -87,7 +89,7 @@ export function ConfirmEmailPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="code">Code</Label>
+          <Label htmlFor="code">{t('common:field.code')}</Label>
           <Input
             id="code"
             inputMode="numeric"
@@ -105,10 +107,10 @@ export function ConfirmEmailPage() {
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           <MailCheck />
-          {isSubmitting ? 'Confirming...' : 'Confirm email'}
+          {isSubmitting ? t('confirm.submitting') : t('confirm.submit')}
         </Button>
         <Button type="button" variant="ghost" className="w-full" onClick={resend}>
-          Resend code
+          {t('confirm.resend')}
         </Button>
       </form>
     </AuthShell>

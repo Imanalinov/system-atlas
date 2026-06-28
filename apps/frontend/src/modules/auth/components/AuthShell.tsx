@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Hexagon } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { LanguageToggle } from '@/shared/ui/language-toggle';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 
 type AuthShellProps = {
@@ -29,7 +30,8 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
         <div className="bg-primary/10 absolute -top-40 left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full blur-3xl" />
       </div>
 
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-4 right-4 flex items-center gap-1">
+        <LanguageToggle />
         <ThemeToggle />
       </div>
 
