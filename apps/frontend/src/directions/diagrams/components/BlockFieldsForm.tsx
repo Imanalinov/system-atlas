@@ -1,5 +1,6 @@
 // Отвечает за динамическую форму кастомных полей блока по схеме пресета.
 
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Textarea } from '@/shared/ui/textarea';
@@ -36,6 +37,7 @@ function FieldControl({
   editable: boolean;
   onChange: (value: unknown) => void;
 }) {
+  const { t } = useTranslation('diagrams');
   const fieldId = `block-field-${field.key}`;
 
   switch (field.type) {
@@ -92,7 +94,7 @@ function FieldControl({
             onChange={(event) => onChange(event.target.checked)}
             disabled={!editable}
           />
-          <span className="text-muted-foreground">Enabled</span>
+          <span className="text-muted-foreground">{t('fields.enabled')}</span>
         </label>
       );
     case 'SELECT':
@@ -103,7 +105,7 @@ function FieldControl({
           disabled={!editable}
         >
           <SelectTrigger id={fieldId} className="w-full">
-            <SelectValue placeholder="Select value" />
+            <SelectValue placeholder={t('fields.selectPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {(field.options ?? []).map((option) => (

@@ -2,6 +2,7 @@
 
 import { Boxes, Lock, Pencil, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { mainApi } from '@/modules/core/api';
@@ -86,22 +87,8 @@ const draftToPayload = (draft: DraftPreset) => ({
   ),
 });
 
-const validateDraft = (draft: DraftPreset): string | null => {
-  if (!draft.name.trim()) {
-    return 'Название пресета обязательно';
-  }
-  for (const field of draft.fields) {
-    if (!field.label.trim()) {
-      return 'У каждого поля должно быть название';
-    }
-    if (field.type === 'SELECT' && parseOptions(field.options).length === 0) {
-      return 'У SELECT-поля должен быть хотя бы один вариант';
-    }
-  }
-  return null;
-};
-
 export function WorkspaceBlockPresetsPage() {
+  const { t } = useTranslation('diagrams');
   const { workspaceId = '' } = useParams();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
@@ -114,6 +101,22 @@ export function WorkspaceBlockPresetsPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const canEdit = canCreateDiagram(workspace?.role);
+
+  // Валидация черновика пресета (локализованные сообщения).
+  const validateDraft = (draft: DraftPreset): string | null => {
+    if (!draft.name.trim()) {
+      return t('presets.validationNameRequired');
+    }
+    for (const field of draft.fields) {
+      if (!field.label.trim()) {
+        return t('presets.validationFieldLabel');
+      }
+      if (field.type === 'SELECT' && parseOptions(field.options).length === 0) {
+        return t('presets.validationSelectOption');
+      }
+    }
+    return null;
+  };
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -141,14 +144,14 @@ export function WorkspaceBlockPresetsPage() {
   // Вкладки сегментов + «Other» для пресетов без категории.
   const tabs = useMemo(() => {
     const base = [
-      { id: ALL_TAB, name: 'All' },
+      { id: ALL_TAB, name: t('presets.tabAll') },
       ...categories.map((category) => ({ id: category.id, name: category.name })),
     ];
     if (presets.some((preset) => !preset.categoryId)) {
-      base.push({ id: UNCATEGORIZED_TAB, name: 'Other' });
+      base.push({ id: UNCATEGORIZED_TAB, name: t('presets.tabOther') });
     }
     return base;
-  }, [categories, presets]);
+  }, [categories, presets, t]);
 
   const visiblePresets = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -220,14 +223,14 @@ export function WorkspaceBlockPresetsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Workspace settings"
-        title="Block presets"
+        eyebrow={t('presets.eyebrow')}
+        title={t('presets.title')}
         description={workspace?.name ?? null}
         action={
           !draft ? (
             <Button type="button" size="sm" onClick={() => setDraft(newDraft())}>
               <Plus />
-              New preset
+              {t('presets.newPreset')}
             </Button>
           ) : null
         }
@@ -240,7 +243,7 @@ export function WorkspaceBlockPresetsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {draft.id ? 'Edit preset' : 'New preset'}
+                {draft.id ? t('presets.editPreset') : t('presets.newPreset')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -264,7 +267,7 @@ export function WorkspaceBlockPresetsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Boxes className="size-4" />
-              Presets
+              {t('presets.listTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -274,7 +277,7 @@ export function WorkspaceBlockPresetsPage() {
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search blocks..."
+                  placeholder={t('presets.searchPlaceholder')}
                   className="pl-9"
                 />
               </div>
@@ -294,10 +297,10 @@ export function WorkspaceBlockPresetsPage() {
             </div>
 
             {isLoading ? (
-              <p className="text-muted-foreground text-sm">Loading presets...</p>
+              <p className="text-muted-foreground text-sm">{t('presets.loading')}</p>
             ) : null}
             {!isLoading && visiblePresets.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No presets found.</p>
+              <p className="text-muted-foreground text-sm">{t('presets.empty')}</p>
             ) : null}
             <div className="grid gap-2">
               {visiblePresets.map((preset) => {
@@ -322,12 +325,12 @@ export function WorkspaceBlockPresetsPage() {
                         {preset.isSystem ? (
                           <Badge variant="secondary" className="gap-1">
                             <Lock className="size-3" />
-                            System
+                            {t('presets.system')}
                           </Badge>
                         ) : null}
                       </div>
                       <span className="text-muted-foreground text-xs">
-                        {preset.fields.length} field{preset.fields.length === 1 ? '' : 's'}
+                        {t('presets.fields', { count: preset.fields.length })}
                       </span>
                     </div>
                     {!preset.isSystem && canEdit ? (
@@ -341,7 +344,7 @@ export function WorkspaceBlockPresetsPage() {
                         }}
                       >
                         <Pencil />
-                        Edit
+                        {t('presets.edit')}
                       </Button>
                     ) : null}
                   </div>

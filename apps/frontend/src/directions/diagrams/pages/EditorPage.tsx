@@ -74,7 +74,6 @@ import {
   DEFAULT_SOURCE_SIDE,
   DEFAULT_TARGET_SIDE,
   EDGE_MARKER_KINDS,
-  EDGE_MARKER_LABELS,
   kindToMarker,
   markerToKind,
   type EdgeMarkerKind,
@@ -504,6 +503,18 @@ export function EditorPage() {
           : 'blocks';
   const asideOpen = hasRail && !asideCollapsed;
 
+  // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
+  const markerLabel = (kind: EdgeMarkerKind) => {
+    switch (kind) {
+      case 'none':
+        return t('editor.markerNone');
+      case 'arrow':
+        return t('editor.markerArrow');
+      case 'arrowclosed':
+        return t('editor.markerArrowClosed');
+    }
+  };
+
   return (
     <main className="bg-background flex h-screen flex-col">
       <header className="flex items-center gap-3 border-b px-4 py-2.5">
@@ -917,7 +928,7 @@ export function EditorPage() {
                     <SelectContent>
                       {EDGE_MARKER_KINDS.map((kind) => (
                         <SelectItem key={kind} value={kind}>
-                          {EDGE_MARKER_LABELS[kind]}
+                          {markerLabel(kind)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -938,7 +949,7 @@ export function EditorPage() {
                     <SelectContent>
                       {EDGE_MARKER_KINDS.map((kind) => (
                         <SelectItem key={kind} value={kind}>
-                          {EDGE_MARKER_LABELS[kind]}
+                          {markerLabel(kind)}
                         </SelectItem>
                       ))}
                     </SelectContent>

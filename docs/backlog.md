@@ -75,16 +75,17 @@
 - Статус: сделано (в рамках UX-прохода редизайна #7).
 - Резолюция: отдельная `WorkspaceInvitationsPage` удалена; `WorkspaceMembersPage` теперь содержит и участников, и приглашения (форма Invite member + Pending invitations). Пункт сайдбара «Invitations» убран, роут `settings/invitations` редиректит на `settings/members`. См. [frontend.md](Направления/diagrams/frontend.md).
 
-### 9. Локализация — в работе (фазы 1–2)
+### 9. Локализация — сделано (фазы 1–3)
 
-- Статус: в работе. Фаза 1 (инфраструктура + auth) и фаза 2 (`modules/core`) сделаны; остаётся `directions/diagrams` и серверные ошибки.
+- Статус: сделано. Базовая локализация фронтенда завершена по всем модулям (auth, core, diagrams) + серверные ошибки. Дальше — только опциональная ревизия/новые языки.
 - Решения: библиотека — **react-i18next** (+ `i18next-browser-languagedetector`); языки **en/ru**, дефолт **English** (без авто-детекта браузера — первый визит всегда EN, выбор сохраняется в `localStorage`). Словари — типизированные TS-объекты по неймспейсам (`common`, `auth`, `core`), `t()` проверяется по ключам через аугментацию типов. Переключатель языка — `shared/ui/language-toggle`.
 - Сделано:
   - фаза 1 — инфраструктура `shared/i18n` (init, словари en/ru, типы), `LanguageToggle`, модуль **auth** (5 страниц);
   - фаза 2 — модуль **core**: `MainOutlet` (сайдбар/навигация/диалог workspace), `CommandPalette`, страницы Projects/Members/Accept invitation/Home redirect, `ProjectSettingsDialog`, плюс общие `shared/ui/RenameDialog` и `ConfirmDialog` (неймспейс `core` + расширенный `common`). Плюрализация (`projects.diagrams`) и интерполяция («Updated …») через i18next.
   - фаза 3a — **`directions/diagrams` → `EditorPage`** (неймспейс `diagrams`): шапка/Save/read-only, статусы, rail и панель Diagrams, палитра Blocks (вкл. группы Favorites/Other), контекст-меню и диалоги диаграмм, панель свойств (блок/связь, маркеры, swap), дефолтные подписи.
+  - фаза 3b — менеджер пресетов `WorkspaceBlockPresetsPage` + `BlockPresetEditor`/`BlockFieldsForm` (типы полей, валидация, плюрализация `presets.fields`), метки маркеров (`markerLabel` в `EditorPage`); перевод серверных сообщений `getFriendlyErrorMessage` через инстанс i18n (`common.errors.*`). `DiagramNode`/`LabeledEdge`/`IconPicker`/`LegacyDiagramRedirect` статических строк не содержат.
   - Детали — [frontend.md → Локализация](Направления/diagrams/frontend.md).
-- Осталось (фазы): фаза 3b — менеджер пресетов `WorkspaceBlockPresetsPage` + `BlockPresetEditor`/`BlockFieldsForm`/`IconPicker`, ноды/связи (`DiagramNode`, `LabeledEdge`), метки маркеров (`utils/edgeMarkers` `EDGE_MARKER_LABELS`), `LegacyDiagramRedirect`; перевод серверных сообщений `getFriendlyErrorMessage`; ревизия оставшихся захардкоженных строк.
+- Не вошло (на будущее): добавление новых языков сверх en/ru; перевод серверных текстов `error.message` (сейчас backend отдаёт английский для не-403/404/401); периодическая ревизия новых строк при разработке (держать через `t()`).
 - Требуется docker-пересборка web (зависимости i18next): `docker compose up -d --build -V web`.
 
 ### 10. Командная палитра (⌘K) — сделано

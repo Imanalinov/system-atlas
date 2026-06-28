@@ -1,6 +1,7 @@
 // Отвечает за форму редактирования пресета блока: идентичность и набор кастомных полей.
 
 import { Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -38,14 +39,14 @@ export type DraftPreset = {
   fields: DraftField[];
 };
 
-const FIELD_TYPES: Array<{ value: BlockFieldType; label: string }> = [
-  { value: 'TEXT', label: 'Text' },
-  { value: 'LONG_TEXT', label: 'Long text' },
-  { value: 'LINK', label: 'Link' },
-  { value: 'NUMBER', label: 'Number' },
-  { value: 'DATE', label: 'Date' },
-  { value: 'BOOLEAN', label: 'Boolean' },
-  { value: 'SELECT', label: 'Select' },
+const FIELD_TYPES: BlockFieldType[] = [
+  'TEXT',
+  'LONG_TEXT',
+  'LINK',
+  'NUMBER',
+  'DATE',
+  'BOOLEAN',
+  'SELECT',
 ];
 
 let fieldUidCounter = 0;
@@ -77,6 +78,28 @@ export function BlockPresetEditor({
   onCancel,
   onDelete,
 }: BlockPresetEditorProps) {
+  const { t } = useTranslation(['diagrams', 'common']);
+
+  // Локализованная подпись типа поля (literal-ключи для типизированного t).
+  const typeLabel = (type: BlockFieldType) => {
+    switch (type) {
+      case 'TEXT':
+        return t('presets.typeText');
+      case 'LONG_TEXT':
+        return t('presets.typeLongText');
+      case 'LINK':
+        return t('presets.typeLink');
+      case 'NUMBER':
+        return t('presets.typeNumber');
+      case 'DATE':
+        return t('presets.typeDate');
+      case 'BOOLEAN':
+        return t('presets.typeBoolean');
+      case 'SELECT':
+        return t('presets.typeSelect');
+    }
+  };
+
   const patch = (next: Partial<DraftPreset>) => onChange({ ...draft, ...next });
 
   const patchField = (uid: string, next: Partial<DraftField>) =>
@@ -103,7 +126,7 @@ export function BlockPresetEditor({
     >
       <div className="grid gap-4 sm:grid-cols-[1fr_180px_160px]">
         <div className="grid gap-2">
-          <Label htmlFor="preset-name">Name</Label>
+          <Label htmlFor="preset-name">{t('presets.name')}</Label>
           <Input
             id="preset-name"
             value={draft.name}
@@ -112,11 +135,11 @@ export function BlockPresetEditor({
           />
         </div>
         <div className="grid gap-2">
-          <Label>Icon</Label>
+          <Label>{t('presets.icon')}</Label>
           <IconPicker value={draft.icon} onChange={(icon) => patch({ icon })} />
         </div>
         <div className="grid gap-2">
-          <Label>Accent</Label>
+          <Label>{t('presets.accent')}</Label>
           <Select value={draft.accent} onValueChange={(accent) => patch({ accent })}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -143,7 +166,7 @@ export function BlockPresetEditor({
       </div>
 
       <div className="grid gap-2 sm:max-w-xs">
-        <Label>Segment</Label>
+        <Label>{t('presets.segment')}</Label>
         <Select
           value={draft.categoryId ?? NO_CATEGORY}
           onValueChange={(value) =>
@@ -154,7 +177,7 @@ export function BlockPresetEditor({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_CATEGORY}>No segment</SelectItem>
+            <SelectItem value={NO_CATEGORY}>{t('presets.noSegment')}</SelectItem>
             {categories.map((category) => (
               <SelectItem key={category.id} value={category.id}>
                 {category.name}
@@ -166,15 +189,15 @@ export function BlockPresetEditor({
 
       <div className="grid gap-3">
         <div className="flex items-center justify-between">
-          <Label>Custom fields</Label>
+          <Label>{t('presets.customFields')}</Label>
           <Button type="button" variant="outline" size="sm" onClick={addField}>
             <Plus />
-            Add field
+            {t('presets.addField')}
           </Button>
         </div>
 
         {draft.fields.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No custom fields yet.</p>
+          <p className="text-muted-foreground text-sm">{t('presets.noFields')}</p>
         ) : null}
 
         <div className="grid gap-3">
@@ -182,7 +205,7 @@ export function BlockPresetEditor({
             <div key={field.uid} className="grid gap-3 rounded-lg border p-3">
               <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
                 <div className="grid gap-2">
-                  <Label htmlFor={`field-label-${field.uid}`}>Label</Label>
+                  <Label htmlFor={`field-label-${field.uid}`}>{t('presets.fieldLabel')}</Label>
                   <Input
                     id={`field-label-${field.uid}`}
                     value={field.label}
@@ -191,7 +214,7 @@ export function BlockPresetEditor({
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>Type</Label>
+                  <Label>{t('presets.fieldType')}</Label>
                   <Select
                     value={field.type}
                     onValueChange={(value) =>
@@ -203,8 +226,8 @@ export function BlockPresetEditor({
                     </SelectTrigger>
                     <SelectContent>
                       {FIELD_TYPES.map((fieldType) => (
-                        <SelectItem key={fieldType.value} value={fieldType.value}>
-                          {fieldType.label}
+                        <SelectItem key={fieldType} value={fieldType}>
+                          {typeLabel(fieldType)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -214,7 +237,7 @@ export function BlockPresetEditor({
 
               <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
                 <div className="grid gap-2">
-                  <Label>Icon</Label>
+                  <Label>{t('presets.icon')}</Label>
                   <IconPicker
                     value={field.icon}
                     onChange={(icon) => patchField(field.uid, { icon })}
@@ -229,17 +252,17 @@ export function BlockPresetEditor({
                       patchField(field.uid, { isRequired: event.target.checked })
                     }
                   />
-                  Required
+                  {t('presets.required')}
                 </label>
               </div>
 
               {field.type === 'SELECT' ? (
                 <div className="grid gap-2">
-                  <Label htmlFor={`field-options-${field.uid}`}>Options (comma-separated)</Label>
+                  <Label htmlFor={`field-options-${field.uid}`}>{t('presets.options')}</Label>
                   <Input
                     id={`field-options-${field.uid}`}
                     value={field.options}
-                    placeholder="EU, US, APAC"
+                    placeholder={t('presets.optionsPlaceholder')}
                     onChange={(event) => patchField(field.uid, { options: event.target.value })}
                   />
                 </div>
@@ -254,7 +277,7 @@ export function BlockPresetEditor({
                   onClick={() => removeField(field.uid)}
                 >
                   <Trash2 />
-                  Remove field
+                  {t('presets.removeField')}
                 </Button>
               </div>
             </div>
@@ -273,16 +296,16 @@ export function BlockPresetEditor({
               disabled={isSaving}
             >
               <Trash2 />
-              Delete preset
+              {t('presets.deletePreset')}
             </Button>
           ) : null}
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
-            Cancel
+            {t('common:action.cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Save preset'}
+            {isSaving ? t('common:action.saving') : t('presets.save')}
           </Button>
         </div>
       </div>

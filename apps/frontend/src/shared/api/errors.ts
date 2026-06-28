@@ -1,5 +1,7 @@
 // Отвечает за нормализацию ошибок REST API для UI-слоя.
 
+import i18n from '@/shared/i18n';
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -14,12 +16,12 @@ export class ApiError extends Error {
 
 export const getFriendlyErrorMessage = (error: unknown) => {
   if (error instanceof ApiError) {
-    if (error.status === 403) return 'Недостаточно прав для этого действия';
-    if (error.status === 404) return 'Не найдено или нет доступа';
-    if (error.status === 401) return 'Нужно войти в аккаунт';
+    if (error.status === 403) return i18n.t('common:errors.forbidden');
+    if (error.status === 404) return i18n.t('common:errors.notFound');
+    if (error.status === 401) return i18n.t('common:errors.unauthorized');
     return error.message;
   }
 
   if (error instanceof Error) return error.message;
-  return 'Что-то пошло не так';
+  return i18n.t('common:errors.unknown');
 };
