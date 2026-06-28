@@ -82,8 +82,9 @@
 - Сделано:
   - фаза 1 — инфраструктура `shared/i18n` (init, словари en/ru, типы), `LanguageToggle`, модуль **auth** (5 страниц);
   - фаза 2 — модуль **core**: `MainOutlet` (сайдбар/навигация/диалог workspace), `CommandPalette`, страницы Projects/Members/Accept invitation/Home redirect, `ProjectSettingsDialog`, плюс общие `shared/ui/RenameDialog` и `ConfirmDialog` (неймспейс `core` + расширенный `common`). Плюрализация (`projects.diagrams`) и интерполяция («Updated …») через i18next.
+  - фаза 3a — **`directions/diagrams` → `EditorPage`** (неймспейс `diagrams`): шапка/Save/read-only, статусы, rail и панель Diagrams, палитра Blocks (вкл. группы Favorites/Other), контекст-меню и диалоги диаграмм, панель свойств (блок/связь, маркеры, swap), дефолтные подписи.
   - Детали — [frontend.md → Локализация](Направления/diagrams/frontend.md).
-- Осталось (фазы): `directions/diagrams` (`EditorPage`, менеджер пресетов `WorkspaceBlockPresetsPage`, формы блоков/свойств, rail/контекст-меню диаграмм); перевод серверных сообщений `getFriendlyErrorMessage`; ревизия оставшихся захардкоженных строк.
+- Осталось (фазы): фаза 3b — менеджер пресетов `WorkspaceBlockPresetsPage` + `BlockPresetEditor`/`BlockFieldsForm`/`IconPicker`, ноды/связи (`DiagramNode`, `LabeledEdge`), метки маркеров (`utils/edgeMarkers` `EDGE_MARKER_LABELS`), `LegacyDiagramRedirect`; перевод серверных сообщений `getFriendlyErrorMessage`; ревизия оставшихся захардкоженных строк.
 - Требуется docker-пересборка web (зависимости i18next): `docker compose up -d --build -V web`.
 
 ### 10. Командная палитра (⌘K) — сделано

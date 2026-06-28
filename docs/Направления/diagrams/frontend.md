@@ -63,8 +63,8 @@
 - Дефолт всегда EN: в detection только `localStorage` (без `navigator`), первый визит = `fallbackLng`; выбор сохраняется и переживает перезагрузку. Переключатель — `shared/ui/language-toggle` (рядом с `ThemeToggle`).
 - `useTranslation(['auth', 'common'])` — первый неймспейс дефолтный (`t('login.title')`), к остальным обращаемся с префиксом (`t('common:field.email')`).
 - `en.ts` — источник типов (без `as const`, иначе `ru` пришлось бы дублировать литералы); `ru.ts` типизирован как `typeof en`, что гарантирует одинаковый набор ключей.
-- Неймспейсы по модулям: `common` (общие поля/действия/валидация), `auth`, `core`. Плюрализация и интерполяция — средствами i18next (например, `core.projects.diagrams` с `count`, «Updated …» с `count`/`date`).
-- Прогресс — поэтапно по модулям (см. [backlog #9](../../backlog.md)): фаза 1 — `auth`; фаза 2 — `core` (`MainOutlet`, командная палитра, Projects/Members/Accept invitation/Home, `ProjectSettingsDialog` + общие `RenameDialog`/`ConfirmDialog`). Дальше — `directions/diagrams` и серверные ошибки.
+- Неймспейсы по модулям: `common` (общие поля/действия/валидация), `auth`, `core`, `diagrams`. Плюрализация и интерполяция — средствами i18next (например, `core.projects.diagrams` с `count`, «Updated …» с `count`/`date`).
+- Прогресс — поэтапно по модулям (см. [backlog #9](../../backlog.md)): фаза 1 — `auth`; фаза 2 — `core`; фаза 3a — `directions/diagrams` → `EditorPage` (неймспейс `diagrams`). Дальше — менеджер пресетов и ноды/связи (фаза 3b) и серверные ошибки.
 
 ## Рабочие правила
 

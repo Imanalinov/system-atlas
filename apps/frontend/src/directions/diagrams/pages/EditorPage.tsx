@@ -29,6 +29,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
@@ -116,6 +117,7 @@ const readStoredCollapsed = (): boolean =>
   localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1';
 
 export function EditorPage() {
+  const { t } = useTranslation(['diagrams', 'common']);
   const { diagramId } = useParams();
   const navigate = useNavigate();
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
@@ -136,19 +138,19 @@ export function EditorPage() {
   const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [presetsError, setPresetsError] = useState('');
   const [editable, setEditable] = useState(true);
-  const [title, setTitle] = useState('Untitled diagram');
+  const [title, setTitle] = useState(() => t('editor.untitled'));
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasFlowEdge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [status, setStatus] = useState('Ready');
+  const [status, setStatus] = useState(() => t('editor.statusReady'));
   const [error, setError] = useState('');
 
   useEffect(() => {
     let mounted = true;
 
     async function load() {
-      setStatus('Loading...');
+      setStatus(t('editor.statusLoading'));
       try {
         const diagram = diagramId ? await getDiagram(diagramId) : createBlankDiagram();
         if (!mounted) return;
@@ -207,7 +209,7 @@ export function EditorPage() {
         setNodes(diagram.nodes);
         setEdges(diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })));
         setPresetsLoaded(true);
-        setStatus(canEdit ? 'Ready' : 'Read-only');
+        setStatus(canEdit ? t('editor.statusReady') : t('editor.readOnly'));
       } catch {
         const fallback = createBlankDiagram();
         if (!mounted) return;
@@ -216,7 +218,7 @@ export function EditorPage() {
         setNodes(fallback.nodes);
         setEdges(fallback.edges);
         setPresetsLoaded(true);
-        setStatus('Blank diagram');
+        setStatus(t('editor.statusBlank'));
       }
     }
 
@@ -224,6 +226,8 @@ export function EditorPage() {
     return () => {
       mounted = false;
     };
+    // t намеренно не в зависимостях: статусы — разовые, перезагружать диаграмму при смене языка не нужно.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagramId, setEdges, setNodes]);
 
   const selectedNode = useMemo(
@@ -258,14 +262,14 @@ export function EditorPage() {
             ...connection,
             id: `e-${connection.source}-${connection.target}-${Date.now()}`,
             type: 'labeled',
-            data: { label: 'Next', labelPosition: 0.5, editable: true },
+            data: { label: t('editor.defaultEdgeLabel'), labelPosition: 0.5, editable: true },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
           current,
         ),
       );
     },
-    [setEdges],
+    [setEdges, t],
   );
 
   // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
@@ -304,7 +308,7 @@ export function EditorPage() {
 
     const uncategorized = presets.filter((preset) => !preset.categoryId && matches(preset));
     if (uncategorized.length > 0) {
-      groups.push({ id: 'other', name: 'Other', presets: uncategorized });
+      groups.push({ id: 'other', name: t('editor.other'), presets: uncategorized });
     }
 
     const result = groups.filter((group) => group.presets.length > 0);
@@ -312,9 +316,9 @@ export function EditorPage() {
     // Избранное — отдельная группа сверху (пресет может дублироваться в своём сегменте).
     const favorites = presets.filter((preset) => preset.isFavorite && matches(preset));
     return favorites.length > 0
-      ? [{ id: 'favorites', name: 'Favorites', presets: favorites }, ...result]
+      ? [{ id: 'favorites', name: t('editor.favorites'), presets: favorites }, ...result]
       : result;
-  }, [categories, presets, paletteSearch]);
+  }, [categories, presets, paletteSearch, t]);
 
   const addBlock = (preset: BlockPreset) => {
     const newNode: CanvasFlowNode = {
@@ -431,7 +435,7 @@ export function EditorPage() {
   };
 
   const save = async () => {
-    setStatus('Saving...');
+    setStatus(t('editor.statusSaving'));
     setError('');
     try {
       // Снимаем preview-тамбнейл текущей схемы; ошибка генерации не должна срывать сохранение.
@@ -446,13 +450,13 @@ export function EditorPage() {
       setTitle(saved.title);
       setNodes(saved.nodes);
       setEdges(saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })));
-      setStatus('Saved');
+      setStatus(t('editor.statusSaved'));
 
       if (!diagramId && saved.id) {
         navigate(`/diagrams/editor/${saved.id}`, { replace: true });
       }
     } catch (caught) {
-      setStatus('Not saved');
+      setStatus(t('editor.statusNotSaved'));
       setError(getFriendlyErrorMessage(caught));
     }
   };
@@ -511,7 +515,7 @@ export function EditorPage() {
         </Link>
 
         <Input
-          aria-label="Diagram title"
+          aria-label={t('editor.titleAria')}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           className="max-w-xs"
@@ -535,12 +539,12 @@ export function EditorPage() {
           {editable ? (
             <Button variant="outline" size="sm" type="button" onClick={save}>
               <Save />
-              Save
+              {t('editor.save')}
             </Button>
           ) : (
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <Lock className="size-3.5" />
-              Read-only
+              {t('editor.readOnly')}
             </span>
           )}
           {project && canCreateProject(access.role) ? (
@@ -548,7 +552,7 @@ export function EditorPage() {
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Project settings"
+              aria-label={t('editor.projectSettingsAria')}
               onClick={() => setIsProjectSettingsOpen(true)}
             >
               <Settings />
@@ -578,8 +582,8 @@ export function EditorPage() {
           onOpenChange={(open) => {
             if (!open) setRenameDiagram(null);
           }}
-          title="Rename diagram"
-          label="Name"
+          title={t('editor.renameTitle')}
+          label={t('common:field.name')}
           initialValue={renameDiagram.name}
           onSubmit={async (name) => {
             const updated = await mainApi.renameDiagram(renameDiagram.id, name);
@@ -599,10 +603,10 @@ export function EditorPage() {
           onOpenChange={(open) => {
             if (!open) setDeleteDiagram(null);
           }}
-          title="Delete diagram"
-          description="Удаление диаграммы необратимо."
-          confirmLabel="Delete diagram"
-          busyLabel="Deleting..."
+          title={t('editor.deleteTitle')}
+          description={t('editor.deleteDescription')}
+          confirmLabel={t('editor.deleteTitle')}
+          busyLabel={t('editor.deleting')}
           destructive
           onConfirm={async () => {
             await mainApi.deleteDiagram(deleteDiagram.id);
@@ -626,8 +630,8 @@ export function EditorPage() {
               <button
                 type="button"
                 onClick={() => setAsideCollapsed((value) => !value)}
-                aria-label={asideOpen ? 'Collapse panel' : 'Expand panel'}
-                title={asideOpen ? 'Collapse panel' : 'Expand panel'}
+                aria-label={asideOpen ? t('editor.collapsePanel') : t('editor.expandPanel')}
+                title={asideOpen ? t('editor.collapsePanel') : t('editor.expandPanel')}
                 className="text-muted-foreground hover:text-foreground hover:bg-accent/50 flex size-8 items-center justify-center rounded-md transition-colors"
               >
                 {asideOpen ? (
@@ -641,8 +645,8 @@ export function EditorPage() {
                 <button
                   type="button"
                   onClick={() => selectPanel('diagrams')}
-                  aria-label="Diagrams"
-                  title="Diagrams"
+                  aria-label={t('editor.diagrams')}
+                  title={t('editor.diagrams')}
                   className={cn(
                     'flex size-8 items-center justify-center rounded-md transition-colors',
                     asideOpen && effectivePanel === 'diagrams'
@@ -657,8 +661,8 @@ export function EditorPage() {
                 <button
                   type="button"
                   onClick={() => selectPanel('blocks')}
-                  aria-label="Blocks"
-                  title="Blocks"
+                  aria-label={t('editor.blocks')}
+                  title={t('editor.blocks')}
                   className={cn(
                     'flex size-8 items-center justify-center rounded-md transition-colors',
                     asideOpen && effectivePanel === 'blocks'
@@ -677,13 +681,13 @@ export function EditorPage() {
                   <div className="grid gap-1.5">
                     <div className="flex items-center justify-between px-1">
                       <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-                        Diagrams
+                        {t('editor.diagrams')}
                       </p>
                       {editable ? (
                         <button
                           type="button"
                           onClick={createProjectDiagram}
-                          aria-label="New diagram"
+                          aria-label={t('editor.newDiagram')}
                           className="text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <FilePlus2 className="size-3.5" />
@@ -711,7 +715,7 @@ export function EditorPage() {
                           <ContextMenuContent>
                             <ContextMenuItem onSelect={() => setRenameDiagram(item)}>
                               <Pencil />
-                              Rename
+                              {t('common:action.rename')}
                             </ContextMenuItem>
                             <ContextMenuSeparator />
                             <ContextMenuItem
@@ -719,7 +723,7 @@ export function EditorPage() {
                               onSelect={() => setDeleteDiagram(item)}
                             >
                               <Trash2 />
-                              Delete diagram
+                              {t('editor.deleteTitle')}
                             </ContextMenuItem>
                           </ContextMenuContent>
                         ) : null}
@@ -731,7 +735,7 @@ export function EditorPage() {
                 {effectivePanel === 'blocks' && showBlocksPanel ? (
                   <>
                     <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-                      Blocks
+                      {t('editor.blocks')}
                     </p>
                     {presetsLoaded && !presetsError && presets.length > 0 ? (
                       <div className="relative">
@@ -739,20 +743,20 @@ export function EditorPage() {
                         <Input
                           value={paletteSearch}
                           onChange={(event) => setPaletteSearch(event.target.value)}
-                          placeholder="Search..."
+                          placeholder={t('editor.searchBlocks')}
                           className="h-8 pl-8 text-sm"
                         />
                       </div>
                     ) : null}
 
                     {!presetsLoaded ? (
-                      <p className="text-muted-foreground px-1 text-xs">Loading blocks...</p>
+                      <p className="text-muted-foreground px-1 text-xs">{t('editor.loadingBlocks')}</p>
                     ) : presetsError ? (
                       <p className="text-destructive px-1 text-xs">{presetsError}</p>
                     ) : presets.length === 0 ? (
-                      <p className="text-muted-foreground px-1 text-xs">No blocks available</p>
+                      <p className="text-muted-foreground px-1 text-xs">{t('editor.noBlocks')}</p>
                     ) : paletteGroups.length === 0 ? (
-                      <p className="text-muted-foreground px-1 text-xs">No matches</p>
+                      <p className="text-muted-foreground px-1 text-xs">{t('editor.noMatches')}</p>
                     ) : null}
 
                     {paletteGroups.map((group) => (
@@ -780,13 +784,13 @@ export function EditorPage() {
                                 onClick={() => toggleFavorite(preset)}
                                 aria-label={
                                   preset.isFavorite
-                                    ? 'Remove from favorites'
-                                    : 'Add to favorites'
+                                    ? t('editor.removeFavorite')
+                                    : t('editor.addFavorite')
                                 }
                                 title={
                                   preset.isFavorite
-                                    ? 'Remove from favorites'
-                                    : 'Add to favorites'
+                                    ? t('editor.removeFavorite')
+                                    : t('editor.addFavorite')
                                 }
                                 className={cn(
                                   'absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 transition-colors',
@@ -840,7 +844,7 @@ export function EditorPage() {
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-              Properties
+              {t('editor.properties')}
             </p>
             {editable ? (
               <Button
@@ -848,7 +852,7 @@ export function EditorPage() {
                 size="icon"
                 type="button"
                 onClick={deleteSelected}
-                aria-label="Delete selected"
+                aria-label={t('editor.deleteSelected')}
                 className="text-destructive hover:text-destructive"
               >
                 <Trash2 />
@@ -859,7 +863,7 @@ export function EditorPage() {
           {selectedNode ? (
             <div className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="block-label">Block label</Label>
+                <Label htmlFor="block-label">{t('editor.blockLabel')}</Label>
                 <Input
                   id="block-label"
                   value={selectedNode.data.title}
@@ -868,7 +872,7 @@ export function EditorPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="block-note">Note</Label>
+                <Label htmlFor="block-note">{t('editor.note')}</Label>
                 <Input
                   id="block-note"
                   value={selectedNode.data.description ?? ''}
@@ -888,7 +892,7 @@ export function EditorPage() {
           ) : selectedEdge ? (
             <div className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="arrow-label">Arrow label</Label>
+                <Label htmlFor="arrow-label">{t('editor.arrowLabel')}</Label>
                 <Input
                   id="arrow-label"
                   value={(selectedEdge.data?.label ?? '').toString()}
@@ -899,7 +903,7 @@ export function EditorPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="grid gap-2">
-                  <Label>Start</Label>
+                  <Label>{t('editor.markerStart')}</Label>
                   <Select
                     value={markerToKind(selectedEdge.markerStart)}
                     onValueChange={(value) =>
@@ -920,7 +924,7 @@ export function EditorPage() {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label>End</Label>
+                  <Label>{t('editor.markerEnd')}</Label>
                   <Select
                     value={markerToKind(selectedEdge.markerEnd)}
                     onValueChange={(value) =>
@@ -944,9 +948,7 @@ export function EditorPage() {
 
               {editable ? (
                 <>
-                  <p className="text-muted-foreground text-xs">
-                    Drag an arrow end to attach it to another side or block.
-                  </p>
+                  <p className="text-muted-foreground text-xs">{t('editor.reconnectHint')}</p>
                   <Button
                     variant="outline"
                     size="sm"
@@ -954,7 +956,7 @@ export function EditorPage() {
                     onClick={swapSelectedEdgeDirection}
                   >
                     <ArrowLeftRight />
-                    Swap direction
+                    {t('editor.swapDirection')}
                   </Button>
                 </>
               ) : null}
