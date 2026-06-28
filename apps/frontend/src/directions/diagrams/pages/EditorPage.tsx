@@ -5,8 +5,6 @@ import {
   ConnectionMode,
   MarkerType,
   reconnectEdge,
-  useEdgesState,
-  useNodesState,
   type Connection,
   type Edge,
   type OnSelectionChangeParams,
@@ -79,6 +77,7 @@ import {
   type EdgeMarkerKind,
 } from '../utils/edgeMarkers';
 import { resolveBlockIcon } from '../presets/icons';
+import { useEditorStore } from '../store/editorStore';
 import { PresetsProvider } from '../presets/presetsContext';
 import { EditableProvider } from '../presets/editableContext';
 import type { BlockPreset, BlockPresetCategory } from '../types/presets';
@@ -138,10 +137,18 @@ export function EditorPage() {
   const [presetsError, setPresetsError] = useState('');
   const [editable, setEditable] = useState(true);
   const [title, setTitle] = useState(() => t('editor.untitled'));
-  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasFlowNode>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasFlowEdge>([]);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  // Канонический state доски (ноды/связи/выбор) живёт в editor-store; RF — слой рендера (#18).
+  const nodes = useEditorStore((state) => state.nodes);
+  const edges = useEditorStore((state) => state.edges);
+  const setNodes = useEditorStore((state) => state.setNodes);
+  const setEdges = useEditorStore((state) => state.setEdges);
+  const onNodesChange = useEditorStore((state) => state.onNodesChange);
+  const onEdgesChange = useEditorStore((state) => state.onEdgesChange);
+  const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
+  const selectedEdgeId = useEditorStore((state) => state.selectedEdgeId);
+  const setSelectedNodeId = useEditorStore((state) => state.setSelectedNodeId);
+  const setSelectedEdgeId = useEditorStore((state) => state.setSelectedEdgeId);
+  const resetBoard = useEditorStore((state) => state.resetBoard);
   const [status, setStatus] = useState(() => t('editor.statusReady'));
   const [error, setError] = useState('');
 
@@ -149,6 +156,8 @@ export function EditorPage() {
     let mounted = true;
 
     async function load() {
+      // Сбрасываем доску перед загрузкой, чтобы не мелькало состояние прежней диаграммы.
+      resetBoard();
       setStatus(t('editor.statusLoading'));
       try {
         const diagram = diagramId ? await getDiagram(diagramId) : createBlankDiagram();
@@ -281,10 +290,13 @@ export function EditorPage() {
     [setEdges],
   );
 
-  const onSelectionChange = useCallback(({ nodes, edges }: OnSelectionChangeParams) => {
-    setSelectedNodeId(nodes[0]?.id ?? null);
-    setSelectedEdgeId(edges[0]?.id ?? null);
-  }, []);
+  const onSelectionChange = useCallback(
+    ({ nodes, edges }: OnSelectionChangeParams) => {
+      setSelectedNodeId(nodes[0]?.id ?? null);
+      setSelectedEdgeId(edges[0]?.id ?? null);
+    },
+    [setSelectedNodeId, setSelectedEdgeId],
+  );
 
   const presetsMap = useMemo(
     () => new Map(presets.map((preset) => [preset.id, preset])),

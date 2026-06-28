@@ -211,7 +211,9 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Принятое решение (архитектура состояния):
 
-> Канон состояния редактора живёт в **отдельном editor-store** (Zustand), а React Flow — это **контролируемый слой рендера**, а не источник правды. Сейчас состояние держится в хуках React Flow (`useNodesState`/`useEdgesState`) внутри `EditorPage`; переход на отдельный store — первый шаг этого направления (рефактор без смены поведения).
+> Канон состояния редактора живёт в **отдельном editor-store** (Zustand), а React Flow — это **контролируемый слой рендера**, а не источник правды.
+
+Шаг 1 сделан (#18): канон доски (ноды, связи, выбор) вынесен из локального `useState`/`useNodesState`/`useEdgesState` `EditorPage` в `store/editorStore.ts` (Zustand). Сеттеры стора повторяют сигнатуру React-сеттеров (`value | updater`), а `onNodesChange`/`onEdgesChange` реализованы через `applyNodeChanges`/`applyEdgeChanges` — поэтому контролируемый режим React Flow продолжает эмитить правки (в т.ч. `replace` от `useReactFlow().setEdges` в `LabeledEdge`) через `onEdgesChange`, и поведение не изменилось. Стор глобальный (один редактор открыт за раз); `resetBoard()` чистит доску при открытии другой диаграммы. Дальше по шагам — `tool`/`Toolbar`, групповой выбор, новые типы элементов.
 
 Состояние (`editorStore`):
 
