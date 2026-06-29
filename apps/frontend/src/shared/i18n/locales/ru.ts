@@ -229,6 +229,7 @@ export const ru: typeof en = {
       markerArrowClosed: 'Закрытая стрелка',
       reconnectHint: 'Перетащите конец стрелки на другую сторону или блок.',
       swapDirection: 'Поменять направление',
+      deletePoint: 'Удалить точку',
       toolSelect: 'Выделение',
       toolHand: 'Рука',
       toolText: 'Текст',
