@@ -5,16 +5,20 @@ up:
 	docker compose build
 	docker compose up -d
 
-# Собирает оба приложения (typecheck + сборка) через pnpm — backend и frontend.
+# Полностью пересобирает контейнеры приложений по отдельности (backend и frontend).
 build: build-backend build-frontend
 
-# Backend: prisma generate + nest build.
+# Backend: полная пересборка образов api и migrate без кеша, затем пересоздание контейнера api
+# (поднятие api прогоняет зависимость migrate = prisma migrate deploy). Анонимного volume нет — -V не нужен.
 build-backend:
-	pnpm --filter system-atlas-backend build
+	docker compose build --no-cache api migrate
+	docker compose up -d --force-recreate api
 
-# Frontend: tsc -b + vite build.
+# Frontend: полная пересборка образа web без кеша, затем пересоздание контейнера с обновлением
+# анонимного node_modules-volume (-V обязателен, иначе старый volume затенит свежие зависимости).
 build-frontend:
-	pnpm --filter system-atlas-frontend build
+	docker compose build --no-cache web
+	docker compose up -d --force-recreate -V web
 
 # Применяет миграции Prisma к БД (prisma migrate deploy) через сервис migrate;
 # postgres поднимается автоматически как зависимость. Запускать при поднятом стеке.
