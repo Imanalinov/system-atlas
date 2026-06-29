@@ -68,6 +68,7 @@ import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
+import { SelectionBounds } from '../components/SelectionBounds';
 import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
@@ -145,10 +146,10 @@ export function EditorPage() {
   const setEdges = useEditorStore((state) => state.setEdges);
   const onNodesChange = useEditorStore((state) => state.onNodesChange);
   const onEdgesChange = useEditorStore((state) => state.onEdgesChange);
-  const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
-  const selectedEdgeId = useEditorStore((state) => state.selectedEdgeId);
-  const setSelectedNodeId = useEditorStore((state) => state.setSelectedNodeId);
-  const setSelectedEdgeId = useEditorStore((state) => state.setSelectedEdgeId);
+  const selectedNodeIds = useEditorStore((state) => state.selectedNodeIds);
+  const selectedEdgeIds = useEditorStore((state) => state.selectedEdgeIds);
+  const setSelection = useEditorStore((state) => state.setSelection);
+  const clearSelection = useEditorStore((state) => state.clearSelection);
   const tool = useEditorStore((state) => state.tool);
   const setTool = useEditorStore((state) => state.setTool);
   const resetBoard = useEditorStore((state) => state.resetBoard);
@@ -241,13 +242,21 @@ export function EditorPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagramId, setEdges, setNodes]);
 
+  // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
+  const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
+  const isGroupSelection = totalSelected > 1;
+  const selectedNodeId =
+    totalSelected === 1 && selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
+  const selectedEdgeId =
+    totalSelected === 1 && selectedEdgeIds.length === 1 ? selectedEdgeIds[0] : null;
+
   const selectedNode = useMemo(
-    () => nodes.find((node) => node.id === selectedNodeId),
+    () => (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : undefined),
     [nodes, selectedNodeId],
   );
 
   const selectedEdge = useMemo(
-    () => edges.find((edge) => edge.id === selectedEdgeId),
+    () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
     [edges, selectedEdgeId],
   );
 
@@ -295,10 +304,12 @@ export function EditorPage() {
 
   const onSelectionChange = useCallback(
     ({ nodes, edges }: OnSelectionChangeParams) => {
-      setSelectedNodeId(nodes[0]?.id ?? null);
-      setSelectedEdgeId(edges[0]?.id ?? null);
+      setSelection(
+        nodes.map((node) => node.id),
+        edges.map((edge) => edge.id),
+      );
     },
-    [setSelectedNodeId, setSelectedEdgeId],
+    [setSelection],
   );
 
   const presetsMap = useMemo(
@@ -432,20 +443,22 @@ export function EditorPage() {
     );
   };
 
+  // Удаляет весь выбор: ноды + связи, привязанные к ним, + явно выбранные связи.
   const deleteSelected = () => {
-    if (selectedNodeId) {
-      setNodes((current) => current.filter((node) => node.id !== selectedNodeId));
-      setEdges((current) =>
-        current.filter((edge) => edge.source !== selectedNodeId && edge.target !== selectedNodeId),
-      );
-      setSelectedNodeId(null);
-      return;
-    }
+    const nodeIds = new Set(selectedNodeIds);
+    const edgeIds = new Set(selectedEdgeIds);
+    if (nodeIds.size === 0 && edgeIds.size === 0) return;
 
-    if (selectedEdgeId) {
-      setEdges((current) => current.filter((edge) => edge.id !== selectedEdgeId));
-      setSelectedEdgeId(null);
+    if (nodeIds.size > 0) {
+      setNodes((current) => current.filter((node) => !nodeIds.has(node.id)));
     }
+    setEdges((current) =>
+      current.filter(
+        (edge) =>
+          !edgeIds.has(edge.id) && !nodeIds.has(edge.source) && !nodeIds.has(edge.target),
+      ),
+    );
+    clearSelection();
   };
 
   const save = async () => {
@@ -899,15 +912,17 @@ export function EditorPage() {
               markerEnd: { type: MarkerType.ArrowClosed },
             }}
             {...toolCanvasProps}
-          />
+          >
+            <SelectionBounds nodeIds={selectedNodeIds} />
+          </AtlasCanvas>
           {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
         </div>
 
-        {selectedNode || selectedEdge ? (
+        {selectedNode || selectedEdge || isGroupSelection ? (
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-              {t('editor.properties')}
+              {isGroupSelection ? t('editor.selection') : t('editor.properties')}
             </p>
             {editable ? (
               <Button
@@ -923,7 +938,11 @@ export function EditorPage() {
             ) : null}
           </div>
 
-          {selectedNode ? (
+          {isGroupSelection ? (
+            <p className="text-muted-foreground text-sm">
+              {t('editor.selectedCount', { count: totalSelected })}
+            </p>
+          ) : selectedNode ? (
             <div className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="block-label">{t('editor.blockLabel')}</Label>

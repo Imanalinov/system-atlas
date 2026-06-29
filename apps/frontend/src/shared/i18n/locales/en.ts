@@ -229,6 +229,12 @@ export const en = {
       swapDirection: 'Swap direction',
       toolSelect: 'Select',
       toolHand: 'Hand',
+      selection: 'Selection',
+      // _few/_many объявлены ради русской плюрализации (en их не использует, см. ru.ts).
+      selectedCount_one: '{{count}} element selected',
+      selectedCount_few: '{{count}} elements selected',
+      selectedCount_many: '{{count}} elements selected',
+      selectedCount_other: '{{count}} elements selected',
     },
     fields: {
       enabled: 'Enabled',

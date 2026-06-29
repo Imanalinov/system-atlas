@@ -19,8 +19,9 @@ const resolveSetValue = <T>(value: SetValue<T>, prev: T): T =>
 type EditorState = {
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];
-  selectedNodeId: string | null;
-  selectedEdgeId: string | null;
+  // Выбор обобщён до групп: списки id выбранных нод и связей (см. backlog #18, шаг 3).
+  selectedNodeIds: string[];
+  selectedEdgeIds: string[];
   // Активный инструмент доски (select/hand и т.д. — см. backlog #18, шаг 2).
   tool: EditorTool;
   // Совместимы по сигнатуре с React Flow useNodesState/useEdgesState (value | updater).
@@ -28,8 +29,9 @@ type EditorState = {
   setEdges: (value: SetValue<CanvasFlowEdge[]>) => void;
   onNodesChange: (changes: NodeChange<CanvasFlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange<CanvasFlowEdge>[]) => void;
-  setSelectedNodeId: (id: string | null) => void;
-  setSelectedEdgeId: (id: string | null) => void;
+  // Синхронизация выбора из React Flow (onSelectionChange) в канон стора.
+  setSelection: (nodeIds: string[], edgeIds: string[]) => void;
+  clearSelection: () => void;
   setTool: (tool: EditorTool) => void;
   // Сброс доски к пустому состоянию (стор глобальный — нужно при открытии другой диаграммы).
   resetBoard: () => void;
@@ -38,8 +40,8 @@ type EditorState = {
 export const useEditorStore = create<EditorState>((set) => ({
   nodes: [],
   edges: [],
-  selectedNodeId: null,
-  selectedEdgeId: null,
+  selectedNodeIds: [],
+  selectedEdgeIds: [],
   tool: 'select',
   setNodes: (value) => set((state) => ({ nodes: resolveSetValue(value, state.nodes) })),
   setEdges: (value) => set((state) => ({ edges: resolveSetValue(value, state.edges) })),
@@ -47,9 +49,16 @@ export const useEditorStore = create<EditorState>((set) => ({
     set((state) => ({ nodes: applyNodeChanges(changes, state.nodes) })),
   onEdgesChange: (changes) =>
     set((state) => ({ edges: applyEdgeChanges(changes, state.edges) })),
-  setSelectedNodeId: (id) => set({ selectedNodeId: id }),
-  setSelectedEdgeId: (id) => set({ selectedEdgeId: id }),
+  setSelection: (nodeIds, edgeIds) =>
+    set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds }),
+  clearSelection: () => set({ selectedNodeIds: [], selectedEdgeIds: [] }),
   setTool: (tool) => set({ tool }),
   resetBoard: () =>
-    set({ nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, tool: 'select' }),
+    set({
+      nodes: [],
+      edges: [],
+      selectedNodeIds: [],
+      selectedEdgeIds: [],
+      tool: 'select',
+    }),
 }));

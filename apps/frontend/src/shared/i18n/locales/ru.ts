@@ -231,6 +231,11 @@ export const ru: typeof en = {
       swapDirection: 'Поменять направление',
       toolSelect: 'Выделение',
       toolHand: 'Рука',
+      selection: 'Выбор',
+      selectedCount_one: 'Выбран {{count}} элемент',
+      selectedCount_few: 'Выбрано {{count}} элемента',
+      selectedCount_many: 'Выбрано {{count}} элементов',
+      selectedCount_other: 'Выбрано {{count}} элементов',
     },
     fields: {
       enabled: 'Включено',
