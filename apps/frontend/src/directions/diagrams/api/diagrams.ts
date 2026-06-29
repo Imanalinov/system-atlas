@@ -9,7 +9,9 @@ import type {
   CanvasFlowNode,
   DiagramDetail,
   EditorDiagram,
+  StickyColor,
 } from '../types/editor';
+import { STICKY_COLOR_KEYS } from '../presets/stickyColors';
 import {
   DEFAULT_MARKER_END,
   DEFAULT_MARKER_START,
@@ -103,6 +105,24 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       };
     }
 
+    // Стикер (kind='sticky') — отдельный nodeType с цветом и размером (#18 шаг 5).
+    if (node.metadata?.kind === 'sticky') {
+      const color = node.metadata?.color;
+      return {
+        id: node.id,
+        type: 'stickyNode',
+        position: { x: node.positionX, y: node.positionY },
+        ...(typeof node.metadata?.width === 'number' ? { width: node.metadata.width } : {}),
+        ...(typeof node.metadata?.height === 'number' ? { height: node.metadata.height } : {}),
+        data: {
+          text: typeof node.metadata?.text === 'string' ? node.metadata.text : node.title,
+          color: STICKY_COLOR_KEYS.includes(color as StickyColor)
+            ? (color as StickyColor)
+            : undefined,
+        },
+      };
+    }
+
     return {
       id: node.id,
       type: 'diagramNode',
@@ -189,6 +209,25 @@ const toNodePayload = (node: CanvasFlowNode): UpdateDiagramPayload['nodes'][numb
         text,
         ...(typeof node.data.fontSize === 'number' ? { fontSize: node.data.fontSize } : {}),
         ...(node.data.align ? { align: node.data.align } : {}),
+      },
+    };
+  }
+
+  if (node.type === 'stickyNode') {
+    const text = node.data.text ?? '';
+    return {
+      id: node.id,
+      type: 'sticky',
+      title: text.trim().slice(0, 200) || 'Sticky',
+      positionX: node.position.x,
+      positionY: node.position.y,
+      metadata: {
+        kind: 'sticky',
+        text,
+        ...(node.data.color ? { color: node.data.color } : {}),
+        // Размер стикера после ресайза (как у блока) — только при явном node.width/height.
+        ...(typeof node.width === 'number' ? { width: node.width } : {}),
+        ...(typeof node.height === 'number' ? { height: node.height } : {}),
       },
     };
   }

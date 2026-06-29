@@ -77,7 +77,13 @@ import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { SelectionBounds } from '../components/SelectionBounds';
+import { StickyNode, STICKY_DEFAULT_SIZE } from '../components/StickyNode';
 import { TextNode, DEFAULT_TEXT_FONT_SIZE } from '../components/TextNode';
+import {
+  DEFAULT_STICKY_COLOR,
+  STICKY_COLORS,
+  STICKY_COLOR_KEYS,
+} from '../presets/stickyColors';
 import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
@@ -96,13 +102,13 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
+  CanvasStickyData,
   CanvasTextData,
-  CanvasTextNode,
   EditorDiagram,
   TextAlign,
 } from '../types/editor';
 
-const nodeTypes = { diagramNode: DiagramNode, textNode: TextNode };
+const nodeTypes = { diagramNode: DiagramNode, textNode: TextNode, stickyNode: StickyNode };
 const edgeTypes = { labeled: LabeledEdge };
 
 type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
@@ -269,9 +275,10 @@ export function EditorPage() {
     [nodes, selectedNodeId],
   );
 
-  // Узкие проекции выбранной ноды по типу: Properties рисует свою панель для блока и для текста.
+  // Узкие проекции выбранной ноды по типу: Properties рисует свою панель под каждый тип.
   const selectedBlockNode = selectedNode?.type === 'diagramNode' ? selectedNode : undefined;
   const selectedTextNode = selectedNode?.type === 'textNode' ? selectedNode : undefined;
+  const selectedStickyNode = selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
 
   const selectedEdge = useMemo(
     () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
@@ -378,20 +385,31 @@ export function EditorPage() {
     setNodes((current) => [...current, newNode]);
   };
 
-  // В режиме text клик по пустому холсту ставит текст-ноду в точке клика и возвращает инструмент select.
+  // В режиме text/sticky клик по пустому холсту ставит элемент в точке клика и возвращает select.
   const handlePaneClick = (event: ReactMouseEvent) => {
-    if (tool !== 'text' || !editable) return;
+    if (!editable || (tool !== 'text' && tool !== 'sticky')) return;
     const instance = rfInstance.current;
     if (!instance) return;
 
     const position = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    const newNode: CanvasTextNode = {
-      id: `text-${Date.now()}`,
-      type: 'textNode',
-      position,
-      data: { text: '' },
-      selected: true,
-    };
+    const newNode: CanvasFlowNode =
+      tool === 'sticky'
+        ? {
+            id: `sticky-${Date.now()}`,
+            type: 'stickyNode',
+            position,
+            width: STICKY_DEFAULT_SIZE,
+            height: STICKY_DEFAULT_SIZE,
+            data: { text: '', color: DEFAULT_STICKY_COLOR },
+            selected: true,
+          }
+        : {
+            id: `text-${Date.now()}`,
+            type: 'textNode',
+            position,
+            data: { text: '' },
+            selected: true,
+          };
     setNodes((current) => [...current, newNode]);
     setTool('select');
   };
@@ -450,6 +468,18 @@ export function EditorPage() {
     setNodes((current) =>
       current.map((node) =>
         node.id === selectedNodeId && node.type === 'textNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  // Патч выбранного стикера (цвет).
+  const updateSelectedStickyNode = (patch: Partial<CanvasStickyData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'stickyNode'
           ? { ...node, data: { ...node.data, ...patch } }
           : node,
       ),
@@ -561,6 +591,7 @@ export function EditorPage() {
       if (key === 'v') setTool('select');
       else if (key === 'h') setTool('hand');
       else if (key === 't') setTool('text');
+      else if (key === 's') setTool('sticky');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -612,12 +643,12 @@ export function EditorPage() {
           elementsSelectable: false,
           className: 'cursor-grab active:cursor-grabbing',
         }
-      : tool === 'text'
+      : tool === 'text' || tool === 'sticky'
         ? {
-            // Режим расстановки текста: клик по холсту создаёт текст-ноду (handlePaneClick).
+            // Режим расстановки: клик по холсту создаёт элемент (handlePaneClick).
             selectionOnDrag: false,
             nodesDraggable: false,
-            className: 'cursor-text',
+            className: tool === 'text' ? 'cursor-text' : 'cursor-copy',
           }
         : {
             nodesDraggable: editable,
@@ -1067,6 +1098,31 @@ export function EditorPage() {
                     <SelectItem value="right">{t('editor.textAlignRight')}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          ) : selectedStickyNode ? (
+            <div className="grid gap-2">
+              <Label>{t('editor.stickyColor')}</Label>
+              <div className="flex flex-wrap gap-2">
+                {STICKY_COLOR_KEYS.map((color) => {
+                  const active = (selectedStickyNode.data.color ?? DEFAULT_STICKY_COLOR) === color;
+
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => updateSelectedStickyNode({ color })}
+                      aria-label={color}
+                      aria-pressed={active}
+                      className={cn(
+                        'size-7 rounded-md border transition-transform',
+                        STICKY_COLORS[color],
+                        active ? 'ring-primary scale-110 ring-2' : 'hover:scale-105',
+                      )}
+                    />
+                  );
+                })}
               </div>
             </div>
           ) : selectedEdge ? (

@@ -230,11 +230,13 @@ export const en = {
       toolSelect: 'Select',
       toolHand: 'Hand',
       toolText: 'Text',
+      toolSticky: 'Sticky note',
       textFontSize: 'Font size',
       textAlign: 'Alignment',
       textAlignLeft: 'Left',
       textAlignCenter: 'Center',
       textAlignRight: 'Right',
+      stickyColor: 'Color',
       selection: 'Selection',
       // _few/_many объявлены ради русской плюрализации (en их не использует, см. ru.ts).
       selectedCount_one: '{{count}} element selected',

@@ -95,8 +95,19 @@ export type CanvasTextData = Record<string, unknown> & {
 
 export type CanvasTextNode = Node<CanvasTextData, 'textNode'>;
 
+// Цвет стикера — ключ из курируемой палитры (см. components/StickyNode.tsx).
+export type StickyColor = 'yellow' | 'green' | 'blue' | 'pink' | 'gray';
+
+// Данные стикер-элемента доски. Хранятся в DiagramNode.metadata (kind='sticky'), без миграции.
+export type CanvasStickyData = Record<string, unknown> & {
+  text: string;
+  color?: StickyColor;
+};
+
+export type CanvasStickyNode = Node<CanvasStickyData, 'stickyNode'>;
+
 // Каноничная нода доски — дискриминированное объединение по nodeType.
-export type CanvasFlowNode = CanvasBlockNode | CanvasTextNode;
+export type CanvasFlowNode = CanvasBlockNode | CanvasTextNode | CanvasStickyNode;
 
 // Точка перегиба связи в координатах полотна (flow coordinates).
 export type CanvasEdgePoint = {
