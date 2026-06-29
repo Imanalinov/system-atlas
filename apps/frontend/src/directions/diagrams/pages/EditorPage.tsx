@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react';
 import {
   ArrowLeftRight,
+  Copy,
   FilePlus2,
   FileText,
   Files,
@@ -140,6 +141,20 @@ type AccessMeta = {
 // Активная секция левого aside редактора: список диаграмм или палитра блоков.
 type EditorPanel = 'diagrams' | 'blocks';
 
+type CanvasContextMenu =
+  | {
+      kind: 'node';
+      nodeId: string;
+      x: number;
+      y: number;
+    }
+  | {
+      kind: 'edge';
+      edgeId: string;
+      x: number;
+      y: number;
+    };
+
 const ASIDE_PANEL_KEY = 'editor:aside:panel';
 const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 
@@ -151,6 +166,10 @@ const readStoredPanel = (): EditorPanel => {
 
 const readStoredCollapsed = (): boolean =>
   localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1';
+
+const isInputLikeTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 export function EditorPage() {
   const { t } = useTranslation(['diagrams', 'common']);
@@ -176,6 +195,7 @@ export function EditorPage() {
   const [paletteSearch, setPaletteSearch] = useState('');
   const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [presetsError, setPresetsError] = useState('');
+  const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenu | null>(null);
   const [editable, setEditable] = useState(true);
   const [title, setTitle] = useState(() => t('editor.untitled'));
   // Канонический state доски (ноды/связи/выбор) живёт в editor-store; RF — слой рендера (#18).
@@ -310,6 +330,22 @@ export function EditorPage() {
   const selectedEdge = useMemo(
     () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
     [edges, selectedEdgeId],
+  );
+
+  const contextMenuNode = useMemo(
+    () =>
+      canvasContextMenu?.kind === 'node'
+        ? nodes.find((node) => node.id === canvasContextMenu.nodeId)
+        : undefined,
+    [canvasContextMenu, nodes],
+  );
+
+  const contextMenuEdge = useMemo(
+    () =>
+      canvasContextMenu?.kind === 'edge'
+        ? edges.find((edge) => edge.id === canvasContextMenu.edgeId)
+        : undefined,
+    [canvasContextMenu, edges],
   );
 
   const selectedPreset = presets.find(
@@ -449,6 +485,7 @@ export function EditorPage() {
   };
 
   const handlePaneClick = (event: ReactMouseEvent) => {
+    setCanvasContextMenu(null);
     if (!editable || (tool !== 'text' && tool !== 'sticky' && tool !== 'shape')) return;
     const instance = rfInstance.current;
     if (!instance) return;
@@ -457,6 +494,39 @@ export function EditorPage() {
     takeSnapshot();
     setNodes((current) => [...current, buildPlacedNode(tool, position)]);
     setTool('select');
+  };
+
+  const openNodeContextMenu = (event: ReactMouseEvent, node: CanvasFlowNode) => {
+    if (!editable) return;
+    if (isInputLikeTarget(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!selectedNodeIds.includes(node.id)) {
+      selectOnlyNode(node.id);
+    }
+    setCanvasContextMenu({
+      kind: 'node',
+      nodeId: node.id,
+      x: event.clientX,
+      y: event.clientY,
+    });
+  };
+
+  const openEdgeContextMenu = (event: ReactMouseEvent, edge: CanvasFlowEdge) => {
+    if (!editable) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!selectedEdgeIds.includes(edge.id)) {
+      selectOnlyEdge(edge.id);
+    }
+    setCanvasContextMenu({
+      kind: 'edge',
+      edgeId: edge.id,
+      x: event.clientX,
+      y: event.clientY,
+    });
   };
 
   // Переключает «избранное» у пресета: оптимистично обновляем флаг и синхронизируем с backend.
@@ -552,6 +622,120 @@ export function EditorPage() {
     );
   };
 
+  const selectOnlyNode = (nodeId: string) => {
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === nodeId
+          ? { ...node, selected: true }
+          : node.selected
+            ? { ...node, selected: false }
+            : node,
+      ),
+    );
+    setEdges((current) =>
+      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+    );
+    setSelection([nodeId], []);
+  };
+
+  const selectOnlyEdge = (edgeId: string) => {
+    setNodes((current) =>
+      current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? { ...edge, selected: true }
+          : edge.selected
+            ? { ...edge, selected: false }
+            : edge,
+      ),
+    );
+    setSelection([], [edgeId]);
+  };
+
+  const cloneNode = (node: CanvasFlowNode, id: string): CanvasFlowNode => {
+    const position = { x: node.position.x + 32, y: node.position.y + 32 };
+    const base = {
+      ...node,
+      id,
+      position,
+      selected: true,
+    };
+
+    switch (node.type) {
+      case 'diagramNode':
+        return {
+          ...base,
+          type: 'diagramNode',
+          data: {
+            ...node.data,
+            fields: { ...(node.data.fields ?? {}) },
+          },
+        };
+      case 'textNode':
+        return { ...base, type: 'textNode', data: { ...node.data } };
+      case 'stickyNode':
+        return { ...base, type: 'stickyNode', data: { ...node.data } };
+      case 'shapeNode':
+        return { ...base, type: 'shapeNode', data: { ...node.data } };
+    }
+  };
+
+  const duplicateNode = (nodeId: string) => {
+    const node = nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+
+    const duplicatedId = `${node.id}-copy-${Date.now()}`;
+    const duplicated = cloneNode(node, duplicatedId);
+    takeSnapshot();
+    setNodes((current) => [
+      ...current.map((item) => (item.selected ? { ...item, selected: false } : item)),
+      duplicated,
+    ]);
+    setEdges((current) =>
+      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+    );
+    setSelection([duplicatedId], []);
+    setCanvasContextMenu(null);
+  };
+
+  const deleteNodeById = (nodeId: string) => {
+    takeSnapshot();
+    setNodes((current) => current.filter((node) => node.id !== nodeId));
+    setEdges((current) =>
+      current.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+    );
+    clearSelection();
+    setCanvasContextMenu(null);
+  };
+
+  const deleteEdgeById = (edgeId: string) => {
+    takeSnapshot();
+    setEdges((current) => current.filter((edge) => edge.id !== edgeId));
+    clearSelection();
+    setCanvasContextMenu(null);
+  };
+
+  const deleteContextTarget = () => {
+    if (!canvasContextMenu) return;
+
+    if (
+      (canvasContextMenu.kind === 'node' && selectedNodeIds.includes(canvasContextMenu.nodeId)) ||
+      (canvasContextMenu.kind === 'edge' && selectedEdgeIds.includes(canvasContextMenu.edgeId))
+    ) {
+      deleteSelected();
+      setCanvasContextMenu(null);
+      return;
+    }
+
+    if (canvasContextMenu.kind === 'node') {
+      deleteNodeById(canvasContextMenu.nodeId);
+      return;
+    }
+    deleteEdgeById(canvasContextMenu.edgeId);
+  };
+
   // Снимок перед редактированием поля в Properties: один шаг истории на один фокус поля.
   const beginPropertyEdit = (key: string) => {
     if (!editable || propertyEditSnapshotRef.current === key) {
@@ -575,12 +759,11 @@ export function EditorPage() {
   };
 
   // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
-  const swapSelectedEdgeDirection = () => {
-    if (!selectedEdgeId) return;
+  const swapEdgeDirection = (edgeId: string) => {
     takeSnapshot();
     setEdges((current) =>
       current.map((edge) =>
-        edge.id === selectedEdgeId
+        edge.id === edgeId
           ? {
               ...edge,
               source: edge.target,
@@ -593,6 +776,17 @@ export function EditorPage() {
           : edge,
       ),
     );
+  };
+
+  const swapSelectedEdgeDirection = () => {
+    if (!selectedEdgeId) return;
+    swapEdgeDirection(selectedEdgeId);
+  };
+
+  const swapContextEdgeDirection = () => {
+    if (canvasContextMenu?.kind !== 'edge') return;
+    swapEdgeDirection(canvasContextMenu.edgeId);
+    setCanvasContextMenu(null);
   };
 
   // Удаляет весь выбор: ноды + связи, привязанные к ним, + явно выбранные связи.
@@ -652,15 +846,33 @@ export function EditorPage() {
     localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed ? '1' : '0');
   }, [asideCollapsed]);
 
+  useEffect(() => {
+    if (!canvasContextMenu) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCanvasContextMenu(null);
+      }
+    };
+    const close = () => setCanvasContextMenu(null);
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('click', close);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('click', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [canvasContextMenu]);
+
   // Хоткеи инструментов (FigJam-стиль) + undo/redo. Игнорируем ввод в полях.
   useEffect(() => {
     if (!editable) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      const inField = Boolean(
-        target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)),
-      );
+      const inField = isInputLikeTarget(target);
 
       // Undo/redo: Cmd/Ctrl+Z (redo — +Shift или Ctrl+Y). В полях не трогаем — там нативный undo.
       if ((event.metaKey || event.ctrlKey) && !inField) {
@@ -1114,6 +1326,8 @@ export function EditorPage() {
             onReconnect={editable ? onReconnect : undefined}
             edgesReconnectable={editable}
             onSelectionChange={onSelectionChange}
+            onNodeContextMenu={openNodeContextMenu}
+            onEdgeContextMenu={openEdgeContextMenu}
             onInit={(instance) => {
               rfInstance.current = instance;
             }}
@@ -1131,6 +1345,48 @@ export function EditorPage() {
             <SelectionBounds nodeIds={selectedNodeIds} />
           </AtlasCanvas>
           {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
+          {editable && canvasContextMenu ? (
+            <div
+              className="bg-popover text-popover-foreground fixed z-50 min-w-40 overflow-hidden rounded-md border p-1 shadow-md"
+              style={{
+                left: canvasContextMenu.x,
+                top: canvasContextMenu.y,
+              }}
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              {canvasContextMenu.kind === 'node' && contextMenuNode ? (
+                <button
+                  type="button"
+                  className="hover:bg-accent hover:text-accent-foreground flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                  onClick={() => duplicateNode(contextMenuNode.id)}
+                >
+                  <Copy className="size-4" />
+                  {t('editor.duplicate')}
+                </button>
+              ) : null}
+
+              {canvasContextMenu.kind === 'edge' && contextMenuEdge ? (
+                <button
+                  type="button"
+                  className="hover:bg-accent hover:text-accent-foreground flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                  onClick={swapContextEdgeDirection}
+                >
+                  <ArrowLeftRight className="size-4" />
+                  {t('editor.swapDirection')}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                className="text-destructive hover:bg-destructive/10 flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                onClick={deleteContextTarget}
+              >
+                <Trash2 className="size-4" />
+                {t('editor.delete')}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {selectedNode || selectedEdge || isGroupSelection ? (

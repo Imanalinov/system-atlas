@@ -220,6 +220,8 @@ export const ru: typeof en = {
       deleteDescription: 'Удаление диаграммы необратимо.',
       deleting: 'Удаляем...',
       properties: 'Свойства',
+      duplicate: 'Дублировать',
+      delete: 'Удалить',
       deleteSelected: 'Удалить выбранное',
       blockLabel: 'Подпись блока',
       note: 'Заметка',

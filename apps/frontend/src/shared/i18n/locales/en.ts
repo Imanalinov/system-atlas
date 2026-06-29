@@ -218,6 +218,8 @@ export const en = {
       deleteDescription: 'Deleting a diagram is irreversible.',
       deleting: 'Deleting...',
       properties: 'Properties',
+      duplicate: 'Duplicate',
+      delete: 'Delete',
       deleteSelected: 'Delete selected',
       blockLabel: 'Block label',
       note: 'Note',
