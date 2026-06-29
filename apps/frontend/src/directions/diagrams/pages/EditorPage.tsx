@@ -88,14 +88,6 @@ import {
   STICKY_COLORS,
   STICKY_COLOR_KEYS,
 } from '../presets/stickyColors';
-import {
-  DEFAULT_SHAPE_COLOR,
-  DEFAULT_SHAPE_KIND,
-  SHAPE_DEFAULT_HEIGHT,
-  SHAPE_DEFAULT_WIDTH,
-  SHAPE_KINDS,
-  SHAPE_SWATCH,
-} from '../presets/shapes';
 import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
@@ -114,11 +106,9 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
-  CanvasShapeData,
   CanvasStickyData,
   CanvasTextData,
   EditorDiagram,
-  ShapeKind,
   TextAlign,
 } from '../types/editor';
 
@@ -325,7 +315,6 @@ export function EditorPage() {
   const selectedBlockNode = selectedNode?.type === 'diagramNode' ? selectedNode : undefined;
   const selectedTextNode = selectedNode?.type === 'textNode' ? selectedNode : undefined;
   const selectedStickyNode = selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
-  const selectedShapeNode = selectedNode?.type === 'shapeNode' ? selectedNode : undefined;
 
   const selectedEdge = useMemo(
     () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
@@ -451,8 +440,8 @@ export function EditorPage() {
     setNodes((current) => [...current, newNode]);
   };
 
-  // В режиме text/sticky/shape клик по пустому холсту ставит элемент в точке клика и возвращает select.
-  const buildPlacedNode = (tool: 'text' | 'sticky' | 'shape', position: { x: number; y: number }): CanvasFlowNode => {
+  // В режиме text/sticky клик по пустому холсту ставит элемент в точке клика и возвращает select.
+  const buildPlacedNode = (tool: 'text' | 'sticky', position: { x: number; y: number }): CanvasFlowNode => {
     if (tool === 'sticky') {
       return {
         id: `sticky-${Date.now()}`,
@@ -461,17 +450,6 @@ export function EditorPage() {
         width: STICKY_DEFAULT_SIZE,
         height: STICKY_DEFAULT_SIZE,
         data: { text: '', color: DEFAULT_STICKY_COLOR },
-        selected: true,
-      };
-    }
-    if (tool === 'shape') {
-      return {
-        id: `shape-${Date.now()}`,
-        type: 'shapeNode',
-        position,
-        width: SHAPE_DEFAULT_WIDTH,
-        height: SHAPE_DEFAULT_HEIGHT,
-        data: { shape: DEFAULT_SHAPE_KIND, color: DEFAULT_SHAPE_COLOR },
         selected: true,
       };
     }
@@ -486,7 +464,7 @@ export function EditorPage() {
 
   const handlePaneClick = (event: ReactMouseEvent) => {
     setCanvasContextMenu(null);
-    if (!editable || (tool !== 'text' && tool !== 'sticky' && tool !== 'shape')) return;
+    if (!editable || (tool !== 'text' && tool !== 'sticky')) return;
     const instance = rfInstance.current;
     if (!instance) return;
 
@@ -595,18 +573,6 @@ export function EditorPage() {
     setNodes((current) =>
       current.map((node) =>
         node.id === selectedNodeId && node.type === 'stickyNode'
-          ? { ...node, data: { ...node.data, ...patch } }
-          : node,
-      ),
-    );
-  };
-
-  // Патч выбранной фигуры (тип фигуры, цвет обводки).
-  const updateSelectedShapeNode = (patch: Partial<CanvasShapeData>) => {
-    if (!selectedNodeId) return;
-    setNodes((current) =>
-      current.map((node) =>
-        node.id === selectedNodeId && node.type === 'shapeNode'
           ? { ...node, data: { ...node.data, ...patch } }
           : node,
       ),
@@ -898,7 +864,6 @@ export function EditorPage() {
       else if (key === 'h') setTool('hand');
       else if (key === 't') setTool('text');
       else if (key === 's') setTool('sticky');
-      else if (key === 'r') setTool('shape');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -950,7 +915,7 @@ export function EditorPage() {
           elementsSelectable: false,
           className: 'cursor-grab active:cursor-grabbing',
         }
-      : tool === 'text' || tool === 'sticky' || tool === 'shape'
+      : tool === 'text' || tool === 'sticky'
         ? {
             // Режим расстановки: клик по холсту создаёт элемент (handlePaneClick).
             selectionOnDrag: false,
@@ -1519,60 +1484,6 @@ export function EditorPage() {
                     />
                   );
                 })}
-              </div>
-            </div>
-          ) : selectedShapeNode ? (
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="shape-kind">{t('editor.shapeKind')}</Label>
-                <Select
-                  value={selectedShapeNode.data.shape}
-                  onValueChange={(value) => {
-                    beginPropertyEdit(`node:${selectedShapeNode.id}:shape`);
-                    updateSelectedShapeNode({ shape: value as ShapeKind });
-                    endPropertyEdit();
-                  }}
-                  disabled={!editable}
-                >
-                  <SelectTrigger id="shape-kind" className="w-full" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHAPE_KINDS.map((kind) => (
-                      <SelectItem key={kind} value={kind}>
-                        {t(`editor.shape_${kind}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>{t('editor.shapeColor')}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {STICKY_COLOR_KEYS.map((color) => {
-                    const active = (selectedShapeNode.data.color ?? DEFAULT_SHAPE_COLOR) === color;
-
-                    return (
-                      <button
-                        key={color}
-                        type="button"
-                        disabled={!editable}
-                        onClick={() => {
-                          beginPropertyEdit(`node:${selectedShapeNode.id}:color`);
-                          updateSelectedShapeNode({ color });
-                          endPropertyEdit();
-                        }}
-                        aria-label={color}
-                        aria-pressed={active}
-                        className={cn(
-                          'size-7 rounded-md border transition-transform',
-                          SHAPE_SWATCH[color],
-                          active ? 'ring-primary scale-110 ring-2' : 'hover:scale-105',
-                        )}
-                      />
-                    );
-                  })}
-                </div>
               </div>
             </div>
           ) : selectedEdge ? (

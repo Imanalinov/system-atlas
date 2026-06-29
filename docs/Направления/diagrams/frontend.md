@@ -190,7 +190,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Правый клик по элементу на canvas (`EditorPage`) открывает лёгкое контекстное меню по координатам курсора. Меню доступно только в `editable` режиме; в read-only оно не перехватывает взаимодействие. Правый клик по пустому месту остаётся частью Figma-like навигации (`panOnDrag: [1, 2]`) и не открывает меню.
 
-- Правый клик по ноде (`diagramNode`, `textNode`, `stickyNode`, `shapeNode`) выбирает её, если она не входила в текущий выбор, и показывает действия **Duplicate** / **Delete**.
+- Правый клик по ноде (`diagramNode`, `textNode`, `stickyNode`; старые `shapeNode` тоже поддерживаются при открытии существующих данных) выбирает её, если она не входила в текущий выбор, и показывает действия **Duplicate** / **Delete**.
 - Правый клик по связи выбирает её, если она не входила в текущий выбор, и показывает **Swap direction** / **Delete**.
 - Если элемент уже входит в групповой выбор, delete из меню удаляет весь текущий выбор через общий `deleteSelected()`.
 - Все действия пишут в историю изменений через `takeSnapshot()`, поэтому откатываются через undo/redo.
@@ -225,7 +225,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Шаг 1 сделан (#18): канон доски (ноды, связи, выбор) вынесен из локального `useState`/`useNodesState`/`useEdgesState` `EditorPage` в `store/editorStore.ts` (Zustand). Сеттеры стора повторяют сигнатуру React-сеттеров (`value | updater`), а `onNodesChange`/`onEdgesChange` реализованы через `applyNodeChanges`/`applyEdgeChanges` — поэтому контролируемый режим React Flow продолжает эмитить правки (в т.ч. `replace` от `useReactFlow().setEdges` в `LabeledEdge`) через `onEdgesChange`, и поведение не изменилось. Стор глобальный (один редактор открыт за раз); `resetBoard()` чистит доску при открытии другой диаграммы.
 
-Шаг 2 сделан (#18): в стор добавлены `tool: EditorTool` и `setTool` (`resetBoard()` возвращает инструмент в `select`). Тип `EditorTool` — юнион `select/hand/text/sticky/connector/shape`; пока активны `select`/`hand`, остальные значения зарезервированы под следующие шаги. Плавающий `Toolbar` (`components/Toolbar.tsx`) рендерится поверх канвы только при `editable` и задаёт инструмент; есть хоткеи `V`/`H`. Из инструмента `EditorPage` выводит пропсы навигации React Flow: `hand` — `panOnDrag: true` (pan левой кнопкой по всему холсту), `selectionOnDrag: false`, `nodesDraggable`/`elementsSelectable: false`, курсор `grab`; `select` — дефолтное поведение канвы (`nodesDraggable` по роли, рамка выделения). `AtlasCanvas` остаётся generic — пропсы инструмента переопределяют `figmaNavigationDefaults`, т.к. спредятся после них.
+Шаг 2 сделан (#18): в стор добавлены `tool: EditorTool` и `setTool` (`resetBoard()` возвращает инструмент в `select`). Тип `EditorTool` — юнион `select/hand/text/sticky/connector`; активны `select/hand/text/sticky`, а `connector` остаётся handle-based без отдельного режима. Плавающий `Toolbar` (`components/Toolbar.tsx`) рендерится поверх канвы только при `editable` и задаёт инструмент; есть хоткеи `V`/`H`/`T`/`S`. Из инструмента `EditorPage` выводит пропсы навигации React Flow: `hand` — `panOnDrag: true` (pan левой кнопкой по всему холсту), `selectionOnDrag: false`, `nodesDraggable`/`elementsSelectable: false`, курсор `grab`; `select` — дефолтное поведение канвы (`nodesDraggable` по роли, рамка выделения). `AtlasCanvas` остаётся generic — пропсы инструмента переопределяют `figmaNavigationDefaults`, т.к. спредятся после них.
 
 Шаг 3 сделан (#18): выбор обобщён до групп. В сторе вместо одиночных `selectedNodeId/selectedEdgeId` — массивы `selectedNodeIds/selectedEdgeIds` с `setSelection`/`clearSelection`; `onSelectionChange` React Flow синхронизирует их в канон. Properties-панель `EditorPage` показывает один элемент только при ровно одном выбранном (нода или связь); при группе (`>1`) — заголовок «Выбор» и счётчик, а кнопка удаления в шапке (`deleteSelected`) чистит весь выбор: ноды + связи, привязанные к ним по `source`/`target`, + явно выбранные связи. Групповой bbox рисует `components/SelectionBounds.tsx` — пунктирный прямоугольник вокруг нод (показывается от 2 нод), позиционируется в координатах полотна через `ViewportPortal`, а размеры берёт из internal-стора RF (`useStore` → `nodeLookup`, `internals.positionAbsolute` + `measured`), поэтому автоматически трекает pan/zoom. Рамка выделения по drag и shift-клик — встроенное поведение React Flow (включено в навигации #15).
 
@@ -233,27 +233,27 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Шаг 5 сделан (#18): добавлен элемент `sticky` (цветной стикер). Объединение нод расширено до `CanvasBlockNode | CanvasTextNode | CanvasStickyNode`; рендер — `components/StickyNode.tsx` (инлайн-`textarea` как у текста, плюс цветной фон и ресайз через `NodeResizer` с сохранением размера в metadata). Палитра цветов вынесена в data-модуль `presets/stickyColors.ts` (`STICKY_COLORS`/`STICKY_COLOR_KEYS`/`DEFAULT_STICKY_COLOR`) — по аналогии с `accents.ts`/`icons.ts`. Инструмент `sticky` в Toolbar (иконка `StickyNote`, хоткей `S`): click-to-place ставит стикер дефолтного размера (`handlePaneClick` обобщён на text+sticky) и возвращает `select`. Properties стикера — выбор цвета свотчами (`updateSelectedStickyNode`). Хранение — `DiagramNode` c `metadata.kind='sticky'` (текст в `metadata.text`, цвет/размер в metadata), маппинг там же, см. [backend.md](backend.md).
 
-Шаг 6 сделан (#18, финал): добавлен элемент `shape` (фигуры `rectangle`/`ellipse`/`diamond`/`arrow`). Объединение нод расширено до четырёх типов (`+ CanvasShapeNode`); рендер — `components/ShapeNode.tsx` через SVG (`viewBox 0..100`, `preserveAspectRatio=none`, `vector-effect=non-scaling-stroke`), ресайз через `NodeResizer`. Реестр фигур и цветов обводки — data-модуль `presets/shapes.ts` (`SHAPE_KINDS`, `SHAPE_STROKE`/`SHAPE_SWATCH`, дефолты). Инструмент `shape` в Toolbar (иконка `Square`, хоткей `R`): click-to-place ставит прямоугольник по умолчанию (`handlePaneClick` обобщён на text/sticky/shape), тип фигуры и цвет меняются в Properties (`updateSelectedShapeNode`). Хранение — `DiagramNode` c `metadata.kind='shape'` (тип в `metadata.shape`, цвет/размер в metadata), см. [backend.md](backend.md).
+Предыдущий шаг 6 (#18): элемент `shape` (фигуры `rectangle`/`ellipse`/`diamond`/`arrow`) был добавлен в редактор, но текущим решением инструмент фигур убран из UI. Новые фигуры больше нельзя создать через Toolbar, хоткей `R` отключён, а Properties-панель больше не показывает настройки shape. Совместимость чтения старых `shapeNode` оставлена: `ShapeNode` и маппинг `metadata.kind='shape'` остаются, чтобы ранее сохранённые диаграммы открывались без потери данных.
 
 Инструмент `connector` решено отдельным режимом не вводить: связи между блоками создаются перетаскиванием от хэндла к хэндлу (#1/#17), этого достаточно. Значение `'connector'` остаётся в типе `EditorTool` как задел, но в Toolbar не выводится. На этом последовательность шагов #18 завершена.
 
 Состояние (`editorStore`):
 
-- Элементы доски как в брифе — **blocks / lines / stickers / shapes** (+ text). Каноническое представление — нормализованная мапа `byId` с дискриминатором `kind`, а `blocks()/lines()/stickers()/shapes()` — селекторы по `kind` (даёт и плоские коллекции из брифа, и единую модель выбора/z-порядка).
+- Элементы доски в текущем editor UI — **blocks / lines / stickers / text**. Shape-элементы оставлены только как backward-compatible отображение старых данных.
 - Выбор — `selectedIds: ElementId[]` (обобщение текущих `selectedNodeId`/`selectedEdgeId` до групп).
-- Инструмент — `tool: 'select' | 'hand' | 'text' | 'sticky' | 'connector' | 'shape'`.
+- Инструмент — `tool: 'select' | 'hand' | 'text' | 'sticky' | 'connector'`.
 - Вьюпорт — `{ x, y, zoom }`.
 - История изменений — `past/future` стек в `editorStore` для undo/redo. Снимок хранит канон доски (`nodes/edges`) без выбора и инструмента; загрузка/сохранение диаграммы сбрасывает историю. Drag/resize и перетаскивание подписи/точек связи группируются в один шаг, property-панель создаёт один шаг на редактирование поля. Хоткеи: `Cmd/Ctrl+Z` — undo, `Cmd/Ctrl+Shift+Z` или `Ctrl+Y` — redo; в полях ввода остаётся нативный undo.
 - Действия — `addElement`/`updateElement`/`removeElement`/`moveElement`, `select`/`clearSelection`, `setTool`, `setViewport`.
 
 React Flow как слой рендера:
 
-- Store → производные `nodes` (blocks/stickers/shapes/text) и `edges` (lines) через мемо-селекторы; типы доски — это разные `nodeType`-компоненты (`DiagramNode` для блока + будущие `StickyNode`/`ShapeNode`/`TextNode`), связи — `LabeledEdge`.
+- Store → производные `nodes` (blocks/stickers/text, плюс legacy shapes) и `edges` (lines) через мемо-селекторы; типы доски — это разные `nodeType`-компоненты (`DiagramNode` для блока, `StickyNode`, `TextNode`, legacy `ShapeNode`), связи — `LabeledEdge`.
 - Колбэки React Flow (`onNodesChange`/`onConnect`/`onSelectionChange`/`onMoveEnd`) диспатчат изменения обратно в store (позиции, размеры, выбор, вьюпорт). Линии остаются подключёнными к блокам, т.к. ссылаются на их `id` — геометрия пересчитывается при перемещении блока.
 
 Инструменты (`tool`):
 
-- `select` — выбор/перетаскивание (дефолт); `hand` — pan везде, выбор выключен; `text`/`sticky`/`shape` — click-to-place (создание элемента в точке клика и возврат в `select`); `connector` — drag от блока к блоку создаёт линию.
+- `select` — выбор/перетаскивание (дефолт); `hand` — pan везде, выбор выключен; `text`/`sticky` — click-to-place (создание элемента в точке клика и возврат в `select`); `connector` — drag от блока к блоку создаёт линию.
 - Плавающий `Toolbar` (новый компонент) задаёт `tool`; курсор и интерактивные флаги React Flow зависят от `tool`.
 
 Выбор и control points (правило FigJam):
@@ -261,9 +261,9 @@ React Flow как слой рендера:
 - Control points показываются **только у выбранного** элемента и рисуются его компонентом по типу: блок — `NodeResizer` (#16), линия — концы привязки + точки перегиба (#12, #17). У невыбранных скрыты; при выборе линии видны только её control points.
 - Одиночный выбор → Properties панель элемента; групповой (`selectedIds.length > 1`) → общий bounding box и групповые действия (выравнивание/распределение — позже). Клик по пустому месту сбрасывает выбор (дефолт React Flow).
 
-Хранение: новые типы (sticky/shape/text) ложатся в существующий `DiagramNode` с дискриминатором `type` и спецификой в `metadata` (Json, без миграции для MVP — как уже сделано для размеров и waypoints); линии — `DiagramEdge`. См. [backend.md](backend.md).
+Хранение: новые типы (sticky/text; legacy shape только для совместимости) ложатся в существующий `DiagramNode` с дискриминатором `type` и спецификой в `metadata` (Json, без миграции для MVP — как уже сделано для размеров и waypoints); линии — `DiagramEdge`. См. [backend.md](backend.md).
 
-Последовательность работ (отдельные пункты под #18): (1) вынести editor-store, RF — контролируемый; (2) `tool` + `Toolbar` (`select`/`hand`); (3) групповой выбор (`selectedIds`) + bbox/действия; (4) `text`; (5) `sticky`; (6) `shape` + доработка `connector`. Zustand — новая зависимость, вводится на шаге 1.
+Последовательность работ (отдельные пункты под #18): (1) вынести editor-store, RF — контролируемый; (2) `tool` + `Toolbar` (`select`/`hand`); (3) групповой выбор (`selectedIds`) + bbox/действия; (4) `text`; (5) `sticky`; (6) `shape` был добавлен, затем убран из текущего editor UI; `connector` остаётся handle-based. Zustand — новая зависимость, вводится на шаге 1.
 
 ## Block presets
 

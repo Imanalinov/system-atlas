@@ -1,6 +1,6 @@
-// Плавающий тулбар редактора-доски: переключение инструмента (select/hand), FigJam-стиль (#18 шаг 2).
+// Плавающий тулбар редактора-доски: переключение инструментов, FigJam-стиль (#18).
 
-import { Hand, MousePointer2, Square, StickyNote, Type } from 'lucide-react';
+import { Hand, MousePointer2, StickyNote, Type } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { EditorTool } from '../types/editor';
@@ -12,18 +12,16 @@ type ToolDef = {
     | 'editor.toolSelect'
     | 'editor.toolHand'
     | 'editor.toolText'
-    | 'editor.toolSticky'
-    | 'editor.toolShape';
+    | 'editor.toolSticky';
   shortcut: string;
 };
 
-// Активны select/hand/text/sticky/shape; connector остаётся handle-based (#18, шаг 6 — без отдельного режима).
+// Активны select/hand/text/sticky; connector остаётся handle-based без отдельного режима.
 const TOOLS: ToolDef[] = [
   { tool: 'select', icon: MousePointer2, labelKey: 'editor.toolSelect', shortcut: 'V' },
   { tool: 'hand', icon: Hand, labelKey: 'editor.toolHand', shortcut: 'H' },
   { tool: 'text', icon: Type, labelKey: 'editor.toolText', shortcut: 'T' },
   { tool: 'sticky', icon: StickyNote, labelKey: 'editor.toolSticky', shortcut: 'S' },
-  { tool: 'shape', icon: Square, labelKey: 'editor.toolShape', shortcut: 'R' },
 ];
 
 type ToolbarProps = {

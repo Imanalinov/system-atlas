@@ -11,15 +11,13 @@ export type DiagramNodeKind =
   | 'queue'
   | 'actor';
 
-// Инструмент редактора-доски (см. backlog #18, шаг 2): пока активны select/hand,
-// остальные значения зарезервированы под будущие шаги (text/sticky/connector/shape).
+// Инструмент редактора-доски (см. backlog #18): connector остаётся handle-based без отдельного режима.
 export type EditorTool =
   | 'select'
   | 'hand'
   | 'text'
   | 'sticky'
-  | 'connector'
-  | 'shape';
+  | 'connector';
 
 export type DiagramCanvasLayout = {
   id: string;
