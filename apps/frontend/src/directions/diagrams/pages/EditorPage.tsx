@@ -68,6 +68,7 @@ import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
+import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
   DEFAULT_TARGET_SIDE,
@@ -148,6 +149,8 @@ export function EditorPage() {
   const selectedEdgeId = useEditorStore((state) => state.selectedEdgeId);
   const setSelectedNodeId = useEditorStore((state) => state.setSelectedNodeId);
   const setSelectedEdgeId = useEditorStore((state) => state.setSelectedEdgeId);
+  const tool = useEditorStore((state) => state.tool);
+  const setTool = useEditorStore((state) => state.setTool);
   const resetBoard = useEditorStore((state) => state.resetBoard);
   const [status, setStatus] = useState(() => t('editor.statusReady'));
   const [error, setError] = useState('');
@@ -481,6 +484,25 @@ export function EditorPage() {
     localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed ? '1' : '0');
   }, [asideCollapsed]);
 
+  // Хоткеи инструментов (FigJam-стиль): V — select, H — hand. Игнорируем ввод в полях.
+  useEffect(() => {
+    if (!editable) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === 'v') setTool('select');
+      else if (key === 'h') setTool('hand');
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editable, setTool]);
+
   // Клик по иконке секции в rail: переключает секцию и раскрывает свёрнутый aside.
   const selectPanel = (panel: EditorPanel) => {
     setActivePanel(panel);
@@ -514,6 +536,21 @@ export function EditorPage() {
           ? 'diagrams'
           : 'blocks';
   const asideOpen = hasRail && !asideCollapsed;
+
+  // Инструмент задаёт навигацию канвы: hand — pan везде и выбор/перетаскивание выключены;
+  // select — дефолтное поведение (рамка выделения + drag нод по роли). См. backlog #18, шаг 2.
+  const isHandTool = tool === 'hand';
+  const toolCanvasProps = isHandTool
+    ? {
+        panOnDrag: true,
+        selectionOnDrag: false,
+        nodesDraggable: false,
+        elementsSelectable: false,
+        className: 'cursor-grab active:cursor-grabbing',
+      }
+    : {
+        nodesDraggable: editable,
+      };
 
   // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
   const markerLabel = (kind: EdgeMarkerKind) => {
@@ -841,27 +878,30 @@ export function EditorPage() {
           </div>
         ) : null}
 
-        <AtlasCanvas
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onReconnect={editable ? onReconnect : undefined}
-          edgesReconnectable={editable}
-          onSelectionChange={onSelectionChange}
-          connectionMode={ConnectionMode.Loose}
-          nodesDraggable={editable}
-          nodesConnectable={editable}
-          fitView
-          fitViewOptions={{ padding: 0.18 }}
-          defaultEdgeOptions={{
-            type: 'labeled',
-            markerEnd: { type: MarkerType.ArrowClosed },
-          }}
-        />
+        <div className="relative flex min-w-0 flex-1">
+          <AtlasCanvas
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onReconnect={editable ? onReconnect : undefined}
+            edgesReconnectable={editable}
+            onSelectionChange={onSelectionChange}
+            connectionMode={ConnectionMode.Loose}
+            nodesConnectable={editable}
+            fitView
+            fitViewOptions={{ padding: 0.18 }}
+            defaultEdgeOptions={{
+              type: 'labeled',
+              markerEnd: { type: MarkerType.ArrowClosed },
+            }}
+            {...toolCanvasProps}
+          />
+          {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
+        </div>
 
         {selectedNode || selectedEdge ? (
         <aside className="w-72 shrink-0 overflow-auto border-l p-4">

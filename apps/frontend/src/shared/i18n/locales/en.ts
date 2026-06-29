@@ -227,6 +227,8 @@ export const en = {
       markerArrowClosed: 'Arrow closed',
       reconnectHint: 'Drag an arrow end to attach it to another side or block.',
       swapDirection: 'Swap direction',
+      toolSelect: 'Select',
+      toolHand: 'Hand',
     },
     fields: {
       enabled: 'Enabled',

@@ -11,6 +11,16 @@ export type DiagramNodeKind =
   | 'queue'
   | 'actor';
 
+// Инструмент редактора-доски (см. backlog #18, шаг 2): пока активны select/hand,
+// остальные значения зарезервированы под будущие шаги (text/sticky/connector/shape).
+export type EditorTool =
+  | 'select'
+  | 'hand'
+  | 'text'
+  | 'sticky'
+  | 'connector'
+  | 'shape';
+
 export type DiagramCanvasLayout = {
   id: string;
   diagramId: string;

@@ -8,7 +8,7 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import { create } from 'zustand';
-import type { CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
+import type { CanvasFlowEdge, CanvasFlowNode, EditorTool } from '../types/editor';
 
 // Значение или updater — повторяет сигнатуру React-сеттеров, чтобы вызовы не менялись.
 type SetValue<T> = T | ((prev: T) => T);
@@ -21,6 +21,8 @@ type EditorState = {
   edges: CanvasFlowEdge[];
   selectedNodeId: string | null;
   selectedEdgeId: string | null;
+  // Активный инструмент доски (select/hand и т.д. — см. backlog #18, шаг 2).
+  tool: EditorTool;
   // Совместимы по сигнатуре с React Flow useNodesState/useEdgesState (value | updater).
   setNodes: (value: SetValue<CanvasFlowNode[]>) => void;
   setEdges: (value: SetValue<CanvasFlowEdge[]>) => void;
@@ -28,6 +30,7 @@ type EditorState = {
   onEdgesChange: (changes: EdgeChange<CanvasFlowEdge>[]) => void;
   setSelectedNodeId: (id: string | null) => void;
   setSelectedEdgeId: (id: string | null) => void;
+  setTool: (tool: EditorTool) => void;
   // Сброс доски к пустому состоянию (стор глобальный — нужно при открытии другой диаграммы).
   resetBoard: () => void;
 };
@@ -37,6 +40,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   edges: [],
   selectedNodeId: null,
   selectedEdgeId: null,
+  tool: 'select',
   setNodes: (value) => set((state) => ({ nodes: resolveSetValue(value, state.nodes) })),
   setEdges: (value) => set((state) => ({ edges: resolveSetValue(value, state.edges) })),
   onNodesChange: (changes) =>
@@ -45,6 +49,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     set((state) => ({ edges: applyEdgeChanges(changes, state.edges) })),
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
   setSelectedEdgeId: (id) => set({ selectedEdgeId: id }),
+  setTool: (tool) => set({ tool }),
   resetBoard: () =>
-    set({ nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null }),
+    set({ nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, tool: 'select' }),
 }));
