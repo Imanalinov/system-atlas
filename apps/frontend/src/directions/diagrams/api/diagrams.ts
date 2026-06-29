@@ -9,9 +9,11 @@ import type {
   CanvasFlowNode,
   DiagramDetail,
   EditorDiagram,
+  ShapeKind,
   StickyColor,
 } from '../types/editor';
 import { STICKY_COLOR_KEYS } from '../presets/stickyColors';
+import { DEFAULT_SHAPE_KIND, SHAPE_KINDS } from '../presets/shapes';
 import {
   DEFAULT_MARKER_END,
   DEFAULT_MARKER_START,
@@ -123,6 +125,27 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       };
     }
 
+    // Фигура (kind='shape') — отдельный nodeType с типом фигуры, цветом и размером (#18 шаг 6).
+    if (node.metadata?.kind === 'shape') {
+      const shape = node.metadata?.shape;
+      const color = node.metadata?.color;
+      return {
+        id: node.id,
+        type: 'shapeNode',
+        position: { x: node.positionX, y: node.positionY },
+        ...(typeof node.metadata?.width === 'number' ? { width: node.metadata.width } : {}),
+        ...(typeof node.metadata?.height === 'number' ? { height: node.metadata.height } : {}),
+        data: {
+          shape: SHAPE_KINDS.includes(shape as ShapeKind)
+            ? (shape as ShapeKind)
+            : DEFAULT_SHAPE_KIND,
+          color: STICKY_COLOR_KEYS.includes(color as StickyColor)
+            ? (color as StickyColor)
+            : undefined,
+        },
+      };
+    }
+
     return {
       id: node.id,
       type: 'diagramNode',
@@ -226,6 +249,24 @@ const toNodePayload = (node: CanvasFlowNode): UpdateDiagramPayload['nodes'][numb
         text,
         ...(node.data.color ? { color: node.data.color } : {}),
         // Размер стикера после ресайза (как у блока) — только при явном node.width/height.
+        ...(typeof node.width === 'number' ? { width: node.width } : {}),
+        ...(typeof node.height === 'number' ? { height: node.height } : {}),
+      },
+    };
+  }
+
+  if (node.type === 'shapeNode') {
+    return {
+      id: node.id,
+      // title для фигуры — её тип (служебный ярлык для читаемости в БД); канон — metadata.
+      type: 'shape',
+      title: node.data.shape,
+      positionX: node.position.x,
+      positionY: node.position.y,
+      metadata: {
+        kind: 'shape',
+        shape: node.data.shape,
+        ...(node.data.color ? { color: node.data.color } : {}),
         ...(typeof node.width === 'number' ? { width: node.width } : {}),
         ...(typeof node.height === 'number' ? { height: node.height } : {}),
       },

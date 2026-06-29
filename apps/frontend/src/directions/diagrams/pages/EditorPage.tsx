@@ -77,6 +77,7 @@ import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { SelectionBounds } from '../components/SelectionBounds';
+import { ShapeNode } from '../components/ShapeNode';
 import { StickyNode, STICKY_DEFAULT_SIZE } from '../components/StickyNode';
 import { TextNode, DEFAULT_TEXT_FONT_SIZE } from '../components/TextNode';
 import {
@@ -84,6 +85,14 @@ import {
   STICKY_COLORS,
   STICKY_COLOR_KEYS,
 } from '../presets/stickyColors';
+import {
+  DEFAULT_SHAPE_COLOR,
+  DEFAULT_SHAPE_KIND,
+  SHAPE_DEFAULT_HEIGHT,
+  SHAPE_DEFAULT_WIDTH,
+  SHAPE_KINDS,
+  SHAPE_SWATCH,
+} from '../presets/shapes';
 import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
@@ -102,13 +111,20 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
+  CanvasShapeData,
   CanvasStickyData,
   CanvasTextData,
   EditorDiagram,
+  ShapeKind,
   TextAlign,
 } from '../types/editor';
 
-const nodeTypes = { diagramNode: DiagramNode, textNode: TextNode, stickyNode: StickyNode };
+const nodeTypes = {
+  diagramNode: DiagramNode,
+  textNode: TextNode,
+  stickyNode: StickyNode,
+  shapeNode: ShapeNode,
+};
 const edgeTypes = { labeled: LabeledEdge };
 
 type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
@@ -279,6 +295,7 @@ export function EditorPage() {
   const selectedBlockNode = selectedNode?.type === 'diagramNode' ? selectedNode : undefined;
   const selectedTextNode = selectedNode?.type === 'textNode' ? selectedNode : undefined;
   const selectedStickyNode = selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
+  const selectedShapeNode = selectedNode?.type === 'shapeNode' ? selectedNode : undefined;
 
   const selectedEdge = useMemo(
     () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
@@ -385,32 +402,46 @@ export function EditorPage() {
     setNodes((current) => [...current, newNode]);
   };
 
-  // В режиме text/sticky клик по пустому холсту ставит элемент в точке клика и возвращает select.
+  // В режиме text/sticky/shape клик по пустому холсту ставит элемент в точке клика и возвращает select.
+  const buildPlacedNode = (tool: 'text' | 'sticky' | 'shape', position: { x: number; y: number }): CanvasFlowNode => {
+    if (tool === 'sticky') {
+      return {
+        id: `sticky-${Date.now()}`,
+        type: 'stickyNode',
+        position,
+        width: STICKY_DEFAULT_SIZE,
+        height: STICKY_DEFAULT_SIZE,
+        data: { text: '', color: DEFAULT_STICKY_COLOR },
+        selected: true,
+      };
+    }
+    if (tool === 'shape') {
+      return {
+        id: `shape-${Date.now()}`,
+        type: 'shapeNode',
+        position,
+        width: SHAPE_DEFAULT_WIDTH,
+        height: SHAPE_DEFAULT_HEIGHT,
+        data: { shape: DEFAULT_SHAPE_KIND, color: DEFAULT_SHAPE_COLOR },
+        selected: true,
+      };
+    }
+    return {
+      id: `text-${Date.now()}`,
+      type: 'textNode',
+      position,
+      data: { text: '' },
+      selected: true,
+    };
+  };
+
   const handlePaneClick = (event: ReactMouseEvent) => {
-    if (!editable || (tool !== 'text' && tool !== 'sticky')) return;
+    if (!editable || (tool !== 'text' && tool !== 'sticky' && tool !== 'shape')) return;
     const instance = rfInstance.current;
     if (!instance) return;
 
     const position = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    const newNode: CanvasFlowNode =
-      tool === 'sticky'
-        ? {
-            id: `sticky-${Date.now()}`,
-            type: 'stickyNode',
-            position,
-            width: STICKY_DEFAULT_SIZE,
-            height: STICKY_DEFAULT_SIZE,
-            data: { text: '', color: DEFAULT_STICKY_COLOR },
-            selected: true,
-          }
-        : {
-            id: `text-${Date.now()}`,
-            type: 'textNode',
-            position,
-            data: { text: '' },
-            selected: true,
-          };
-    setNodes((current) => [...current, newNode]);
+    setNodes((current) => [...current, buildPlacedNode(tool, position)]);
     setTool('select');
   };
 
@@ -480,6 +511,18 @@ export function EditorPage() {
     setNodes((current) =>
       current.map((node) =>
         node.id === selectedNodeId && node.type === 'stickyNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  // Патч выбранной фигуры (тип фигуры, цвет обводки).
+  const updateSelectedShapeNode = (patch: Partial<CanvasShapeData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'shapeNode'
           ? { ...node, data: { ...node.data, ...patch } }
           : node,
       ),
@@ -592,6 +635,7 @@ export function EditorPage() {
       else if (key === 'h') setTool('hand');
       else if (key === 't') setTool('text');
       else if (key === 's') setTool('sticky');
+      else if (key === 'r') setTool('shape');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -643,7 +687,7 @@ export function EditorPage() {
           elementsSelectable: false,
           className: 'cursor-grab active:cursor-grabbing',
         }
-      : tool === 'text' || tool === 'sticky'
+      : tool === 'text' || tool === 'sticky' || tool === 'shape'
         ? {
             // Режим расстановки: клик по холсту создаёт элемент (handlePaneClick).
             selectionOnDrag: false,
@@ -1123,6 +1167,54 @@ export function EditorPage() {
                     />
                   );
                 })}
+              </div>
+            </div>
+          ) : selectedShapeNode ? (
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="shape-kind">{t('editor.shapeKind')}</Label>
+                <Select
+                  value={selectedShapeNode.data.shape}
+                  onValueChange={(value) =>
+                    updateSelectedShapeNode({ shape: value as ShapeKind })
+                  }
+                  disabled={!editable}
+                >
+                  <SelectTrigger id="shape-kind" className="w-full" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SHAPE_KINDS.map((kind) => (
+                      <SelectItem key={kind} value={kind}>
+                        {t(`editor.shape_${kind}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>{t('editor.shapeColor')}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {STICKY_COLOR_KEYS.map((color) => {
+                    const active = (selectedShapeNode.data.color ?? DEFAULT_SHAPE_COLOR) === color;
+
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        disabled={!editable}
+                        onClick={() => updateSelectedShapeNode({ color })}
+                        aria-label={color}
+                        aria-pressed={active}
+                        className={cn(
+                          'size-7 rounded-md border transition-transform',
+                          SHAPE_SWATCH[color],
+                          active ? 'ring-primary scale-110 ring-2' : 'hover:scale-105',
+                        )}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : selectedEdge ? (

@@ -106,8 +106,23 @@ export type CanvasStickyData = Record<string, unknown> & {
 
 export type CanvasStickyNode = Node<CanvasStickyData, 'stickyNode'>;
 
+// Геометрические фигуры доски (#18 шаг 6). Цвет переиспользует палитру стикеров (StickyColor).
+export type ShapeKind = 'rectangle' | 'ellipse' | 'diamond' | 'arrow';
+
+// Данные shape-элемента доски. Хранятся в DiagramNode.metadata (kind='shape'), без миграции.
+export type CanvasShapeData = Record<string, unknown> & {
+  shape: ShapeKind;
+  color?: StickyColor;
+};
+
+export type CanvasShapeNode = Node<CanvasShapeData, 'shapeNode'>;
+
 // Каноничная нода доски — дискриминированное объединение по nodeType.
-export type CanvasFlowNode = CanvasBlockNode | CanvasTextNode | CanvasStickyNode;
+export type CanvasFlowNode =
+  | CanvasBlockNode
+  | CanvasTextNode
+  | CanvasStickyNode
+  | CanvasShapeNode;
 
 // Точка перегиба связи в координатах полотна (flow coordinates).
 export type CanvasEdgePoint = {
