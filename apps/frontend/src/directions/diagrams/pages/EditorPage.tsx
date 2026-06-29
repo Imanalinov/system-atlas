@@ -8,6 +8,7 @@ import {
   type Connection,
   type Edge,
   type OnSelectionChangeParams,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import {
   ArrowLeftRight,
@@ -26,7 +27,14 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -69,6 +77,7 @@ import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { SelectionBounds } from '../components/SelectionBounds';
+import { TextNode, DEFAULT_TEXT_FONT_SIZE } from '../components/TextNode';
 import { Toolbar } from '../components/Toolbar';
 import {
   DEFAULT_SOURCE_SIDE,
@@ -87,10 +96,13 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
+  CanvasTextData,
+  CanvasTextNode,
   EditorDiagram,
+  TextAlign,
 } from '../types/editor';
 
-const nodeTypes = { diagramNode: DiagramNode };
+const nodeTypes = { diagramNode: DiagramNode, textNode: TextNode };
 const edgeTypes = { labeled: LabeledEdge };
 
 type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
@@ -120,6 +132,8 @@ export function EditorPage() {
   const { t } = useTranslation(['diagrams', 'common']);
   const { diagramId } = useParams();
   const navigate = useNavigate();
+  // Инстанс React Flow для перевода экранных координат клика в координаты полотна (click-to-place).
+  const rfInstance = useRef<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
   const [project, setProject] = useState<Project | null>(null);
@@ -255,13 +269,17 @@ export function EditorPage() {
     [nodes, selectedNodeId],
   );
 
+  // Узкие проекции выбранной ноды по типу: Properties рисует свою панель для блока и для текста.
+  const selectedBlockNode = selectedNode?.type === 'diagramNode' ? selectedNode : undefined;
+  const selectedTextNode = selectedNode?.type === 'textNode' ? selectedNode : undefined;
+
   const selectedEdge = useMemo(
     () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
     [edges, selectedEdgeId],
   );
 
   const selectedPreset = presets.find(
-    (preset) => preset.id === selectedNode?.data.presetId,
+    (preset) => preset.id === selectedBlockNode?.data.presetId,
   );
 
   const diagram: EditorDiagram = useMemo(
@@ -360,6 +378,24 @@ export function EditorPage() {
     setNodes((current) => [...current, newNode]);
   };
 
+  // В режиме text клик по пустому холсту ставит текст-ноду в точке клика и возвращает инструмент select.
+  const handlePaneClick = (event: ReactMouseEvent) => {
+    if (tool !== 'text' || !editable) return;
+    const instance = rfInstance.current;
+    if (!instance) return;
+
+    const position = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const newNode: CanvasTextNode = {
+      id: `text-${Date.now()}`,
+      type: 'textNode',
+      position,
+      data: { text: '' },
+      selected: true,
+    };
+    setNodes((current) => [...current, newNode]);
+    setTool('select');
+  };
+
   // Переключает «избранное» у пресета: оптимистично обновляем флаг и синхронизируем с backend.
   const toggleFavorite = async (preset: BlockPreset) => {
     const workspaceId = project?.workspaceId;
@@ -390,7 +426,9 @@ export function EditorPage() {
     if (!selectedNodeId) return;
     setNodes((current) =>
       current.map((node) =>
-        node.id === selectedNodeId ? { ...node, data: { ...node.data, ...patch } } : node,
+        node.id === selectedNodeId && node.type === 'diagramNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
       ),
     );
   };
@@ -399,8 +437,20 @@ export function EditorPage() {
     if (!selectedNodeId) return;
     setNodes((current) =>
       current.map((node) =>
-        node.id === selectedNodeId
+        node.id === selectedNodeId && node.type === 'diagramNode'
           ? { ...node, data: { ...node.data, fields: { ...(node.data.fields ?? {}), [key]: value } } }
+          : node,
+      ),
+    );
+  };
+
+  // Патч выбранной текст-ноды (размер шрифта, выравнивание).
+  const updateSelectedTextNode = (patch: Partial<CanvasTextData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'textNode'
+          ? { ...node, data: { ...node.data, ...patch } }
           : node,
       ),
     );
@@ -510,6 +560,7 @@ export function EditorPage() {
       const key = event.key.toLowerCase();
       if (key === 'v') setTool('select');
       else if (key === 'h') setTool('hand');
+      else if (key === 't') setTool('text');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -552,18 +603,25 @@ export function EditorPage() {
 
   // Инструмент задаёт навигацию канвы: hand — pan везде и выбор/перетаскивание выключены;
   // select — дефолтное поведение (рамка выделения + drag нод по роли). См. backlog #18, шаг 2.
-  const isHandTool = tool === 'hand';
-  const toolCanvasProps = isHandTool
-    ? {
-        panOnDrag: true,
-        selectionOnDrag: false,
-        nodesDraggable: false,
-        elementsSelectable: false,
-        className: 'cursor-grab active:cursor-grabbing',
-      }
-    : {
-        nodesDraggable: editable,
-      };
+  const toolCanvasProps =
+    tool === 'hand'
+      ? {
+          panOnDrag: true,
+          selectionOnDrag: false,
+          nodesDraggable: false,
+          elementsSelectable: false,
+          className: 'cursor-grab active:cursor-grabbing',
+        }
+      : tool === 'text'
+        ? {
+            // Режим расстановки текста: клик по холсту создаёт текст-ноду (handlePaneClick).
+            selectionOnDrag: false,
+            nodesDraggable: false,
+            className: 'cursor-text',
+          }
+        : {
+            nodesDraggable: editable,
+          };
 
   // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
   const markerLabel = (kind: EdgeMarkerKind) => {
@@ -903,6 +961,10 @@ export function EditorPage() {
             onReconnect={editable ? onReconnect : undefined}
             edgesReconnectable={editable}
             onSelectionChange={onSelectionChange}
+            onInit={(instance) => {
+              rfInstance.current = instance;
+            }}
+            onPaneClick={handlePaneClick}
             connectionMode={ConnectionMode.Loose}
             nodesConnectable={editable}
             fitView
@@ -942,13 +1004,13 @@ export function EditorPage() {
             <p className="text-muted-foreground text-sm">
               {t('editor.selectedCount', { count: totalSelected })}
             </p>
-          ) : selectedNode ? (
+          ) : selectedBlockNode ? (
             <div className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="block-label">{t('editor.blockLabel')}</Label>
                 <Input
                   id="block-label"
-                  value={selectedNode.data.title}
+                  value={selectedBlockNode.data.title}
                   onChange={(event) => updateSelectedNode({ title: event.target.value })}
                   disabled={!editable}
                 />
@@ -957,7 +1019,7 @@ export function EditorPage() {
                 <Label htmlFor="block-note">{t('editor.note')}</Label>
                 <Input
                   id="block-note"
-                  value={selectedNode.data.description ?? ''}
+                  value={selectedBlockNode.data.description ?? ''}
                   onChange={(event) => updateSelectedNode({ description: event.target.value })}
                   disabled={!editable}
                 />
@@ -965,11 +1027,47 @@ export function EditorPage() {
               {selectedPreset ? (
                 <BlockFieldsForm
                   fields={selectedPreset.fields}
-                  values={selectedNode.data.fields ?? {}}
+                  values={selectedBlockNode.data.fields ?? {}}
                   editable={editable}
                   onChange={updateSelectedNodeField}
                 />
               ) : null}
+            </div>
+          ) : selectedTextNode ? (
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="text-font-size">{t('editor.textFontSize')}</Label>
+                <Input
+                  id="text-font-size"
+                  type="number"
+                  min={8}
+                  max={96}
+                  value={selectedTextNode.data.fontSize ?? DEFAULT_TEXT_FONT_SIZE}
+                  onChange={(event) =>
+                    updateSelectedTextNode({ fontSize: Number(event.target.value) || undefined })
+                  }
+                  disabled={!editable}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="text-align">{t('editor.textAlign')}</Label>
+                <Select
+                  value={selectedTextNode.data.align ?? 'left'}
+                  onValueChange={(value) =>
+                    updateSelectedTextNode({ align: value as TextAlign })
+                  }
+                  disabled={!editable}
+                >
+                  <SelectTrigger id="text-align" className="w-full" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="left">{t('editor.textAlignLeft')}</SelectItem>
+                    <SelectItem value="center">{t('editor.textAlignCenter')}</SelectItem>
+                    <SelectItem value="right">{t('editor.textAlignRight')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           ) : selectedEdge ? (
             <div className="grid gap-4">

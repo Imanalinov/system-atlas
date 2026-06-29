@@ -3,6 +3,7 @@
 import { apiRequest } from '@/shared/api/http';
 import { ApiError } from '@/shared/api/errors';
 import type {
+  CanvasBlockNode,
   CanvasEdgePoint,
   CanvasFlowEdge,
   CanvasFlowNode,
@@ -84,22 +85,40 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   previewImage: detail.previewImage ?? undefined,
   createdAt: detail.createdAt,
   updatedAt: detail.updatedAt,
-  nodes: detail.nodes.map((node) => ({
-    id: node.id,
-    type: 'diagramNode',
-    position: { x: node.positionX, y: node.positionY },
-    // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
-    ...(typeof node.metadata?.width === 'number' ? { width: node.metadata.width } : {}),
-    ...(typeof node.metadata?.height === 'number' ? { height: node.metadata.height } : {}),
-    data: {
-      presetId: node.presetId ?? undefined,
-      type: node.type,
-      title: node.title,
-      description: node.description ?? undefined,
-      fields:
-        (node.metadata?.fields as Record<string, unknown> | undefined) ?? undefined,
-    },
-  })) as CanvasFlowNode[],
+  nodes: detail.nodes.map((node) => {
+    // Текст-нода (kind='text') — отдельный nodeType; специфика лежит в metadata (#18 шаг 4).
+    if (node.metadata?.kind === 'text') {
+      const align = node.metadata?.align;
+      return {
+        id: node.id,
+        type: 'textNode',
+        position: { x: node.positionX, y: node.positionY },
+        data: {
+          text: typeof node.metadata?.text === 'string' ? node.metadata.text : node.title,
+          fontSize:
+            typeof node.metadata?.fontSize === 'number' ? node.metadata.fontSize : undefined,
+          align:
+            align === 'left' || align === 'center' || align === 'right' ? align : undefined,
+        },
+      };
+    }
+
+    return {
+      id: node.id,
+      type: 'diagramNode',
+      position: { x: node.positionX, y: node.positionY },
+      // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
+      ...(typeof node.metadata?.width === 'number' ? { width: node.metadata.width } : {}),
+      ...(typeof node.metadata?.height === 'number' ? { height: node.metadata.height } : {}),
+      data: {
+        presetId: node.presetId ?? undefined,
+        type: node.type,
+        title: node.title,
+        description: node.description ?? undefined,
+        fields: (node.metadata?.fields as Record<string, unknown> | undefined) ?? undefined,
+      },
+    };
+  }) as CanvasFlowNode[],
   edges: detail.edges.map((edge) => ({
     id: edge.id,
     type: 'labeled',
@@ -137,8 +156,8 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };
 
-// Собирает metadata ноды: кастомные поля и размеры после ресайза (undefined, если пусто).
-const buildNodeMetadata = (node: CanvasFlowNode): Record<string, unknown> | undefined => {
+// Собирает metadata блок-ноды: кастомные поля и размеры после ресайза (undefined, если пусто).
+const buildNodeMetadata = (node: CanvasBlockNode): Record<string, unknown> | undefined => {
   const metadata: Record<string, unknown> = {};
   if (node.data.fields && Object.keys(node.data.fields).length > 0) {
     metadata.fields = node.data.fields;
@@ -154,10 +173,27 @@ const buildNodeMetadata = (node: CanvasFlowNode): Record<string, unknown> | unde
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };
 
-// React Flow модель диаграммы -> тело запроса backend.
-export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
-  name: diagram.title,
-  nodes: diagram.nodes.map((node) => ({
+// Маппит одну ноду в тело запроса: текст-нода хранит специфику в metadata (kind='text').
+const toNodePayload = (node: CanvasFlowNode): UpdateDiagramPayload['nodes'][number] => {
+  if (node.type === 'textNode') {
+    const text = node.data.text ?? '';
+    return {
+      id: node.id,
+      // title ограничен 200 на backend; полный текст без лимита лежит в metadata.text.
+      type: 'text',
+      title: text.trim().slice(0, 200) || 'Text',
+      positionX: node.position.x,
+      positionY: node.position.y,
+      metadata: {
+        kind: 'text',
+        text,
+        ...(typeof node.data.fontSize === 'number' ? { fontSize: node.data.fontSize } : {}),
+        ...(node.data.align ? { align: node.data.align } : {}),
+      },
+    };
+  }
+
+  return {
     id: node.id,
     presetId: node.data.presetId,
     type: node.data.type,
@@ -166,7 +202,13 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
     positionX: node.position.x,
     positionY: node.position.y,
     metadata: buildNodeMetadata(node),
-  })),
+  };
+};
+
+// React Flow модель диаграммы -> тело запроса backend.
+export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
+  name: diagram.title,
+  nodes: diagram.nodes.map(toNodePayload),
   edges: diagram.edges.map((edge) => ({
     id: edge.id,
     sourceNodeId: edge.source,

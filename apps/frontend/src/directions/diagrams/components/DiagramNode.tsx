@@ -3,7 +3,7 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, NodeResizer } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
-import type { CanvasFlowNode } from '../types/editor';
+import type { CanvasBlockNode } from '../types/editor';
 import { resolveBlockAccent } from '../presets/accents';
 import { resolveBlockIcon } from '../presets/icons';
 import { usePreset } from '../presets/presetsContext';
@@ -13,7 +13,7 @@ import { EDGE_SIDES, sideToPosition } from '../utils/edgeMarkers';
 const MIN_NODE_WIDTH = 160;
 const MIN_NODE_HEIGHT = 52;
 
-export function DiagramNode({ data, selected }: NodeProps<CanvasFlowNode>) {
+export function DiagramNode({ data, selected }: NodeProps<CanvasBlockNode>) {
   // Иконка и акцент берутся из пресета (live по presetId), с фолбэком на дефолт.
   const preset = usePreset(data.presetId);
   const Icon = resolveBlockIcon(preset?.icon);

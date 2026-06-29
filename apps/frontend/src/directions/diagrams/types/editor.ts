@@ -81,7 +81,22 @@ export type CanvasNodeData = Record<string, unknown> & {
   fields?: Record<string, unknown>;
 };
 
-export type CanvasFlowNode = Node<CanvasNodeData, 'diagramNode'>;
+// Блок-нода (пресетная) — основной тип. Текст-нода — отдельный nodeType (см. backlog #18, шаг 4).
+export type CanvasBlockNode = Node<CanvasNodeData, 'diagramNode'>;
+
+export type TextAlign = 'left' | 'center' | 'right';
+
+// Данные текст-элемента доски. Хранятся в DiagramNode.metadata (kind='text'), без миграции.
+export type CanvasTextData = Record<string, unknown> & {
+  text: string;
+  fontSize?: number;
+  align?: TextAlign;
+};
+
+export type CanvasTextNode = Node<CanvasTextData, 'textNode'>;
+
+// Каноничная нода доски — дискриминированное объединение по nodeType.
+export type CanvasFlowNode = CanvasBlockNode | CanvasTextNode;
 
 // Точка перегиба связи в координатах полотна (flow coordinates).
 export type CanvasEdgePoint = {
