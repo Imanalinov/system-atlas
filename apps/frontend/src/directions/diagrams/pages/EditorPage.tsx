@@ -900,8 +900,9 @@ export function EditorPage() {
                         </button>
                       ) : null}
                     </div>
+                    {/* modal=false: цепочка ContextMenu→Dialog иначе оставляет pointer-events:none на body. */}
                     {projectDiagrams.map((item) => (
-                      <ContextMenu key={item.id}>
+                      <ContextMenu key={item.id} modal={false}>
                         <ContextMenuTrigger asChild>
                           <button
                             type="button"

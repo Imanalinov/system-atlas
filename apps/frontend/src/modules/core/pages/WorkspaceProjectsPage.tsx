@@ -213,8 +213,10 @@ export function WorkspaceProjectsPage() {
             const count = counts[project.id];
             const countLabel = count === undefined ? null : t('projects.diagrams', { count });
 
+            // modal=false: иначе цепочка ContextMenu→Dialog (rename/delete) оставляет
+            // pointer-events:none на body после закрытия диалога и блокирует клики.
             return (
-              <ContextMenu key={project.id}>
+              <ContextMenu key={project.id} modal={false}>
                 <ContextMenuTrigger asChild>
                   <div className="group relative">
                     <button
