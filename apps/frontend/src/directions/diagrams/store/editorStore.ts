@@ -1,4 +1,4 @@
-// Канонический стор редактора диаграмм-доски: ноды, связи и выбор.
+// Канонический стор редактора диаграмм-доски: ноды, связи, выбор и история изменений (undo/redo).
 // React Flow — контролируемый слой рендера, источник правды здесь (см. backlog #18/#20).
 
 import {
@@ -16,6 +16,48 @@ type SetValue<T> = T | ((prev: T) => T);
 const resolveSetValue = <T>(value: SetValue<T>, prev: T): T =>
   typeof value === 'function' ? (value as (prev: T) => T)(prev) : value;
 
+// Снимок доски для истории изменений: только канон контента (ноды + связи), без выбора/инструмента.
+type BoardSnapshot = {
+  nodes: CanvasFlowNode[];
+  edges: CanvasFlowEdge[];
+};
+
+type HistoryGesture = 'nodes' | 'edges' | null;
+
+// Глубина истории — чтобы стек не рос бесконечно при долгой сессии.
+const HISTORY_LIMIT = 100;
+
+// Снимает выбор с восстановленных нод/связей, чтобы selected-флаги совпадали с пустым выбором.
+const deselect = <T extends { selected?: boolean }>(items: T[]): T[] =>
+  items.map((item) => (item.selected ? { ...item, selected: false } : item));
+
+const pushSnapshot = (state: EditorState) => {
+  const last = state.past[state.past.length - 1];
+  // Дедуп: если с прошлого снимка ноды/связи не менялись (ссылки те же), не плодим пустой шаг.
+  if (last && last.nodes === state.nodes && last.edges === state.edges) {
+    return state.past;
+  }
+  return [...state.past, { nodes: state.nodes, edges: state.edges }].slice(-HISTORY_LIMIT);
+};
+
+const isHistoryNodeChange = (change: NodeChange<CanvasFlowNode>) =>
+  change.type === 'position' ||
+  change.type === 'dimensions' ||
+  change.type === 'remove' ||
+  change.type === 'add' ||
+  change.type === 'replace';
+
+const isHistoryEdgeChange = (change: EdgeChange<CanvasFlowEdge>) =>
+  change.type === 'remove' || change.type === 'add';
+
+const isContinuingNodeGesture = (change: NodeChange<CanvasFlowNode>) =>
+  (change.type === 'position' && change.dragging) ||
+  (change.type === 'dimensions' && change.resizing);
+
+const isEndingNodeGesture = (change: NodeChange<CanvasFlowNode>) =>
+  (change.type === 'position' && change.dragging === false) ||
+  (change.type === 'dimensions' && change.resizing === false);
+
 type EditorState = {
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];
@@ -24,6 +66,11 @@ type EditorState = {
   selectedEdgeIds: string[];
   // Активный инструмент доски (select/hand и т.д. — см. backlog #18, шаг 2).
   tool: EditorTool;
+  // История изменений доски: past — для undo, future — для redo (см. backlog #18, undo/redo).
+  past: BoardSnapshot[];
+  future: BoardSnapshot[];
+  // Drag/resize идут потоком React Flow-событий; один жест должен быть одним шагом истории.
+  historyGesture: HistoryGesture;
   // Совместимы по сигнатуре с React Flow useNodesState/useEdgesState (value | updater).
   setNodes: (value: SetValue<CanvasFlowNode[]>) => void;
   setEdges: (value: SetValue<CanvasFlowEdge[]>) => void;
@@ -33,6 +80,12 @@ type EditorState = {
   setSelection: (nodeIds: string[], edgeIds: string[]) => void;
   clearSelection: () => void;
   setTool: (tool: EditorTool) => void;
+  // Кладёт текущий снимок доски в историю (вызывать ПЕРЕД изменением; чистит future).
+  takeSnapshot: () => void;
+  undo: () => void;
+  redo: () => void;
+  // Заменяет доску целиком и сбрасывает историю (загрузка/сохранение диаграммы).
+  replaceBoard: (nodes: CanvasFlowNode[], edges: CanvasFlowEdge[]) => void;
   // Сброс доски к пустому состоянию (стор глобальный — нужно при открытии другой диаграммы).
   resetBoard: () => void;
 };
@@ -43,16 +96,95 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedNodeIds: [],
   selectedEdgeIds: [],
   tool: 'select',
+  past: [],
+  future: [],
+  historyGesture: null,
   setNodes: (value) => set((state) => ({ nodes: resolveSetValue(value, state.nodes) })),
   setEdges: (value) => set((state) => ({ edges: resolveSetValue(value, state.edges) })),
   onNodesChange: (changes) =>
-    set((state) => ({ nodes: applyNodeChanges(changes, state.nodes) })),
+    set((state) => {
+      const shouldSaveHistory = changes.some(isHistoryNodeChange);
+      const shouldStartHistory = shouldSaveHistory && state.historyGesture !== 'nodes';
+      const shouldKeepGesture = changes.some(isContinuingNodeGesture);
+      const shouldEndGesture = changes.some(isEndingNodeGesture);
+
+      return {
+        nodes: applyNodeChanges(changes, state.nodes),
+        past: shouldStartHistory ? pushSnapshot(state) : state.past,
+        future: shouldStartHistory ? [] : state.future,
+        historyGesture: shouldEndGesture
+          ? null
+          : shouldStartHistory && shouldKeepGesture
+            ? 'nodes'
+            : state.historyGesture,
+      };
+    }),
   onEdgesChange: (changes) =>
-    set((state) => ({ edges: applyEdgeChanges(changes, state.edges) })),
+    set((state) => {
+      const shouldStartHistory =
+        changes.some(isHistoryEdgeChange) && state.historyGesture !== 'edges';
+
+      return {
+        edges: applyEdgeChanges(changes, state.edges),
+        past: shouldStartHistory ? pushSnapshot(state) : state.past,
+        future: shouldStartHistory ? [] : state.future,
+        historyGesture: null,
+      };
+    }),
   setSelection: (nodeIds, edgeIds) =>
     set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds }),
   clearSelection: () => set({ selectedNodeIds: [], selectedEdgeIds: [] }),
   setTool: (tool) => set({ tool }),
+  takeSnapshot: () =>
+    set((state) => {
+      return {
+        past: pushSnapshot(state),
+        future: [],
+        historyGesture: null,
+      };
+    }),
+  undo: () =>
+    set((state) => {
+      const previous = state.past[state.past.length - 1];
+      if (!previous) {
+        return {};
+      }
+      return {
+        past: state.past.slice(0, -1),
+        future: [{ nodes: state.nodes, edges: state.edges }, ...state.future],
+        nodes: deselect(previous.nodes),
+        edges: deselect(previous.edges),
+        selectedNodeIds: [],
+        selectedEdgeIds: [],
+        historyGesture: null,
+      };
+    }),
+  redo: () =>
+    set((state) => {
+      const next = state.future[0];
+      if (!next) {
+        return {};
+      }
+      return {
+        past: [...state.past, { nodes: state.nodes, edges: state.edges }].slice(-HISTORY_LIMIT),
+        future: state.future.slice(1),
+        nodes: deselect(next.nodes),
+        edges: deselect(next.edges),
+        selectedNodeIds: [],
+        selectedEdgeIds: [],
+        historyGesture: null,
+      };
+    }),
+  replaceBoard: (nodes, edges) =>
+    set({
+      nodes,
+      edges,
+      selectedNodeIds: [],
+      selectedEdgeIds: [],
+      past: [],
+      future: [],
+      historyGesture: null,
+    }),
   resetBoard: () =>
     set({
       nodes: [],
@@ -60,5 +192,8 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedNodeIds: [],
       selectedEdgeIds: [],
       tool: 'select',
+      past: [],
+      future: [],
+      historyGesture: null,
     }),
 }));

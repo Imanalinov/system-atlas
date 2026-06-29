@@ -234,6 +234,7 @@ Rail-панель редактора: слева от aside есть тонки�
 - Выбор — `selectedIds: ElementId[]` (обобщение текущих `selectedNodeId`/`selectedEdgeId` до групп).
 - Инструмент — `tool: 'select' | 'hand' | 'text' | 'sticky' | 'connector' | 'shape'`.
 - Вьюпорт — `{ x, y, zoom }`.
+- История изменений — `past/future` стек в `editorStore` для undo/redo. Снимок хранит канон доски (`nodes/edges`) без выбора и инструмента; загрузка/сохранение диаграммы сбрасывает историю. Drag/resize и перетаскивание подписи/точек связи группируются в один шаг, property-панель создаёт один шаг на редактирование поля. Хоткеи: `Cmd/Ctrl+Z` — undo, `Cmd/Ctrl+Shift+Z` или `Ctrl+Y` — redo; в полях ввода остаётся нативный undo.
 - Действия — `addElement`/`updateElement`/`removeElement`/`moveElement`, `select`/`clearSelection`, `setTool`, `setViewport`.
 
 React Flow как слой рендера:

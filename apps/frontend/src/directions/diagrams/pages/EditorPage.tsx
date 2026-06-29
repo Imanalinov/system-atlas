@@ -20,12 +20,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Redo2,
   Save,
   Search,
   Settings,
   Shapes,
   Star,
   Trash2,
+  Undo2,
 } from 'lucide-react';
 import {
   useCallback,
@@ -156,6 +158,7 @@ export function EditorPage() {
   const navigate = useNavigate();
   // Инстанс React Flow для перевода экранных координат клика в координаты полотна (click-to-place).
   const rfInstance = useRef<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
+  const propertyEditSnapshotRef = useRef<string | null>(null);
   const [diagramMeta, setDiagramMeta] = useState<DiagramMeta>({});
   const [access, setAccess] = useState<AccessMeta>({});
   const [project, setProject] = useState<Project | null>(null);
@@ -188,6 +191,12 @@ export function EditorPage() {
   const clearSelection = useEditorStore((state) => state.clearSelection);
   const tool = useEditorStore((state) => state.tool);
   const setTool = useEditorStore((state) => state.setTool);
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const undo = useEditorStore((state) => state.undo);
+  const redo = useEditorStore((state) => state.redo);
+  const canUndo = useEditorStore((state) => state.past.length > 0);
+  const canRedo = useEditorStore((state) => state.future.length > 0);
+  const replaceBoard = useEditorStore((state) => state.replaceBoard);
   const resetBoard = useEditorStore((state) => state.resetBoard);
   const [status, setStatus] = useState(() => t('editor.statusReady'));
   const [error, setError] = useState('');
@@ -254,8 +263,10 @@ export function EditorPage() {
         setAccess(accessMeta);
         setEditable(canEdit);
         setTitle(diagram.title);
-        setNodes(diagram.nodes);
-        setEdges(diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })));
+        replaceBoard(
+          diagram.nodes,
+          diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })),
+        );
         setPresetsLoaded(true);
         setStatus(canEdit ? t('editor.statusReady') : t('editor.readOnly'));
       } catch {
@@ -263,8 +274,7 @@ export function EditorPage() {
         if (!mounted) return;
         setEditable(true);
         setTitle(fallback.title);
-        setNodes(fallback.nodes);
-        setEdges(fallback.edges);
+        replaceBoard(fallback.nodes, fallback.edges);
         setPresetsLoaded(true);
         setStatus(t('editor.statusBlank'));
       }
@@ -276,7 +286,7 @@ export function EditorPage() {
     };
     // t намеренно не в зависимостях: статусы — разовые, перезагружать диаграмму при смене языка не нужно.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diagramId, setEdges, setNodes]);
+  }, [diagramId, replaceBoard, resetBoard]);
 
   // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
   const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
@@ -318,6 +328,7 @@ export function EditorPage() {
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      takeSnapshot();
       setEdges((current) =>
         addEdge<CanvasFlowEdge>(
           {
@@ -331,17 +342,18 @@ export function EditorPage() {
         ),
       );
     },
-    [setEdges, t],
+    [setEdges, takeSnapshot, t],
   );
 
   // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
+      takeSnapshot();
       setEdges((current) =>
         reconnectEdge(oldEdge as CanvasFlowEdge, newConnection, current),
       );
     },
-    [setEdges],
+    [setEdges, takeSnapshot],
   );
 
   const onSelectionChange = useCallback(
@@ -399,6 +411,7 @@ export function EditorPage() {
         fields: {},
       },
     };
+    takeSnapshot();
     setNodes((current) => [...current, newNode]);
   };
 
@@ -441,6 +454,7 @@ export function EditorPage() {
     if (!instance) return;
 
     const position = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    takeSnapshot();
     setNodes((current) => [...current, buildPlacedNode(tool, position)]);
     setTool('select');
   };
@@ -538,9 +552,23 @@ export function EditorPage() {
     );
   };
 
-  // Точечный патч выбранной связи (сторона привязки, маркеры).
+  // Снимок перед редактированием поля в Properties: один шаг истории на один фокус поля.
+  const beginPropertyEdit = (key: string) => {
+    if (!editable || propertyEditSnapshotRef.current === key) {
+      return;
+    }
+    takeSnapshot();
+    propertyEditSnapshotRef.current = key;
+  };
+
+  const endPropertyEdit = () => {
+    propertyEditSnapshotRef.current = null;
+  };
+
+  // Точечный патч выбранной связи (сторона привязки, маркеры) — дискретное действие.
   const patchSelectedEdge = (patch: Partial<CanvasFlowEdge>) => {
     if (!selectedEdgeId) return;
+    takeSnapshot();
     setEdges((current) =>
       current.map((edge) => (edge.id === selectedEdgeId ? { ...edge, ...patch } : edge)),
     );
@@ -549,6 +577,7 @@ export function EditorPage() {
   // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
   const swapSelectedEdgeDirection = () => {
     if (!selectedEdgeId) return;
+    takeSnapshot();
     setEdges((current) =>
       current.map((edge) =>
         edge.id === selectedEdgeId
@@ -572,6 +601,7 @@ export function EditorPage() {
     const edgeIds = new Set(selectedEdgeIds);
     if (nodeIds.size === 0 && edgeIds.size === 0) return;
 
+    takeSnapshot();
     if (nodeIds.size > 0) {
       setNodes((current) => current.filter((node) => !nodeIds.has(node.id)));
     }
@@ -598,8 +628,10 @@ export function EditorPage() {
         updatedAt: saved.updatedAt,
       });
       setTitle(saved.title);
-      setNodes(saved.nodes);
-      setEdges(saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })));
+      replaceBoard(
+        saved.nodes,
+        saved.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: true } })),
+      );
       setStatus(t('editor.statusSaved'));
 
       if (!diagramId && saved.id) {
@@ -620,16 +652,35 @@ export function EditorPage() {
     localStorage.setItem(ASIDE_COLLAPSED_KEY, asideCollapsed ? '1' : '0');
   }, [asideCollapsed]);
 
-  // Хоткеи инструментов (FigJam-стиль): V — select, H — hand. Игнорируем ввод в полях.
+  // Хоткеи инструментов (FigJam-стиль) + undo/redo. Игнорируем ввод в полях.
   useEffect(() => {
     if (!editable) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
-        return;
+      const inField = Boolean(
+        target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)),
+      );
+
+      // Undo/redo: Cmd/Ctrl+Z (redo — +Shift или Ctrl+Y). В полях не трогаем — там нативный undo.
+      if ((event.metaKey || event.ctrlKey) && !inField) {
+        const lower = event.key.toLowerCase();
+        if (lower === 'z') {
+          event.preventDefault();
+          if (event.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if (lower === 'y') {
+          event.preventDefault();
+          redo();
+          return;
+        }
       }
+
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (inField) return;
+
       const key = event.key.toLowerCase();
       if (key === 'v') setTool('select');
       else if (key === 'h') setTool('hand');
@@ -640,7 +691,7 @@ export function EditorPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editable, setTool]);
+  }, [editable, setTool, undo, redo]);
 
   // Клик по иконке секции в rail: переключает секцию и раскрывает свёрнутый aside.
   const selectPanel = (panel: EditorPanel) => {
@@ -743,10 +794,36 @@ export function EditorPage() {
             <span className="text-muted-foreground mr-1 text-xs">{status}</span>
           )}
           {editable ? (
-            <Button variant="outline" size="sm" type="button" onClick={save}>
-              <Save />
-              {t('editor.save')}
-            </Button>
+            <>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  onClick={undo}
+                  disabled={!canUndo}
+                  aria-label={t('editor.undo')}
+                  title={t('editor.undo')}
+                >
+                  <Undo2 />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  onClick={redo}
+                  disabled={!canRedo}
+                  aria-label={t('editor.redo')}
+                  title={t('editor.redo')}
+                >
+                  <Redo2 />
+                </Button>
+              </div>
+              <Button variant="outline" size="sm" type="button" onClick={save}>
+                <Save />
+                {t('editor.save')}
+              </Button>
+            </>
           ) : (
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <Lock className="size-3.5" />
@@ -1087,7 +1164,11 @@ export function EditorPage() {
                 <Input
                   id="block-label"
                   value={selectedBlockNode.data.title}
-                  onChange={(event) => updateSelectedNode({ title: event.target.value })}
+                  onBlur={endPropertyEdit}
+                  onChange={(event) => {
+                    beginPropertyEdit(`node:${selectedBlockNode.id}:title`);
+                    updateSelectedNode({ title: event.target.value });
+                  }}
                   disabled={!editable}
                 />
               </div>
@@ -1096,7 +1177,11 @@ export function EditorPage() {
                 <Input
                   id="block-note"
                   value={selectedBlockNode.data.description ?? ''}
-                  onChange={(event) => updateSelectedNode({ description: event.target.value })}
+                  onBlur={endPropertyEdit}
+                  onChange={(event) => {
+                    beginPropertyEdit(`node:${selectedBlockNode.id}:description`);
+                    updateSelectedNode({ description: event.target.value });
+                  }}
                   disabled={!editable}
                 />
               </div>
@@ -1105,6 +1190,8 @@ export function EditorPage() {
                   fields={selectedPreset.fields}
                   values={selectedBlockNode.data.fields ?? {}}
                   editable={editable}
+                  onEditStart={(key) => beginPropertyEdit(`node:${selectedBlockNode.id}:field:${key}`)}
+                  onEditEnd={endPropertyEdit}
                   onChange={updateSelectedNodeField}
                 />
               ) : null}
@@ -1119,9 +1206,11 @@ export function EditorPage() {
                   min={8}
                   max={96}
                   value={selectedTextNode.data.fontSize ?? DEFAULT_TEXT_FONT_SIZE}
-                  onChange={(event) =>
-                    updateSelectedTextNode({ fontSize: Number(event.target.value) || undefined })
-                  }
+                  onBlur={endPropertyEdit}
+                  onChange={(event) => {
+                    beginPropertyEdit(`node:${selectedTextNode.id}:fontSize`);
+                    updateSelectedTextNode({ fontSize: Number(event.target.value) || undefined });
+                  }}
                   disabled={!editable}
                 />
               </div>
@@ -1129,9 +1218,11 @@ export function EditorPage() {
                 <Label htmlFor="text-align">{t('editor.textAlign')}</Label>
                 <Select
                   value={selectedTextNode.data.align ?? 'left'}
-                  onValueChange={(value) =>
-                    updateSelectedTextNode({ align: value as TextAlign })
-                  }
+                  onValueChange={(value) => {
+                    beginPropertyEdit(`node:${selectedTextNode.id}:align`);
+                    updateSelectedTextNode({ align: value as TextAlign });
+                    endPropertyEdit();
+                  }}
                   disabled={!editable}
                 >
                   <SelectTrigger id="text-align" className="w-full" size="sm">
@@ -1157,7 +1248,11 @@ export function EditorPage() {
                       key={color}
                       type="button"
                       disabled={!editable}
-                      onClick={() => updateSelectedStickyNode({ color })}
+                      onClick={() => {
+                        beginPropertyEdit(`node:${selectedStickyNode.id}:color`);
+                        updateSelectedStickyNode({ color });
+                        endPropertyEdit();
+                      }}
                       aria-label={color}
                       aria-pressed={active}
                       className={cn(
@@ -1176,9 +1271,11 @@ export function EditorPage() {
                 <Label htmlFor="shape-kind">{t('editor.shapeKind')}</Label>
                 <Select
                   value={selectedShapeNode.data.shape}
-                  onValueChange={(value) =>
-                    updateSelectedShapeNode({ shape: value as ShapeKind })
-                  }
+                  onValueChange={(value) => {
+                    beginPropertyEdit(`node:${selectedShapeNode.id}:shape`);
+                    updateSelectedShapeNode({ shape: value as ShapeKind });
+                    endPropertyEdit();
+                  }}
                   disabled={!editable}
                 >
                   <SelectTrigger id="shape-kind" className="w-full" size="sm">
@@ -1204,7 +1301,11 @@ export function EditorPage() {
                         key={color}
                         type="button"
                         disabled={!editable}
-                        onClick={() => updateSelectedShapeNode({ color })}
+                        onClick={() => {
+                          beginPropertyEdit(`node:${selectedShapeNode.id}:color`);
+                          updateSelectedShapeNode({ color });
+                          endPropertyEdit();
+                        }}
                         aria-label={color}
                         aria-pressed={active}
                         className={cn(
@@ -1225,7 +1326,11 @@ export function EditorPage() {
                 <Input
                   id="arrow-label"
                   value={(selectedEdge.data?.label ?? '').toString()}
-                  onChange={(event) => updateSelectedEdgeLabel(event.target.value)}
+                  onBlur={endPropertyEdit}
+                  onChange={(event) => {
+                    beginPropertyEdit(`edge:${selectedEdge.id}:label`);
+                    updateSelectedEdgeLabel(event.target.value);
+                  }}
                   disabled={!editable}
                 />
               </div>

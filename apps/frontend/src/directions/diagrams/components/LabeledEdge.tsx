@@ -12,6 +12,7 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasEdgePoint, CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
+import { useEditorStore } from '../store/editorStore';
 
 // Сдвиг точки от драга, после которого pointerup трактуется как перемещение, а не клик-фокус.
 const WAYPOINT_CLICK_SLOP = 3;
@@ -46,11 +47,14 @@ export function LabeledEdge({
 }: EdgeProps<CanvasFlowEdge>) {
   const { t } = useTranslation('diagrams');
   const { setEdges, screenToFlowPosition } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
   const draggingLabelRef = useRef(false);
+  const labelSnapshotTakenRef = useRef(false);
   // Индекс перетаскиваемой точки перегиба (null — ничего не тащим).
   const draggingWaypointRef = useRef<number | null>(null);
+  const waypointSnapshotTakenRef = useRef(false);
   // Стартовая точка указателя и факт сдвига — чтобы отличить клик-фокус от перетаскивания точки.
   const waypointPointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const waypointMovedRef = useRef(false);
@@ -125,6 +129,7 @@ export function LabeledEdge({
       }
       event.preventDefault();
       event.stopPropagation();
+      takeSnapshot();
       updateWaypoints((current) => current.filter((_, i) => i !== focusedWaypoint));
       setFocusedWaypoint(null);
     };
@@ -132,7 +137,7 @@ export function LabeledEdge({
     return () => window.removeEventListener('keydown', onKeyDown, true);
     // updateWaypoints стабилен по поведению (setEdges/id); пере-подписка только при смене фокуса.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedWaypoint]);
+  }, [focusedWaypoint, takeSnapshot]);
 
   // Подпись живёт отдельно от линии: её точку считаем из доли вдоль пути, а не из центра edge.
   useEffect(() => {
@@ -184,6 +189,7 @@ export function LabeledEdge({
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     draggingLabelRef.current = true;
+    labelSnapshotTakenRef.current = false;
   };
 
   const handleLabelPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -193,6 +199,10 @@ export function LabeledEdge({
     const nextPosition = projectPointerToPath(event.clientX, event.clientY);
     if (nextPosition === null) {
       return;
+    }
+    if (!labelSnapshotTakenRef.current) {
+      takeSnapshot();
+      labelSnapshotTakenRef.current = true;
     }
     setEdges((edges) =>
       edges.map((edge) =>
@@ -205,11 +215,13 @@ export function LabeledEdge({
 
   const handleLabelPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     draggingLabelRef.current = false;
+    labelSnapshotTakenRef.current = false;
     event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   // Удаляет точку перегиба по индексу и снимает фокус.
   const deleteWaypoint = (index: number) => {
+    takeSnapshot();
     updateWaypoints((current) => current.filter((_, i) => i !== index));
     setFocusedWaypoint(null);
   };
@@ -220,6 +232,7 @@ export function LabeledEdge({
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
       draggingWaypointRef.current = index;
+      waypointSnapshotTakenRef.current = false;
       waypointPointerStartRef.current = { x: event.clientX, y: event.clientY };
       waypointMovedRef.current = false;
       // Меню скрываем на время взаимодействия; вернём на pointerup, если это был клик.
@@ -237,6 +250,10 @@ export function LabeledEdge({
       const dy = event.clientY - start.y;
       if (dx * dx + dy * dy > WAYPOINT_CLICK_SLOP * WAYPOINT_CLICK_SLOP) {
         waypointMovedRef.current = true;
+        if (!waypointSnapshotTakenRef.current) {
+          takeSnapshot();
+          waypointSnapshotTakenRef.current = true;
+        }
       }
     }
     // Пока сдвиг в пределах «клика» — не двигаем точку (иначе фокус-клик сбивал бы её на пиксель).
@@ -256,6 +273,7 @@ export function LabeledEdge({
         setFocusedWaypoint(index);
       }
       draggingWaypointRef.current = null;
+      waypointSnapshotTakenRef.current = false;
       waypointPointerStartRef.current = null;
       waypointMovedRef.current = false;
     };
@@ -271,6 +289,7 @@ export function LabeledEdge({
   const handleAddWaypoint =
     (segmentIndex: number, at: CanvasEdgePoint) => (event: PointerEvent<HTMLElement>) => {
       event.stopPropagation();
+      takeSnapshot();
       updateWaypoints((current) => [
         ...current.slice(0, segmentIndex),
         at,

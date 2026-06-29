@@ -190,6 +190,8 @@ export const en = {
       defaultEdgeLabel: 'Next',
       titleAria: 'Diagram title',
       save: 'Save',
+      undo: 'Undo',
+      redo: 'Redo',
       readOnly: 'Read-only',
       projectSettingsAria: 'Project settings',
       statusReady: 'Ready',

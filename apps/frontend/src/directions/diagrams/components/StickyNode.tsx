@@ -15,6 +15,7 @@ const STICKY_MIN_SIZE = 120;
 export function StickyNode({ id, data, selected }: NodeProps<CanvasStickyNode>) {
   const editable = useCanvasEditable();
   const setNodes = useEditorStore((state) => state.setNodes);
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Новый (пустой) стикер сразу открывается в режиме ввода.
@@ -32,6 +33,10 @@ export function StickyNode({ id, data, selected }: NodeProps<CanvasStickyNode>) 
   const commit = () => {
     setEditing(false);
     const next = draft;
+    if (next === data.text) {
+      return;
+    }
+    takeSnapshot();
     setNodes((current) =>
       current.map((node) =>
         node.id === id && node.type === 'stickyNode'

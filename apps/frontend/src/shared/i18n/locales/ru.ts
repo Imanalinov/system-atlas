@@ -192,6 +192,8 @@ export const ru: typeof en = {
       defaultEdgeLabel: 'Далее',
       titleAria: 'Название диаграммы',
       save: 'Сохранить',
+      undo: 'Отменить',
+      redo: 'Повторить',
       readOnly: 'Только чтение',
       projectSettingsAria: 'Настройки проекта',
       statusReady: 'Готово',

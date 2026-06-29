@@ -20,6 +20,8 @@ type BlockFieldsFormProps = {
   fields: BlockPresetField[];
   values: BlockFieldValues;
   editable: boolean;
+  onEditStart?: (key: string) => void;
+  onEditEnd?: () => void;
   onChange: (key: string, value: unknown) => void;
 };
 
@@ -30,11 +32,15 @@ function FieldControl({
   field,
   value,
   editable,
+  onEditStart,
+  onEditEnd,
   onChange,
 }: {
   field: BlockPresetField;
   value: unknown;
   editable: boolean;
+  onEditStart?: () => void;
+  onEditEnd?: () => void;
   onChange: (value: unknown) => void;
 }) {
   const { t } = useTranslation('diagrams');
@@ -46,7 +52,11 @@ function FieldControl({
         <Textarea
           id={fieldId}
           value={asText(value)}
-          onChange={(event) => onChange(event.target.value || undefined)}
+          onBlur={onEditEnd}
+          onChange={(event) => {
+            onEditStart?.();
+            onChange(event.target.value || undefined);
+          }}
           disabled={!editable}
         />
       );
@@ -56,9 +66,11 @@ function FieldControl({
           id={fieldId}
           type="number"
           value={asText(value)}
-          onChange={(event) =>
-            onChange(event.target.value === '' ? undefined : Number(event.target.value))
-          }
+          onBlur={onEditEnd}
+          onChange={(event) => {
+            onEditStart?.();
+            onChange(event.target.value === '' ? undefined : Number(event.target.value));
+          }}
           disabled={!editable}
         />
       );
@@ -69,7 +81,11 @@ function FieldControl({
           type="url"
           placeholder="https://"
           value={asText(value)}
-          onChange={(event) => onChange(event.target.value || undefined)}
+          onBlur={onEditEnd}
+          onChange={(event) => {
+            onEditStart?.();
+            onChange(event.target.value || undefined);
+          }}
           disabled={!editable}
         />
       );
@@ -79,7 +95,11 @@ function FieldControl({
           id={fieldId}
           type="date"
           value={asText(value)}
-          onChange={(event) => onChange(event.target.value || undefined)}
+          onBlur={onEditEnd}
+          onChange={(event) => {
+            onEditStart?.();
+            onChange(event.target.value || undefined);
+          }}
           disabled={!editable}
         />
       );
@@ -91,7 +111,11 @@ function FieldControl({
             type="checkbox"
             className="border-input size-4 rounded"
             checked={Boolean(value)}
-            onChange={(event) => onChange(event.target.checked)}
+            onChange={(event) => {
+              onEditStart?.();
+              onChange(event.target.checked);
+              onEditEnd?.();
+            }}
             disabled={!editable}
           />
           <span className="text-muted-foreground">{t('fields.enabled')}</span>
@@ -101,7 +125,11 @@ function FieldControl({
       return (
         <Select
           value={asText(value) || undefined}
-          onValueChange={(next) => onChange(next)}
+          onValueChange={(next) => {
+            onEditStart?.();
+            onChange(next);
+            onEditEnd?.();
+          }}
           disabled={!editable}
         >
           <SelectTrigger id={fieldId} className="w-full">
@@ -121,7 +149,11 @@ function FieldControl({
         <Input
           id={fieldId}
           value={asText(value)}
-          onChange={(event) => onChange(event.target.value || undefined)}
+          onBlur={onEditEnd}
+          onChange={(event) => {
+            onEditStart?.();
+            onChange(event.target.value || undefined);
+          }}
           disabled={!editable}
         />
       );
@@ -132,6 +164,8 @@ export function BlockFieldsForm({
   fields,
   values,
   editable,
+  onEditStart,
+  onEditEnd,
   onChange,
 }: BlockFieldsFormProps) {
   if (fields.length === 0) {
@@ -154,6 +188,8 @@ export function BlockFieldsForm({
               field={field}
               value={values[field.key]}
               editable={editable}
+              onEditStart={() => onEditStart?.(field.key)}
+              onEditEnd={onEditEnd}
               onChange={(value) => onChange(field.key, value)}
             />
           </div>

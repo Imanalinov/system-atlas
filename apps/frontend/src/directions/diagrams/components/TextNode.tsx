@@ -13,6 +13,7 @@ export const DEFAULT_TEXT_FONT_SIZE = 16;
 export function TextNode({ id, data, selected }: NodeProps<CanvasTextNode>) {
   const editable = useCanvasEditable();
   const setNodes = useEditorStore((state) => state.setNodes);
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Новая (пустая) текст-нода сразу открывается в режиме ввода.
@@ -31,6 +32,10 @@ export function TextNode({ id, data, selected }: NodeProps<CanvasTextNode>) {
   const commit = () => {
     setEditing(false);
     const next = draft;
+    if (next === data.text) {
+      return;
+    }
+    takeSnapshot();
     setNodes((current) =>
       current.map((node) =>
         node.id === id && node.type === 'textNode'
