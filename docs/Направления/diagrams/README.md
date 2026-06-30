@@ -6,6 +6,7 @@
 
 - [../../README.md](../../README.md) - главная навигация и история принятых решений.
 - [business.md](business.md) - бизнесовые и продуктовые решения направления.
+- [competitors.md](competitors.md) - анализ конкурентов, неудобств и незакрытых потребностей.
 - [frontend.md](frontend.md) - frontend-решения направления.
 - [backend.md](backend.md) - backend-решения направления.
 - [../system-map/README.md](../system-map/README.md) - исходное направление внутренней карты системы.
