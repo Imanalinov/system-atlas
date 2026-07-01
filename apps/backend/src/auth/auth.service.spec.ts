@@ -8,6 +8,7 @@ import { EmailVerificationCodesService } from '../core/email-verification-codes/
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
 import { UsersService } from '../core/users/users.service';
 import { AuthService } from './auth.service';
+import { PasswordResetRepository } from './password-reset.repository';
 import { RegistrationProvisioningRepository } from './registration-provisioning.repository';
 
 jest.mock('bcrypt', () => ({
@@ -33,22 +34,24 @@ describe('AuthService', () => {
       | 'findByEmail'
       | 'findById'
       | 'markEmailVerified'
-      | 'updatePasswordHash'
       | 'updateLastSignedInAt'
       | 'toPublicUser'
     >
   >;
   let emailVerificationCodesService: jest.Mocked<
-    Pick<EmailVerificationCodesService, 'createForUser' | 'verifyForUser'>
+    Pick<
+      EmailVerificationCodesService,
+      'createForUser' | 'verifyForUser' | 'validateForUser'
+    >
   >;
   let refreshSessionsService: jest.Mocked<
-    Pick<
-      RefreshSessionsService,
-      'createForUser' | 'rotate' | 'revoke' | 'revokeAllForUser'
-    >
+    Pick<RefreshSessionsService, 'createForUser' | 'rotate' | 'revoke'>
   >;
   let registrationProvisioningRepository: jest.Mocked<
     Pick<RegistrationProvisioningRepository, 'createUserWithPersonalWorkspace'>
+  >;
+  let passwordResetRepository: jest.Mocked<
+    Pick<PasswordResetRepository, 'complete'>
   >;
   let jwtService: {
     sign: jest.Mock;
@@ -71,7 +74,6 @@ describe('AuthService', () => {
       findByEmail: jest.fn(),
       findById: jest.fn(),
       markEmailVerified: jest.fn(),
-      updatePasswordHash: jest.fn(),
       updateLastSignedInAt: jest.fn(),
       toPublicUser: jest.fn((user: User) => {
         const { passwordHash: privatePasswordHash, ...publicUser } = user;
@@ -84,17 +86,20 @@ describe('AuthService', () => {
     emailVerificationCodesService = {
       createForUser: jest.fn().mockResolvedValue(verificationCode),
       verifyForUser: jest.fn(),
+      validateForUser: jest.fn(),
     };
 
     refreshSessionsService = {
       createForUser: jest.fn(),
       rotate: jest.fn(),
       revoke: jest.fn(),
-      revokeAllForUser: jest.fn(),
     };
 
     registrationProvisioningRepository = {
       createUserWithPersonalWorkspace: jest.fn(),
+    };
+    passwordResetRepository = {
+      complete: jest.fn(),
     };
 
     jwtService = {
@@ -114,6 +119,7 @@ describe('AuthService', () => {
       refreshSessionsService as unknown as RefreshSessionsService,
       jwtService as unknown as JwtService,
       registrationProvisioningRepository as unknown as RegistrationProvisioningRepository,
+      passwordResetRepository as unknown as PasswordResetRepository,
     );
   });
 
@@ -305,7 +311,10 @@ describe('AuthService', () => {
     const user = buildUser();
 
     usersService.findByEmail.mockResolvedValue(user);
-    emailVerificationCodesService.verifyForUser.mockResolvedValue(true);
+    emailVerificationCodesService.validateForUser.mockResolvedValue({
+      id: 'verification-code-id',
+    });
+    passwordResetRepository.complete.mockResolvedValue(true);
 
     await expect(
       authService.resetPassword({
@@ -319,18 +328,17 @@ describe('AuthService', () => {
       message: 'Пароль обновлён.',
     });
 
-    expect(emailVerificationCodesService.verifyForUser).toHaveBeenCalledWith({
+    expect(emailVerificationCodesService.validateForUser).toHaveBeenCalledWith({
       userId: user.id,
       purpose: EmailVerificationPurpose.PASSWORD_RESET,
       code: '123456',
     });
-    expect(usersService.updatePasswordHash).toHaveBeenCalledWith(
-      user.id,
-      'hashed-secret',
-    );
-    expect(refreshSessionsService.revokeAllForUser).toHaveBeenCalledWith(
-      user.id,
-    );
+    expect(passwordResetRepository.complete).toHaveBeenCalledWith({
+      verificationCodeId: 'verification-code-id',
+      userId: user.id,
+      passwordHash: 'hashed-secret',
+      now: expect.any(Date),
+    });
   });
 
   it('refresh rotates refresh session and returns auth response', async () => {

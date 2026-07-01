@@ -29,16 +29,21 @@ model EmailVerificationCode {
 /// Хранит refresh-сессии пользователя для обновления access token без повторного входа.
 /// В базе хранится только hash секрета refresh token; сам token показывается клиенту один раз.
 model RefreshSession {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @db.Uuid
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id           String          @id @default(uuid(7)) @db.Uuid
+  userId       String          @db.Uuid
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId     String          @default(uuid(7)) @db.Uuid
+  tokenHash    String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?         @unique @db.Uuid
+  replacedBy   RefreshSession? @relation("RefreshSessionReplacement", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces     RefreshSession? @relation("RefreshSessionReplacement")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([userId])
+  @@index([familyId])
   @@index([expiresAt])
   @@schema("core")
 }

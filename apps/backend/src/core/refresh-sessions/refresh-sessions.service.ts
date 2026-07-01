@@ -1,6 +1,6 @@
 // Отвечает за выпуск, ротацию и отзыв refresh token сессий.
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { RefreshSessionsRepository } from './refresh-sessions.repository';
 
@@ -14,51 +14,92 @@ export class RefreshSessionsService {
   ) {}
 
   async createForUser(userId: string) {
-    const secret = this.generateSecret();
-    const tokenHash = await bcrypt.hash(secret, this.tokenHashSaltRounds);
-    const expiresAt = this.buildExpiresAt();
+    const sessionData = await this.buildSessionData();
+    const familyId = randomUUID();
 
     const session = await this.refreshSessionsRepository.create({
       userId,
-      tokenHash,
-      expiresAt,
+      familyId,
+      tokenHash: sessionData.tokenHash,
+      expiresAt: sessionData.expiresAt,
     });
 
     return {
-      refreshToken: this.buildRefreshToken(session.id, secret),
-      refreshTokenExpiresAt: expiresAt,
+      refreshToken: this.buildRefreshToken(session.id, sessionData.secret),
+      refreshTokenExpiresAt: sessionData.expiresAt,
     };
   }
 
   async rotate(refreshToken: string) {
-    const session = await this.validateRefreshToken(refreshToken);
+    const session = await this.findAndValidateRefreshToken(refreshToken);
+    const now = new Date();
 
-    await this.refreshSessionsRepository.revoke(session.id);
+    if (session.revokedAt || session.expiresAt <= now) {
+      if (session.revokedAt) {
+        await this.refreshSessionsRepository.revokeActiveFamily(
+          session.familyId,
+          now,
+        );
+      }
+      throw new UnauthorizedException('Invalid refresh token');
+    }
 
-    const nextRefreshSession = await this.createForUser(session.userId);
+    const nextSessionId = randomUUID();
+    const nextSessionData = await this.buildSessionData();
+    const rotated = await this.refreshSessionsRepository.rotateIfActive({
+      currentSessionId: session.id,
+      nextSessionId,
+      userId: session.userId,
+      familyId: session.familyId,
+      tokenHash: nextSessionData.tokenHash,
+      expiresAt: nextSessionData.expiresAt,
+      now,
+    });
+
+    if (!rotated) {
+      await this.refreshSessionsRepository.revokeActiveFamily(
+        session.familyId,
+        new Date(),
+      );
+      throw new UnauthorizedException('Invalid refresh token');
+    }
 
     return {
       user: session.user,
-      refreshToken: nextRefreshSession.refreshToken,
-      refreshTokenExpiresAt: nextRefreshSession.refreshTokenExpiresAt,
+      refreshToken: this.buildRefreshToken(
+        nextSessionId,
+        nextSessionData.secret,
+      ),
+      refreshTokenExpiresAt: nextSessionData.expiresAt,
     };
   }
 
   async revoke(refreshToken: string) {
-    const session = await this.validateRefreshToken(refreshToken);
+    const session = await this.findAndValidateRefreshToken(refreshToken);
+    const now = new Date();
 
-    await this.refreshSessionsRepository.revoke(session.id);
+    if (session.revokedAt || session.expiresAt <= now) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const revoked = await this.refreshSessionsRepository.revokeIfActive(
+      session.id,
+      now,
+    );
+
+    if (revoked.count !== 1) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
   }
 
   revokeAllForUser(userId: string) {
     return this.refreshSessionsRepository.revokeAllActiveForUser(userId);
   }
 
-  private async validateRefreshToken(refreshToken: string) {
+  private async findAndValidateRefreshToken(refreshToken: string) {
     const parsedToken = this.parseRefreshToken(refreshToken);
-    const session = await this.refreshSessionsRepository.findActiveById(
+    const session = await this.refreshSessionsRepository.findById(
       parsedToken.sessionId,
-      new Date(),
     );
 
     if (!session) {
@@ -78,13 +119,16 @@ export class RefreshSessionsService {
   }
 
   private parseRefreshToken(refreshToken: string) {
-    const [sessionId, secret] = refreshToken.split('.');
+    const parts = refreshToken.split('.');
 
-    if (!sessionId || !secret) {
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    return { sessionId, secret };
+    return {
+      sessionId: parts[0],
+      secret: parts[1],
+    };
   }
 
   private buildRefreshToken(sessionId: string, secret: string) {
@@ -93,6 +137,17 @@ export class RefreshSessionsService {
 
   private generateSecret() {
     return randomBytes(32).toString('base64url');
+  }
+
+  private async buildSessionData() {
+    const secret = this.generateSecret();
+    const tokenHash = await bcrypt.hash(secret, this.tokenHashSaltRounds);
+
+    return {
+      secret,
+      tokenHash,
+      expiresAt: this.buildExpiresAt(),
+    };
   }
 
   private buildExpiresAt() {

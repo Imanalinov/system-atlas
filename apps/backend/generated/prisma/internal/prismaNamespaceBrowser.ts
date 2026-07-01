@@ -101,9 +101,11 @@ export type EmailVerificationCodeScalarFieldEnum = (typeof EmailVerificationCode
 export const RefreshSessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  familyId: 'familyId',
   tokenHash: 'tokenHash',
   expiresAt: 'expiresAt',
   revokedAt: 'revokedAt',
+  replacedById: 'replacedById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

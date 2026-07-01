@@ -485,10 +485,6 @@ export type EnumProjectTypeFieldUpdateOperationsInput = {
   set?: $Enums.ProjectType
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type ProjectCreateNestedOneWithoutDiagramsInput = {
   create?: Prisma.XOR<Prisma.ProjectCreateWithoutDiagramsInput, Prisma.ProjectUncheckedCreateWithoutDiagramsInput>
   connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutDiagramsInput

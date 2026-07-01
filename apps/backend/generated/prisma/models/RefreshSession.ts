@@ -28,9 +28,11 @@ export type AggregateRefreshSession = {
 export type RefreshSessionMinAggregateOutputType = {
   id: string | null
   userId: string | null
+  familyId: string | null
   tokenHash: string | null
   expiresAt: Date | null
   revokedAt: Date | null
+  replacedById: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,9 +40,11 @@ export type RefreshSessionMinAggregateOutputType = {
 export type RefreshSessionMaxAggregateOutputType = {
   id: string | null
   userId: string | null
+  familyId: string | null
   tokenHash: string | null
   expiresAt: Date | null
   revokedAt: Date | null
+  replacedById: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -48,9 +52,11 @@ export type RefreshSessionMaxAggregateOutputType = {
 export type RefreshSessionCountAggregateOutputType = {
   id: number
   userId: number
+  familyId: number
   tokenHash: number
   expiresAt: number
   revokedAt: number
+  replacedById: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -60,9 +66,11 @@ export type RefreshSessionCountAggregateOutputType = {
 export type RefreshSessionMinAggregateInputType = {
   id?: true
   userId?: true
+  familyId?: true
   tokenHash?: true
   expiresAt?: true
   revokedAt?: true
+  replacedById?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -70,9 +78,11 @@ export type RefreshSessionMinAggregateInputType = {
 export type RefreshSessionMaxAggregateInputType = {
   id?: true
   userId?: true
+  familyId?: true
   tokenHash?: true
   expiresAt?: true
   revokedAt?: true
+  replacedById?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -80,9 +90,11 @@ export type RefreshSessionMaxAggregateInputType = {
 export type RefreshSessionCountAggregateInputType = {
   id?: true
   userId?: true
+  familyId?: true
   tokenHash?: true
   expiresAt?: true
   revokedAt?: true
+  replacedById?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -163,9 +175,11 @@ export type RefreshSessionGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
 export type RefreshSessionGroupByOutputType = {
   id: string
   userId: string
+  familyId: string
   tokenHash: string
   expiresAt: Date
   revokedAt: Date | null
+  replacedById: string | null
   createdAt: Date
   updatedAt: Date
   _count: RefreshSessionCountAggregateOutputType | null
@@ -194,45 +208,59 @@ export type RefreshSessionWhereInput = {
   NOT?: Prisma.RefreshSessionWhereInput | Prisma.RefreshSessionWhereInput[]
   id?: Prisma.UuidFilter<"RefreshSession"> | string
   userId?: Prisma.UuidFilter<"RefreshSession"> | string
+  familyId?: Prisma.UuidFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringFilter<"RefreshSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   revokedAt?: Prisma.DateTimeNullableFilter<"RefreshSession"> | Date | string | null
+  replacedById?: Prisma.UuidNullableFilter<"RefreshSession"> | string | null
   createdAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  replacedBy?: Prisma.XOR<Prisma.RefreshSessionNullableScalarRelationFilter, Prisma.RefreshSessionWhereInput> | null
+  replaces?: Prisma.XOR<Prisma.RefreshSessionNullableScalarRelationFilter, Prisma.RefreshSessionWhereInput> | null
 }
 
 export type RefreshSessionOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  replacedById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  replacedBy?: Prisma.RefreshSessionOrderByWithRelationInput
+  replaces?: Prisma.RefreshSessionOrderByWithRelationInput
 }
 
 export type RefreshSessionWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  replacedById?: string
   AND?: Prisma.RefreshSessionWhereInput | Prisma.RefreshSessionWhereInput[]
   OR?: Prisma.RefreshSessionWhereInput[]
   NOT?: Prisma.RefreshSessionWhereInput | Prisma.RefreshSessionWhereInput[]
   userId?: Prisma.UuidFilter<"RefreshSession"> | string
+  familyId?: Prisma.UuidFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringFilter<"RefreshSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   revokedAt?: Prisma.DateTimeNullableFilter<"RefreshSession"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+  replacedBy?: Prisma.XOR<Prisma.RefreshSessionNullableScalarRelationFilter, Prisma.RefreshSessionWhereInput> | null
+  replaces?: Prisma.XOR<Prisma.RefreshSessionNullableScalarRelationFilter, Prisma.RefreshSessionWhereInput> | null
+}, "id" | "replacedById">
 
 export type RefreshSessionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  replacedById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.RefreshSessionCountOrderByAggregateInput
@@ -246,65 +274,82 @@ export type RefreshSessionScalarWhereWithAggregatesInput = {
   NOT?: Prisma.RefreshSessionScalarWhereWithAggregatesInput | Prisma.RefreshSessionScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"RefreshSession"> | string
   userId?: Prisma.UuidWithAggregatesFilter<"RefreshSession"> | string
+  familyId?: Prisma.UuidWithAggregatesFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringWithAggregatesFilter<"RefreshSession"> | string
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
   revokedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RefreshSession"> | Date | string | null
+  replacedById?: Prisma.UuidNullableWithAggregatesFilter<"RefreshSession"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
 }
 
 export type RefreshSessionCreateInput = {
   id?: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutRefreshSessionsInput
+  replacedBy?: Prisma.RefreshSessionCreateNestedOneWithoutReplacesInput
+  replaces?: Prisma.RefreshSessionCreateNestedOneWithoutReplacedByInput
 }
 
 export type RefreshSessionUncheckedCreateInput = {
   id?: string
   userId: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
+  replacedById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  replaces?: Prisma.RefreshSessionUncheckedCreateNestedOneWithoutReplacedByInput
 }
 
 export type RefreshSessionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutRefreshSessionsNestedInput
+  replacedBy?: Prisma.RefreshSessionUpdateOneWithoutReplacesNestedInput
+  replaces?: Prisma.RefreshSessionUpdateOneWithoutReplacedByNestedInput
 }
 
 export type RefreshSessionUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replaces?: Prisma.RefreshSessionUncheckedUpdateOneWithoutReplacedByNestedInput
 }
 
 export type RefreshSessionCreateManyInput = {
   id?: string
   userId: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
+  replacedById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type RefreshSessionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -315,19 +360,28 @@ export type RefreshSessionUpdateManyMutationInput = {
 export type RefreshSessionUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type RefreshSessionNullableScalarRelationFilter = {
+  is?: Prisma.RefreshSessionWhereInput | null
+  isNot?: Prisma.RefreshSessionWhereInput | null
 }
 
 export type RefreshSessionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -335,9 +389,11 @@ export type RefreshSessionCountOrderByAggregateInput = {
 export type RefreshSessionMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -345,9 +401,11 @@ export type RefreshSessionMaxOrderByAggregateInput = {
 export type RefreshSessionMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -360,6 +418,58 @@ export type RefreshSessionListRelationFilter = {
 
 export type RefreshSessionOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type RefreshSessionCreateNestedOneWithoutReplacesInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacesInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacesInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacesInput
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+}
+
+export type RefreshSessionCreateNestedOneWithoutReplacedByInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacedByInput
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+}
+
+export type RefreshSessionUncheckedCreateNestedOneWithoutReplacedByInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacedByInput
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+}
+
+export type RefreshSessionUpdateOneWithoutReplacesNestedInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacesInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacesInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacesInput
+  upsert?: Prisma.RefreshSessionUpsertWithoutReplacesInput
+  disconnect?: Prisma.RefreshSessionWhereInput | boolean
+  delete?: Prisma.RefreshSessionWhereInput | boolean
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RefreshSessionUpdateToOneWithWhereWithoutReplacesInput, Prisma.RefreshSessionUpdateWithoutReplacesInput>, Prisma.RefreshSessionUncheckedUpdateWithoutReplacesInput>
+}
+
+export type RefreshSessionUpdateOneWithoutReplacedByNestedInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacedByInput
+  upsert?: Prisma.RefreshSessionUpsertWithoutReplacedByInput
+  disconnect?: Prisma.RefreshSessionWhereInput | boolean
+  delete?: Prisma.RefreshSessionWhereInput | boolean
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RefreshSessionUpdateToOneWithWhereWithoutReplacedByInput, Prisma.RefreshSessionUpdateWithoutReplacedByInput>, Prisma.RefreshSessionUncheckedUpdateWithoutReplacedByInput>
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type RefreshSessionUncheckedUpdateOneWithoutReplacedByNestedInput = {
+  create?: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+  connectOrCreate?: Prisma.RefreshSessionCreateOrConnectWithoutReplacedByInput
+  upsert?: Prisma.RefreshSessionUpsertWithoutReplacedByInput
+  disconnect?: Prisma.RefreshSessionWhereInput | boolean
+  delete?: Prisma.RefreshSessionWhereInput | boolean
+  connect?: Prisma.RefreshSessionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RefreshSessionUpdateToOneWithWhereWithoutReplacedByInput, Prisma.RefreshSessionUpdateWithoutReplacedByInput>, Prisma.RefreshSessionUncheckedUpdateWithoutReplacedByInput>
 }
 
 export type RefreshSessionCreateNestedManyWithoutUserInput = {
@@ -404,22 +514,156 @@ export type RefreshSessionUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.RefreshSessionScalarWhereInput | Prisma.RefreshSessionScalarWhereInput[]
 }
 
-export type RefreshSessionCreateWithoutUserInput = {
+export type RefreshSessionCreateWithoutReplacesInput = {
   id?: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutRefreshSessionsInput
+  replacedBy?: Prisma.RefreshSessionCreateNestedOneWithoutReplacesInput
+}
+
+export type RefreshSessionUncheckedCreateWithoutReplacesInput = {
+  id?: string
+  userId: string
+  familyId?: string
+  tokenHash: string
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  replacedById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
-export type RefreshSessionUncheckedCreateWithoutUserInput = {
+export type RefreshSessionCreateOrConnectWithoutReplacesInput = {
+  where: Prisma.RefreshSessionWhereUniqueInput
+  create: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacesInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacesInput>
+}
+
+export type RefreshSessionCreateWithoutReplacedByInput = {
   id?: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutRefreshSessionsInput
+  replaces?: Prisma.RefreshSessionCreateNestedOneWithoutReplacedByInput
+}
+
+export type RefreshSessionUncheckedCreateWithoutReplacedByInput = {
+  id?: string
+  userId: string
+  familyId?: string
+  tokenHash: string
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  replaces?: Prisma.RefreshSessionUncheckedCreateNestedOneWithoutReplacedByInput
+}
+
+export type RefreshSessionCreateOrConnectWithoutReplacedByInput = {
+  where: Prisma.RefreshSessionWhereUniqueInput
+  create: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+}
+
+export type RefreshSessionUpsertWithoutReplacesInput = {
+  update: Prisma.XOR<Prisma.RefreshSessionUpdateWithoutReplacesInput, Prisma.RefreshSessionUncheckedUpdateWithoutReplacesInput>
+  create: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacesInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacesInput>
+  where?: Prisma.RefreshSessionWhereInput
+}
+
+export type RefreshSessionUpdateToOneWithWhereWithoutReplacesInput = {
+  where?: Prisma.RefreshSessionWhereInput
+  data: Prisma.XOR<Prisma.RefreshSessionUpdateWithoutReplacesInput, Prisma.RefreshSessionUncheckedUpdateWithoutReplacesInput>
+}
+
+export type RefreshSessionUpdateWithoutReplacesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutRefreshSessionsNestedInput
+  replacedBy?: Prisma.RefreshSessionUpdateOneWithoutReplacesNestedInput
+}
+
+export type RefreshSessionUncheckedUpdateWithoutReplacesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type RefreshSessionUpsertWithoutReplacedByInput = {
+  update: Prisma.XOR<Prisma.RefreshSessionUpdateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedUpdateWithoutReplacedByInput>
+  create: Prisma.XOR<Prisma.RefreshSessionCreateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedCreateWithoutReplacedByInput>
+  where?: Prisma.RefreshSessionWhereInput
+}
+
+export type RefreshSessionUpdateToOneWithWhereWithoutReplacedByInput = {
+  where?: Prisma.RefreshSessionWhereInput
+  data: Prisma.XOR<Prisma.RefreshSessionUpdateWithoutReplacedByInput, Prisma.RefreshSessionUncheckedUpdateWithoutReplacedByInput>
+}
+
+export type RefreshSessionUpdateWithoutReplacedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutRefreshSessionsNestedInput
+  replaces?: Prisma.RefreshSessionUpdateOneWithoutReplacedByNestedInput
+}
+
+export type RefreshSessionUncheckedUpdateWithoutReplacedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replaces?: Prisma.RefreshSessionUncheckedUpdateOneWithoutReplacedByNestedInput
+}
+
+export type RefreshSessionCreateWithoutUserInput = {
+  id?: string
+  familyId?: string
+  tokenHash: string
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  replacedBy?: Prisma.RefreshSessionCreateNestedOneWithoutReplacesInput
+  replaces?: Prisma.RefreshSessionCreateNestedOneWithoutReplacedByInput
+}
+
+export type RefreshSessionUncheckedCreateWithoutUserInput = {
+  id?: string
+  familyId?: string
+  tokenHash: string
+  expiresAt: Date | string
+  revokedAt?: Date | string | null
+  replacedById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  replaces?: Prisma.RefreshSessionUncheckedCreateNestedOneWithoutReplacedByInput
 }
 
 export type RefreshSessionCreateOrConnectWithoutUserInput = {
@@ -454,45 +698,57 @@ export type RefreshSessionScalarWhereInput = {
   NOT?: Prisma.RefreshSessionScalarWhereInput | Prisma.RefreshSessionScalarWhereInput[]
   id?: Prisma.UuidFilter<"RefreshSession"> | string
   userId?: Prisma.UuidFilter<"RefreshSession"> | string
+  familyId?: Prisma.UuidFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringFilter<"RefreshSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   revokedAt?: Prisma.DateTimeNullableFilter<"RefreshSession"> | Date | string | null
+  replacedById?: Prisma.UuidNullableFilter<"RefreshSession"> | string | null
   createdAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
 }
 
 export type RefreshSessionCreateManyUserInput = {
   id?: string
+  familyId?: string
   tokenHash: string
   expiresAt: Date | string
   revokedAt?: Date | string | null
+  replacedById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type RefreshSessionUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replacedBy?: Prisma.RefreshSessionUpdateOneWithoutReplacesNestedInput
+  replaces?: Prisma.RefreshSessionUpdateOneWithoutReplacedByNestedInput
 }
 
 export type RefreshSessionUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replaces?: Prisma.RefreshSessionUncheckedUpdateOneWithoutReplacedByNestedInput
 }
 
 export type RefreshSessionUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -502,68 +758,88 @@ export type RefreshSessionUncheckedUpdateManyWithoutUserInput = {
 export type RefreshSessionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  familyId?: boolean
   tokenHash?: boolean
   expiresAt?: boolean
   revokedAt?: boolean
+  replacedById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
+  replaces?: boolean | Prisma.RefreshSession$replacesArgs<ExtArgs>
 }, ExtArgs["result"]["refreshSession"]>
 
 export type RefreshSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  familyId?: boolean
   tokenHash?: boolean
   expiresAt?: boolean
   revokedAt?: boolean
+  replacedById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
 }, ExtArgs["result"]["refreshSession"]>
 
 export type RefreshSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  familyId?: boolean
   tokenHash?: boolean
   expiresAt?: boolean
   revokedAt?: boolean
+  replacedById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
 }, ExtArgs["result"]["refreshSession"]>
 
 export type RefreshSessionSelectScalar = {
   id?: boolean
   userId?: boolean
+  familyId?: boolean
   tokenHash?: boolean
   expiresAt?: boolean
   revokedAt?: boolean
+  replacedById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RefreshSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "tokenHash" | "expiresAt" | "revokedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["refreshSession"]>
+export type RefreshSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "familyId" | "tokenHash" | "expiresAt" | "revokedAt" | "replacedById" | "createdAt" | "updatedAt", ExtArgs["result"]["refreshSession"]>
 export type RefreshSessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
+  replaces?: boolean | Prisma.RefreshSession$replacesArgs<ExtArgs>
 }
 export type RefreshSessionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
 }
 export type RefreshSessionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  replacedBy?: boolean | Prisma.RefreshSession$replacedByArgs<ExtArgs>
 }
 
 export type $RefreshSessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "RefreshSession"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    replacedBy: Prisma.$RefreshSessionPayload<ExtArgs> | null
+    replaces: Prisma.$RefreshSessionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     userId: string
+    familyId: string
     tokenHash: string
     expiresAt: Date
     revokedAt: Date | null
+    replacedById: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["refreshSession"]>
@@ -961,6 +1237,8 @@ readonly fields: RefreshSessionFieldRefs;
 export interface Prisma__RefreshSessionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  replacedBy<T extends Prisma.RefreshSession$replacedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RefreshSession$replacedByArgs<ExtArgs>>): Prisma.Prisma__RefreshSessionClient<runtime.Types.Result.GetResult<Prisma.$RefreshSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  replaces<T extends Prisma.RefreshSession$replacesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RefreshSession$replacesArgs<ExtArgs>>): Prisma.Prisma__RefreshSessionClient<runtime.Types.Result.GetResult<Prisma.$RefreshSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -992,9 +1270,11 @@ export interface Prisma__RefreshSessionClient<T, Null = never, ExtArgs extends r
 export interface RefreshSessionFieldRefs {
   readonly id: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly userId: Prisma.FieldRef<"RefreshSession", 'String'>
+  readonly familyId: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly tokenHash: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly expiresAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
   readonly revokedAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
+  readonly replacedById: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly createdAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
 }
@@ -1395,6 +1675,44 @@ export type RefreshSessionDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many RefreshSessions to delete.
    */
   limit?: number
+}
+
+/**
+ * RefreshSession.replacedBy
+ */
+export type RefreshSession$replacedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RefreshSession
+   */
+  select?: Prisma.RefreshSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RefreshSession
+   */
+  omit?: Prisma.RefreshSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RefreshSessionInclude<ExtArgs> | null
+  where?: Prisma.RefreshSessionWhereInput
+}
+
+/**
+ * RefreshSession.replaces
+ */
+export type RefreshSession$replacesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RefreshSession
+   */
+  select?: Prisma.RefreshSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RefreshSession
+   */
+  omit?: Prisma.RefreshSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RefreshSessionInclude<ExtArgs> | null
+  where?: Prisma.RefreshSessionWhereInput
 }
 
 /**

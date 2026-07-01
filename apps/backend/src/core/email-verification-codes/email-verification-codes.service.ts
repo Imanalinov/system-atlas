@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { EmailVerificationPurpose } from '../../../generated/prisma/enums';
 import { randomInt } from 'crypto';
 import * as bcrypt from 'bcrypt';
+import { EMAIL_VERIFICATION_CODE_MAX_ATTEMPTS } from './email-verification-code.constants';
 import { EmailVerificationCodesRepository } from './email-verification-codes.repository';
 
 @Injectable()
@@ -10,8 +11,6 @@ export class EmailVerificationCodesService {
   private readonly codeLength = 6;
   private readonly codeHashSaltRounds = 10;
   private readonly defaultTtlMinutes = 30;
-  private readonly maxAttempts = 5;
-
   constructor(
     private readonly emailVerificationCodesRepository: EmailVerificationCodesRepository,
   ) {}
@@ -50,6 +49,27 @@ export class EmailVerificationCodesService {
     purpose: EmailVerificationPurpose;
     code: string;
   }) {
+    const verificationCode = await this.validateForUser(params);
+
+    if (!verificationCode) {
+      return false;
+    }
+
+    const consumed =
+      await this.emailVerificationCodesRepository.consumeIfActive({
+        id: verificationCode.id,
+        now: new Date(),
+        maxAttempts: EMAIL_VERIFICATION_CODE_MAX_ATTEMPTS,
+      });
+
+    return consumed.count === 1;
+  }
+
+  async validateForUser(params: {
+    userId: string;
+    purpose: EmailVerificationPurpose;
+    code: string;
+  }) {
     const verificationCode =
       await this.emailVerificationCodesRepository.findLatestActiveForUserPurpose(
         {
@@ -59,8 +79,11 @@ export class EmailVerificationCodesService {
         },
       );
 
-    if (!verificationCode || verificationCode.attempts >= this.maxAttempts) {
-      return false;
+    if (
+      !verificationCode ||
+      verificationCode.attempts >= EMAIL_VERIFICATION_CODE_MAX_ATTEMPTS
+    ) {
+      return null;
     }
 
     const isCodeValid = await bcrypt.compare(
@@ -69,16 +92,16 @@ export class EmailVerificationCodesService {
     );
 
     if (!isCodeValid) {
-      await this.emailVerificationCodesRepository.incrementAttempts(
-        verificationCode.id,
-      );
+      await this.emailVerificationCodesRepository.incrementAttemptsIfActive({
+        id: verificationCode.id,
+        now: new Date(),
+        maxAttempts: EMAIL_VERIFICATION_CODE_MAX_ATTEMPTS,
+      });
 
-      return false;
+      return null;
     }
 
-    await this.emailVerificationCodesRepository.consume(verificationCode.id);
-
-    return true;
+    return { id: verificationCode.id };
   }
 
   private generateNumericCode() {

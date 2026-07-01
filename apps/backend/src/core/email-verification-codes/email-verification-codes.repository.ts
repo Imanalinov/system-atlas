@@ -54,9 +54,22 @@ export class EmailVerificationCodesRepository {
     });
   }
 
-  incrementAttempts(id: string) {
-    return this.prisma.emailVerificationCode.update({
-      where: { id },
+  incrementAttemptsIfActive(params: {
+    id: string;
+    now: Date;
+    maxAttempts: number;
+  }) {
+    return this.prisma.emailVerificationCode.updateMany({
+      where: {
+        id: params.id,
+        consumedAt: null,
+        expiresAt: {
+          gt: params.now,
+        },
+        attempts: {
+          lt: params.maxAttempts,
+        },
+      },
       data: {
         attempts: {
           increment: 1,
@@ -65,11 +78,20 @@ export class EmailVerificationCodesRepository {
     });
   }
 
-  consume(id: string) {
-    return this.prisma.emailVerificationCode.update({
-      where: { id },
+  consumeIfActive(params: { id: string; now: Date; maxAttempts: number }) {
+    return this.prisma.emailVerificationCode.updateMany({
+      where: {
+        id: params.id,
+        consumedAt: null,
+        expiresAt: {
+          gt: params.now,
+        },
+        attempts: {
+          lt: params.maxAttempts,
+        },
+      },
       data: {
-        consumedAt: new Date(),
+        consumedAt: params.now,
       },
     });
   }

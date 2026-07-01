@@ -5,6 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { CoreModule } from '../core/core.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { PasswordResetRepository } from './password-reset.repository';
 import { RegistrationProvisioningRepository } from './registration-provisioning.repository';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -26,6 +27,11 @@ if (!jwtSecret) {
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RegistrationProvisioningRepository],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    RegistrationProvisioningRepository,
+    PasswordResetRepository,
+  ],
 })
 export class AuthModule {}

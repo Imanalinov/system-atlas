@@ -6,32 +6,94 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class RefreshSessionsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: { userId: string; tokenHash: string; expiresAt: Date }) {
+  create(data: {
+    userId: string;
+    familyId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
     return this.prisma.refreshSession.create({
       data,
     });
   }
 
-  findActiveById(id: string, now: Date) {
-    return this.prisma.refreshSession.findFirst({
-      where: {
-        id,
-        revokedAt: null,
-        expiresAt: {
-          gt: now,
-        },
-      },
+  findById(id: string) {
+    return this.prisma.refreshSession.findUnique({
+      where: { id },
       include: {
         user: true,
       },
     });
   }
 
-  revoke(id: string) {
-    return this.prisma.refreshSession.update({
-      where: { id },
+  rotateIfActive(data: {
+    currentSessionId: string;
+    nextSessionId: string;
+    userId: string;
+    familyId: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now: Date;
+  }) {
+    return this.prisma.$transaction(async (transaction) => {
+      const revoked = await transaction.refreshSession.updateMany({
+        where: {
+          id: data.currentSessionId,
+          revokedAt: null,
+          expiresAt: {
+            gt: data.now,
+          },
+        },
+        data: {
+          revokedAt: data.now,
+        },
+      });
+
+      if (revoked.count !== 1) {
+        return false;
+      }
+
+      await transaction.refreshSession.create({
+        data: {
+          id: data.nextSessionId,
+          userId: data.userId,
+          familyId: data.familyId,
+          tokenHash: data.tokenHash,
+          expiresAt: data.expiresAt,
+        },
+      });
+
+      await transaction.refreshSession.update({
+        where: { id: data.currentSessionId },
+        data: {
+          replacedById: data.nextSessionId,
+        },
+      });
+
+      return true;
+    });
+  }
+
+  revokeIfActive(id: string, now: Date) {
+    return this.prisma.refreshSession.updateMany({
+      where: {
+        id,
+        revokedAt: null,
+      },
       data: {
-        revokedAt: new Date(),
+        revokedAt: now,
+      },
+    });
+  }
+
+  revokeActiveFamily(familyId: string, now: Date) {
+    return this.prisma.refreshSession.updateMany({
+      where: {
+        familyId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: now,
       },
     });
   }

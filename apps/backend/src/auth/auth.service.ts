@@ -27,6 +27,7 @@ import {
   VerificationSentResponse,
 } from './types/auth-response.type';
 import { JwtPayload } from './types/jwt-payload.type';
+import { PasswordResetRepository } from './password-reset.repository';
 
 @Injectable()
 export class AuthService {
@@ -39,6 +40,7 @@ export class AuthService {
     private readonly refreshSessionsService: RefreshSessionsService,
     private readonly jwtService: JwtService,
     private readonly registrationProvisioningRepository: RegistrationProvisioningRepository,
+    private readonly passwordResetRepository: PasswordResetRepository,
   ) {}
 
   async register(registerDto: RegisterDto) {
@@ -189,13 +191,14 @@ export class AuthService {
       throw new BadRequestException('Invalid password reset code');
     }
 
-    const isCodeValid = await this.emailVerificationCodesService.verifyForUser({
-      userId: user.id,
-      purpose: EmailVerificationPurpose.PASSWORD_RESET,
-      code: resetPasswordDto.code,
-    });
+    const verificationCode =
+      await this.emailVerificationCodesService.validateForUser({
+        userId: user.id,
+        purpose: EmailVerificationPurpose.PASSWORD_RESET,
+        code: resetPasswordDto.code,
+      });
 
-    if (!isCodeValid) {
+    if (!verificationCode) {
       throw new BadRequestException('Invalid password reset code');
     }
 
@@ -204,8 +207,16 @@ export class AuthService {
       this.passwordSaltRounds,
     );
 
-    await this.usersService.updatePasswordHash(user.id, passwordHash);
-    await this.refreshSessionsService.revokeAllForUser(user.id);
+    const completed = await this.passwordResetRepository.complete({
+      verificationCodeId: verificationCode.id,
+      userId: user.id,
+      passwordHash,
+      now: new Date(),
+    });
+
+    if (!completed) {
+      throw new BadRequestException('Invalid password reset code');
+    }
 
     return this.buildPasswordResetCompletedResponse();
   }

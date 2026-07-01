@@ -242,11 +242,11 @@ PostgreSQL schemas используются как database namespaces:
 - `GET /auth/me` обновляет `lastSignedInAt` и возвращает public user.
 - Password reset использует ту же email verification code infrastructure с `PASSWORD_RESET`.
 - `POST /auth/request-password-reset` принимает email, создает short-lived `PASSWORD_RESET` code если account exists и всегда возвращает neutral response.
-- `POST /auth/reset-password` проверяет `PASSWORD_RESET` code, обновляет password, revokes all user refresh sessions, не выдает auth tokens и не выставляет `isEmailVerified = true`.
+- `POST /auth/reset-password` проверяет `PASSWORD_RESET` code, затем в одной database transaction атомарно погашает code, обновляет password и отзывает все refresh sessions пользователя; endpoint не выдает auth tokens и не выставляет `isEmailVerified = true`. Если code уже погашен конкурентным запросом, password и sessions не изменяются.
 - Refresh sessions - отдельный reusable module, exposed через `CoreModule` и used by `AuthModule`.
 - Login for verified users, email confirmation и refresh responses выдают `accessToken` в JSON и хранят refresh token в `httpOnly` cookie.
 - Refresh tokens используют формат `sessionId.secret`; database stores only hash of secret, frontend JavaScript не должен читать refresh token.
-- `POST /auth/refresh` читает refresh token из cookie, rotates refresh sessions, revokes old session и sets new refresh cookie.
+- `POST /auth/refresh` читает refresh token из cookie и выполняет single-use rotation: условно отзывает старую сессию и создаёт следующую в одной transaction, после чего sets new refresh cookie. Refresh-сессии связаны через `familyId`/`replacedById`; повторное использование ранее отозванного валидного token отзывает всю активную token family.
 - `POST /auth/logout` читает refresh token из cookie, revokes provided refresh session и clears refresh cookie.
 
 ## Auth Response Contracts
@@ -277,6 +277,8 @@ PostgreSQL schemas используются как database namespaces:
 ## Auth Security
 
 - Применять rate limiting к auth endpoints, которые создают codes, verify codes, check credentials, rotate tokens или revoke sessions.
+- Успешное погашение email verification code выполняется условным атомарным update (`consumedAt IS NULL`, code не истёк, attempts ниже лимита); только один конкурентный запрос может получить success.
+- Refresh rotation использует условный revoke внутри transaction; только один запрос может выпустить следующую сессию. Replay ранее использованного валидного token считается компрометацией и отзывает всю token family.
 - Держать stricter limits на `register`, `login`, `confirm-email`, `resend-confirmation-code`, `request-password-reset` и `reset-password`, чем default global API limit.
 - Держать moderate limits на `refresh` и `logout`, чтобы защитить token/session endpoints без поломки normal client retries.
 - Когда backend работает за одним trusted proxy, включать Express `trust proxy`, чтобы rate limiting использовал real client IP из proxy headers.
