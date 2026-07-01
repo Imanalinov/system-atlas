@@ -179,11 +179,19 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           ? edge.metadata.labelPosition
           : undefined,
       waypoints: toWaypoints(edge.metadata?.waypoints),
+      flowOrder:
+        typeof edge.metadata?.flowOrder === 'number' ? edge.metadata.flowOrder : undefined,
+      flowTitle:
+        typeof edge.metadata?.flowTitle === 'string' ? edge.metadata.flowTitle : undefined,
+      flowDescription:
+        typeof edge.metadata?.flowDescription === 'string'
+          ? edge.metadata.flowDescription
+          : undefined,
     },
   })) as CanvasFlowEdge[],
 });
 
-// Собирает metadata связи: позиция подписи, стороны привязки и маркеры концов (undefined, если пусто).
+// Собирает metadata связи: визуальные атрибуты и необязательный шаг progressive flow.
 const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | undefined => {
   const metadata: Record<string, unknown> = {};
   if (typeof edge.data?.labelPosition === 'number') {
@@ -191,6 +199,13 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   }
   if (edge.data?.waypoints && edge.data.waypoints.length > 0) {
     metadata.waypoints = edge.data.waypoints;
+  }
+  if (typeof edge.data?.flowOrder === 'number') {
+    metadata.flowOrder = edge.data.flowOrder;
+    metadata.flowTitle = edge.data.flowTitle?.trim() || edge.data.label?.trim() || 'Step';
+    if (edge.data.flowDescription?.trim()) {
+      metadata.flowDescription = edge.data.flowDescription.trim();
+    }
   }
   metadata.sourceHandle = toSide(edge.sourceHandle, DEFAULT_SOURCE_SIDE);
   metadata.targetHandle = toSide(edge.targetHandle, DEFAULT_TARGET_SIDE);

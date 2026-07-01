@@ -134,6 +134,10 @@ export type CanvasEdgeData = {
   labelPosition?: number;
   // Точки перегиба (углы) линии: при наличии связь рисуется ломаной через них.
   waypoints?: CanvasEdgePoint[];
+  // Необязательный шаг progressive flow: связь входит во flow только при наличии flowOrder.
+  flowOrder?: number;
+  flowTitle?: string;
+  flowDescription?: string;
   // Можно ли таскать подпись (false в read-only режиме).
   editable?: boolean;
 };

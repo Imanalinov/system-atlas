@@ -17,6 +17,7 @@ import {
   FileText,
   Files,
   Hexagon,
+  ListOrdered,
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
@@ -79,6 +80,7 @@ import { createBlankDiagram } from '../data/blankDiagram';
 import { BlockFieldsForm } from '../components/BlockFieldsForm';
 import { DiagramNode } from '../components/DiagramNode';
 import { LabeledEdge } from '../components/LabeledEdge';
+import { FlowPanel } from '../components/FlowPanel';
 import { SelectionBounds } from '../components/SelectionBounds';
 import { ShapeNode } from '../components/ShapeNode';
 import { StickyNode, STICKY_DEFAULT_SIZE } from '../components/StickyNode';
@@ -103,6 +105,7 @@ import { PresetsProvider } from '../presets/presetsContext';
 import { EditableProvider } from '../presets/editableContext';
 import type { BlockPreset, BlockPresetCategory } from '../types/presets';
 import type {
+  CanvasEdgeData,
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
@@ -129,7 +132,7 @@ type AccessMeta = {
 };
 
 // Активная секция левого aside редактора: список диаграмм или палитра блоков.
-type EditorPanel = 'diagrams' | 'blocks';
+type EditorPanel = 'diagrams' | 'blocks' | 'flow';
 
 type CanvasContextMenu =
   | {
@@ -151,7 +154,7 @@ const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 // Читает сохранённую активную секцию rail-панели (между сессиями).
 const readStoredPanel = (): EditorPanel => {
   const value = localStorage.getItem(ASIDE_PANEL_KEY);
-  return value === 'blocks' ? 'blocks' : 'diagrams';
+  return value === 'blocks' || value === 'flow' ? value : 'diagrams';
 };
 
 const readStoredCollapsed = (): boolean =>
@@ -724,6 +727,94 @@ export function EditorPage() {
     );
   };
 
+  // Flow — необязательный упорядоченный слой поверх существующих связей.
+  const flowEdges = useMemo(
+    () =>
+      edges
+        .filter((edge) => typeof edge.data?.flowOrder === 'number')
+        .sort((left, right) => (left.data?.flowOrder ?? 0) - (right.data?.flowOrder ?? 0)),
+    [edges],
+  );
+
+  const selectFlowEdge = (edgeId: string) => {
+    setNodes((current) =>
+      current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setEdges((current) =>
+      current.map((edge) => ({ ...edge, selected: edge.id === edgeId })),
+    );
+    setSelection([], [edgeId]);
+  };
+
+  const addFlowStep = (edgeId: string) => {
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? {
+              ...edge,
+              data: {
+                ...edge.data,
+                flowOrder: flowEdges.length + 1,
+                flowTitle:
+                  edge.data?.flowTitle ??
+                  edge.data?.label ??
+                  t('editor.flowStepDefault', { number: flowEdges.length + 1 }),
+              },
+            }
+          : edge,
+      ),
+    );
+  };
+
+  const patchFlowStep = (edgeId: string, patch: Partial<CanvasEdgeData>) => {
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId ? { ...edge, data: { ...edge.data, ...patch } } : edge,
+      ),
+    );
+  };
+
+  const moveFlowStep = (edgeId: string, direction: -1 | 1) => {
+    const index = flowEdges.findIndex((edge) => edge.id === edgeId);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= flowEdges.length) return;
+
+    const reordered = [...flowEdges];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    const orders = new Map(reordered.map((edge, order) => [edge.id, order + 1]));
+
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) => {
+        const flowOrder = orders.get(edge.id);
+        return flowOrder ? { ...edge, data: { ...edge.data, flowOrder } } : edge;
+      }),
+    );
+  };
+
+  const removeFlowStep = (edgeId: string) => {
+    const remainingIds = flowEdges
+      .filter((edge) => edge.id !== edgeId)
+      .map((edge) => edge.id);
+    const orders = new Map(remainingIds.map((id, order) => [id, order + 1]));
+
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) => {
+        if (edge.id === edgeId) {
+          const data = { ...edge.data };
+          delete data.flowOrder;
+          delete data.flowTitle;
+          delete data.flowDescription;
+          return { ...edge, data };
+        }
+        const flowOrder = orders.get(edge.id);
+        return flowOrder ? { ...edge, data: { ...edge.data, flowOrder } } : edge;
+      }),
+    );
+  };
+
   // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
   const swapEdgeDirection = (edgeId: string) => {
     takeSnapshot();
@@ -893,10 +984,13 @@ export function EditorPage() {
   // Доступность секций rail-панели и эффективная активная секция с фолбэком.
   const showDiagramsPanel = Boolean(diagramMeta.projectId);
   const showBlocksPanel = editable;
-  const hasRail = showDiagramsPanel || showBlocksPanel;
+  const showFlowPanel = editable;
+  const hasRail = showDiagramsPanel || showBlocksPanel || showFlowPanel;
   const effectivePanel: EditorPanel =
     activePanel === 'blocks' && showBlocksPanel
       ? 'blocks'
+      : activePanel === 'flow' && showFlowPanel
+        ? 'flow'
       : activePanel === 'diagrams' && showDiagramsPanel
         ? 'diagrams'
         : showDiagramsPanel
@@ -1133,6 +1227,22 @@ export function EditorPage() {
                   <Shapes className="size-4" />
                 </button>
               ) : null}
+              {showFlowPanel ? (
+                <button
+                  type="button"
+                  onClick={() => selectPanel('flow')}
+                  aria-label={t('editor.flow')}
+                  title={t('editor.flow')}
+                  className={cn(
+                    'flex size-8 items-center justify-center rounded-md transition-colors',
+                    asideOpen && effectivePanel === 'flow'
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+                  )}
+                >
+                  <ListOrdered className="size-4" />
+                </button>
+              ) : null}
             </div>
 
             {asideOpen ? (
@@ -1273,6 +1383,21 @@ export function EditorPage() {
                       </div>
                     ))}
                   </>
+                ) : null}
+
+                {effectivePanel === 'flow' && showFlowPanel ? (
+                  <FlowPanel
+                    nodes={nodes}
+                    edges={edges}
+                    selectedEdgeId={selectedEdgeId}
+                    onSelectEdge={selectFlowEdge}
+                    onAddStep={addFlowStep}
+                    onPatchStep={patchFlowStep}
+                    onMoveStep={moveFlowStep}
+                    onRemoveStep={removeFlowStep}
+                    onBeginEdit={beginPropertyEdit}
+                    onEndEdit={endPropertyEdit}
+                  />
                 ) : null}
               </aside>
             ) : null}
