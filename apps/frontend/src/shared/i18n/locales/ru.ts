@@ -202,6 +202,7 @@ export const ru: typeof en = {
       statusSaving: 'Сохраняем...',
       statusSaved: 'Сохранено',
       statusNotSaved: 'Не сохранено',
+      saveRequiresProject: 'Перед сохранением создайте диаграмму внутри проекта.',
       collapsePanel: 'Свернуть панель',
       expandPanel: 'Развернуть панель',
       diagrams: 'Диаграммы',

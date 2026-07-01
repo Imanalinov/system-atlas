@@ -868,10 +868,21 @@ export function EditorPage() {
   const save = async () => {
     setStatus(t('editor.statusSaving'));
     setError('');
+
+    if (!diagramMeta.id) {
+      setStatus(t('editor.statusNotSaved'));
+      setError(t('editor.saveRequiresProject'));
+      return;
+    }
+
     try {
       // Снимаем preview-тамбнейл текущей схемы; ошибка генерации не должна срывать сохранение.
       const previewImage = await captureDiagramPreview(nodes);
-      const saved = await saveDiagram({ ...diagram, previewImage });
+      const saved = await saveDiagram({
+        ...diagram,
+        id: diagramMeta.id,
+        previewImage,
+      });
       setDiagramMeta({
         id: saved.id,
         projectId: saved.projectId ?? diagramMeta.projectId,

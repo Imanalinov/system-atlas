@@ -200,6 +200,7 @@ export const en = {
       statusSaving: 'Saving...',
       statusSaved: 'Saved',
       statusNotSaved: 'Not saved',
+      saveRequiresProject: 'Create the diagram inside a project before saving.',
       collapsePanel: 'Collapse panel',
       expandPanel: 'Expand panel',
       diagrams: 'Diagrams',

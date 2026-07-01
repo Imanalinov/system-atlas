@@ -1,7 +1,6 @@
-// Отвечает за загрузку и сохранение диаграммы: backend через apiRequest + localStorage fallback + маппинг.
+// Отвечает за загрузку, сохранение и маппинг серверных диаграмм без локального persistence.
 
 import { apiRequest } from '@/shared/api/http';
-import { ApiError } from '@/shared/api/errors';
 import type {
   CanvasBlockNode,
   CanvasEdgePoint,
@@ -27,12 +26,15 @@ import {
   type EdgeSide,
 } from '../utils/edgeMarkers';
 
-const STORAGE_PREFIX = 'system-atlas:diagram:';
+const LEGACY_STORAGE_PREFIX = 'system-atlas:diagram:';
 
-const now = () => new Date().toISOString();
-
-const makeId = (prefix: string) =>
-  `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-4)}`;
+// Удаляет чувствительные локальные копии, оставшиеся от прежнего offline-fallback.
+for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+  const key = localStorage.key(index);
+  if (key?.startsWith(LEGACY_STORAGE_PREFIX)) {
+    localStorage.removeItem(key);
+  }
+}
 
 // Тело запроса полной замены контента диаграммы (соответствует backend UpdateDiagramDto).
 type UpdateDiagramPayload = {
@@ -314,49 +316,17 @@ export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload =>
   previewImage: diagram.previewImage ?? undefined,
 });
 
-const saveLocal = (diagram: EditorDiagram): EditorDiagram => {
-  const id = diagram.id ?? makeId('diagram');
-  const saved: EditorDiagram = {
-    ...diagram,
-    id,
-    createdAt: diagram.createdAt ?? now(),
-    updatedAt: now(),
-  };
-
-  localStorage.setItem(`${STORAGE_PREFIX}${id}`, JSON.stringify(saved));
-  return saved;
-};
-
 export async function getDiagram(id: string): Promise<EditorDiagram> {
-  try {
-    const detail = await apiRequest<DiagramDetail>(`/diagrams/${id}`);
-    return fromDetail(detail);
-  } catch {
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${id}`);
-    if (!raw) {
-      throw new Error('Diagram not found');
-    }
-    return JSON.parse(raw) as EditorDiagram;
-  }
+  const detail = await apiRequest<DiagramDetail>(`/diagrams/${id}`);
+  return fromDetail(detail);
 }
 
-export async function saveDiagram(diagram: EditorDiagram): Promise<EditorDiagram> {
-  // На backend сохраняем только существующую диаграмму: создание нового требует projectId.
-  if (diagram.id) {
-    try {
-      const detail = await apiRequest<DiagramDetail>(`/diagrams/${diagram.id}`, {
-        method: 'PUT',
-        body: toUpdatePayload(diagram),
-      });
-      return fromDetail(detail);
-    } catch (error) {
-      // Ошибку backend (валидация, доступ) показываем пользователю; в localStorage уходим только при сетевом сбое.
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      return saveLocal(diagram);
-    }
-  }
-
-  return saveLocal(diagram);
+export async function saveDiagram(
+  diagram: EditorDiagram & { id: string },
+): Promise<EditorDiagram> {
+  const detail = await apiRequest<DiagramDetail>(`/diagrams/${diagram.id}`, {
+    method: 'PUT',
+    body: toUpdatePayload(diagram),
+  });
+  return fromDetail(detail);
 }

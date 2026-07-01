@@ -171,7 +171,15 @@ Rail-панель редактора: слева от aside есть тонки�
 - Позиция подписи хранится во фронте как `edge.data.labelPosition` (0..1 вдоль пути), drag проецирует курсор на ближайшую точку линии.
 - В read-only режиме (`VIEWER`) подпись не перетаскивается: `edge.data.editable=false` отключает drag-хендлеры.
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
-- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO; localStorage остаётся offline-fallback.
+- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO.
+
+Предыдущее техническое решение (отменено 2026-07-01): использовать `localStorage` как offline-fallback для содержимого диаграмм.
+
+Новое принятое security-решение:
+
+> Содержимое диаграмм не сохраняется и не читается из `localStorage`; ошибки backend или сети всегда возвращаются пользователю без показа локальной копии.
+
+Старые ключи `system-atlas:diagram:*` удаляются при загрузке frontend-модуля diagrams. `localStorage` можно использовать для нечувствительных UI-настроек (например, языка, темы и состояния rail-панели), но не для nodes, edges, metadata или preview диаграмм. Полноценный offline mode не входит в текущий scope: перед его реализацией требуется отдельное продуктовое и security-решение с user-scoped хранением, шифрованием, lifecycle очистки и моделью конфликтов с backend.
 
 ## Edge: стороны привязки и маркеры
 
