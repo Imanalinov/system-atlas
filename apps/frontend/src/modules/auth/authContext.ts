@@ -11,7 +11,6 @@ import type {
 } from './types';
 
 export type AuthContextValue = {
-  accessToken: string | null;
   currentUser: CurrentUser | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;

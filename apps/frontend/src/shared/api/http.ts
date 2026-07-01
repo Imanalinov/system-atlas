@@ -22,20 +22,16 @@ type RefreshResponse = {
 };
 
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? '';
-export const API_BASE_URL = rawBaseUrl.endsWith('/api/v1') ? rawBaseUrl : `${rawBaseUrl}/api/v1`;
-const ACCESS_TOKEN_KEY = 'system-atlas:access-token';
+export const API_BASE_URL = rawBaseUrl.endsWith('/api/v1')
+  ? rawBaseUrl
+  : `${rawBaseUrl}/api/v1`;
 
 let authRuntime: AuthRuntime = {
-  getAccessToken: () => localStorage.getItem(ACCESS_TOKEN_KEY),
-  setAccessToken: (token) => {
-    if (token) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    } else {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-    }
-  },
+  getAccessToken: () => null,
+  setAccessToken: () => undefined,
   onUnauthorized: () => undefined,
 };
+let refreshPromise: Promise<string> | null = null;
 
 export const configureHttpAuth = (runtime: AuthRuntime) => {
   authRuntime = runtime;
@@ -65,7 +61,7 @@ const buildHeaders = (skipAuth?: boolean) => {
   return headers;
 };
 
-const refreshAccessToken = async () => {
+const requestAccessTokenRefresh = async () => {
   const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
@@ -83,7 +79,20 @@ const refreshAccessToken = async () => {
   return data.accessToken;
 };
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export const refreshAccessToken = () => {
+  if (!refreshPromise) {
+    refreshPromise = requestAccessTokenRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+};
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: options.method ?? 'GET',
     credentials: 'include',
@@ -97,7 +106,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    const details = await parseResponse<unknown>(response).catch(() => undefined);
+    const details = await parseResponse<unknown>(response).catch(
+      () => undefined,
+    );
     const message =
       typeof details === 'object' && details && 'message' in details
         ? String((details as { message: unknown }).message)

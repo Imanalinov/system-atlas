@@ -1,40 +1,47 @@
-// Отвечает за auth provider, access token и загрузку текущего пользователя.
+// Отвечает за auth provider, восстановление cookie-сессии и загрузку текущего пользователя.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
-import { configureHttpAuth } from '../../shared/api/http';
+import { configureHttpAuth, refreshAccessToken } from '@/shared/api/http';
 import { authApi } from './api';
 import { AuthContext, type AuthContextValue } from './authContext';
+import {
+  clearLegacyStoredAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from './token-runtime';
 import { isAuthSuccess } from './types';
-import type { AuthSuccessResponse, CurrentUser, LoginPayload, RegisterPayload } from './types';
-
-const ACCESS_TOKEN_KEY = 'system-atlas:access-token';
+import type {
+  AuthSuccessResponse,
+  CurrentUser,
+  LoginPayload,
+  RegisterPayload,
+} from './types';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const [accessToken, setAccessTokenState] = useState(() => localStorage.getItem(ACCESS_TOKEN_KEY));
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
-
-  const setAccessToken = useCallback((token: string | null) => {
-    setAccessTokenState(token);
-    if (token) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    } else {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-    }
-  }, []);
+  const bootstrapPromiseRef = useRef<Promise<CurrentUser> | null>(null);
 
   useEffect(() => {
     configureHttpAuth({
-      getAccessToken: () => localStorage.getItem(ACCESS_TOKEN_KEY),
+      getAccessToken,
       setAccessToken,
       onUnauthorized: () => {
+        setAccessToken(null);
         setCurrentUser(null);
         navigate('/auth/login', { replace: true });
       },
     });
-  }, [navigate, setAccessToken]);
+  }, [navigate]);
 
   const loadMe = useCallback(async () => {
     const user = await authApi.me();
@@ -42,13 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user;
   }, []);
 
-  const setSession = useCallback(
-    (response: AuthSuccessResponse) => {
-      setAccessToken(response.accessToken);
-      setCurrentUser(response.user);
-    },
-    [setAccessToken],
-  );
+  const setSession = useCallback((response: AuthSuccessResponse) => {
+    setAccessToken(response.accessToken);
+    setCurrentUser(response.user);
+  }, []);
 
   const login = useCallback(
     async (payload: LoginPayload) => {
@@ -74,21 +78,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCurrentUser(null);
       navigate('/auth/login', { replace: true });
     }
-  }, [navigate, setAccessToken]);
+  }, [navigate]);
 
   useEffect(() => {
     let mounted = true;
 
     async function bootstrap() {
-      // Восстанавливаем сессию по сохранённому токену только при старте приложения.
-      const storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-      if (!storedToken) {
-        setIsBootstrapping(false);
-        return;
-      }
+      clearLegacyStoredAccessToken();
 
       try {
-        await loadMe();
+        bootstrapPromiseRef.current ??= refreshAccessToken().then(() =>
+          authApi.me(),
+        );
+        const user = await bootstrapPromiseRef.current;
+        if (mounted) {
+          setCurrentUser(user);
+        }
       } catch {
         if (mounted) {
           setAccessToken(null);
@@ -99,17 +104,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    bootstrap();
+    void bootstrap();
     return () => {
       mounted = false;
     };
-  }, [loadMe, setAccessToken]);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      accessToken,
       currentUser,
-      isAuthenticated: Boolean(accessToken),
+      isAuthenticated: Boolean(currentUser),
       isBootstrapping,
       setSession,
       login,
@@ -117,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loadMe,
       logout,
     }),
-    [accessToken, currentUser, isBootstrapping, loadMe, login, logout, register, setSession],
+    [currentUser, isBootstrapping, loadMe, login, logout, register, setSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -51,6 +51,16 @@
 - Не придумывать frontend-типы ответов API отдельно от backend-контракта.
 - Если API-контракт меняется, обновлять backend DTO/OpenAPI и frontend-клиент вместе с документацией.
 
+## Auth runtime
+
+Принятое security-решение:
+
+> Access token хранится только в памяти текущей вкладки. `localStorage` и другие persistent browser storage для auth token не используются.
+
+`modules/auth/token-runtime.ts` является единственной frontend-точкой чтения и записи access token. Legacy-ключ `system-atlas:access-token` удаляется при bootstrap. После перезагрузки страницы `AuthProvider` восстанавливает сессию через `POST /auth/refresh` по `httpOnly` refresh cookie, затем загружает пользователя через `GET /auth/me`.
+
+HTTP-слой использует single-flight refresh: все параллельные ответы `401` ожидают один общий `refreshPromise`, после успешной ротации повторяют свои исходные запросы, а promise очищается в `finally`. Если refresh неуспешен, access token очищается и пользователь переводится на login. React auth context не отдаёт сам token; authenticated state определяется наличием загруженного `currentUser`.
+
 ## Локализация (i18n)
 
 Принятое решение:
