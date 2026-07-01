@@ -16,7 +16,10 @@ describe('DiagramsService', () => {
   let projectsService: jest.Mocked<
     Pick<
       ProjectsService,
-      'assertAccess' | 'assertCreateDiagramAccess' | 'findByIdForUser'
+      | 'assertAccess'
+      | 'assertCreateDiagramAccess'
+      | 'findByIdForUser'
+      | 'touch'
     >
   >;
   let blockPresetsService: jest.Mocked<
@@ -33,6 +36,7 @@ describe('DiagramsService', () => {
       assertAccess: jest.fn(),
       assertCreateDiagramAccess: jest.fn(),
       findByIdForUser: jest.fn(),
+      touch: jest.fn(),
     };
     blockPresetsService = {
       validateNodeFields: jest.fn(),
@@ -66,6 +70,7 @@ describe('DiagramsService', () => {
       name: 'System Map',
       description: 'MVP map',
     });
+    expect(projectsService.touch).toHaveBeenCalledWith('project-id');
   });
 
   it('lists diagrams after project access check', async () => {

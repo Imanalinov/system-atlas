@@ -14,6 +14,7 @@ describe('BlockPresetsService', () => {
     Pick<
       BlockPresetsRepository,
       | 'findManyForWorkspace'
+      | 'findManyForWorkspaceWithFavorites'
       | 'findByIdForWorkspace'
       | 'listWorkspaceKeys'
       | 'create'
@@ -28,6 +29,7 @@ describe('BlockPresetsService', () => {
   beforeEach(() => {
     repository = {
       findManyForWorkspace: jest.fn(),
+      findManyForWorkspaceWithFavorites: jest.fn(),
       findByIdForWorkspace: jest.fn(),
       listWorkspaceKeys: jest.fn(),
       create: jest.fn(),
@@ -47,7 +49,9 @@ describe('BlockPresetsService', () => {
 
   it('lists presets after workspace membership check', async () => {
     const presets = [{ id: 'preset-id' }];
-    repository.findManyForWorkspace.mockResolvedValue(presets as never);
+    repository.findManyForWorkspaceWithFavorites.mockResolvedValue(
+      presets as never,
+    );
 
     await expect(
       service.findManyForWorkspace('workspace-id', 'user-id'),
@@ -57,6 +61,9 @@ describe('BlockPresetsService', () => {
       'workspace-id',
       'user-id',
     );
+    expect(
+      repository.findManyForWorkspaceWithFavorites,
+    ).toHaveBeenCalledWith('workspace-id', 'user-id');
   });
 
   it('creates preset with generated unique key and normalized fields', async () => {

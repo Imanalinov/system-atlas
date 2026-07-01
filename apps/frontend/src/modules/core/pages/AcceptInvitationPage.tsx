@@ -33,7 +33,9 @@ export function AcceptInvitationPage() {
     setIsSubmitting(true);
     try {
       const response = await mainApi.acceptInvitation(token);
-      navigate(`/main/workspaces/${response.workspace.id}/projects`, { replace: true });
+      navigate(`/main/workspaces/${response.workspaceId}/projects`, {
+        replace: true,
+      });
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
     } finally {

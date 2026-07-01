@@ -71,7 +71,9 @@ export type CreateInvitationPayload = {
 };
 
 export type AcceptInvitationResponse = {
-  workspace: Workspace;
+  status: 'workspace_invitation_accepted';
+  workspaceId: string;
+  role: Exclude<WorkspaceRole, 'OWNER'>;
 };
 
 export type ProjectType =

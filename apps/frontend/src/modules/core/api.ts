@@ -94,9 +94,9 @@ export const mainApi = {
   getInvitations: (workspaceId: string) =>
     apiRequest<WorkspaceInvitation[]>(`/workspaces/${workspaceId}/invitations`),
 
-  acceptInvitation: (inviteToken: string) =>
+  acceptInvitation: (token: string) =>
     apiRequest<AcceptInvitationResponse>('/workspace-invitations/accept', {
       method: 'POST',
-      body: { inviteToken },
+      body: { token },
     }),
 };
