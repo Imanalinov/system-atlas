@@ -271,11 +271,11 @@ PostgreSQL schemas используются как database namespaces:
 
 - Создать Prisma migrations для auth schema changes, включая `isEmailVerified`, `EmailVerificationCode` и `RefreshSession`.
 - Добавить dedicated cron cleanup module/service для expired `EmailVerificationCode` и expired `RefreshSession` records.
-- Добавить e2e/controller tests для auth HTTP behavior: cookies, refresh, logout, validation pipe и rate limit smoke checks.
+- Добавлять unit/controller tests внутри существующего backend-проекта по мере необходимости; отдельный e2e test project не входит в текущий scope.
 - Completed: CORS с `credentials: true` использует валидируемый origin allowlist без wildcard.
 - Проверить production cookie settings для реальных frontend/backend domains; cross-site deployments may require `sameSite: 'none'` and `secure: true`.
 - Реализовать `email-sender` перед production и убрать plaintext verification codes из JSON responses.
-- Recommended order: migrations, cron cleanup, e2e tests, CORS/cookie config, затем email sender и production cleanup.
+- Recommended order: migrations, cron cleanup, CORS/cookie config, затем email sender и production cleanup.
 
 ## Auth Security
 

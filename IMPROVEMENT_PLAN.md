@@ -12,7 +12,7 @@
 
 Главные риски сейчас находятся на стыках. Контракт принятия приглашения между frontend и backend несовместим и ломает сценарий. Редактор сохраняет чувствительные схемы в `localStorage` и при любой ошибке чтения API, включая отказ в доступе, может показать локальную копию. Refresh token и одноразовые коды проверяются и погашаются неатомарно. Тесты backend уже красные, frontend не имеет тестов, а ручное дублирование API-типов не выявило реальный контрактный дефект.
 
-Монорепа пока фактически состоит только из двух приложений: `packages/` отсутствует, workspace охватывает лишь `apps/*`, общие версии TypeScript/ESLint расходятся, а сборка и маршруты frontend не используют code splitting. Вынос контрактов и toolchain-конфигов оправдан; немедленный вынос всего UI и всех утилит в пакеты — нет. Сначала следует исправить функциональные и security-дефекты, поставить контрактные/e2e-тесты, затем декомпозировать редактор и только после этого вводить дополнительные workspace-пакеты.
+Монорепа пока фактически состоит только из двух приложений: `packages/` отсутствует, workspace охватывает лишь `apps/*`, общие версии TypeScript/ESLint расходятся, а сборка и маршруты frontend не используют code splitting. Вынос контрактов и toolchain-конфигов оправдан; немедленный вынос всего UI и всех утилит в пакеты — нет. Сначала следует исправить функциональные и security-дефекты и стабилизировать текущий quality gate, затем декомпозировать редактор и только после этого вводить дополнительные workspace-пакеты.
 
 ## 2. Методика и результаты проверок
 
@@ -50,8 +50,7 @@
 - Как исправить:
   1. выбрать единое имя поля, предпочтительно `token`;
   2. заменить frontend-ответ на `{ status, workspaceId, role }`;
-  3. добавить e2e-тест `POST /workspace-invitations/accept`;
-  4. добавить сгенерированный OpenAPI-клиент или общий пакет контрактов, чтобы рассинхрон ломал сборку.
+  3. добавить сгенерированный OpenAPI-клиент или общий пакет контрактов, чтобы рассинхрон ломал сборку.
 - Трудозатраты: S.
 - Приоритет: 🔴 High.
 
@@ -555,35 +554,27 @@
 - Трудозатраты: S.
 - Приоритет: 🔴 High.
 
-#### TEST-03. Frontend не имеет тестового runner и тестов
+#### TEST-03. Frontend не имеет unit test runner
 
 - Где: `apps/frontend/package.json:6-12`, весь `apps/frontend/src`.
-- Что не так: нет Vitest/RTL, contract tests и browser e2e.
+- Что не так: нет Vitest/RTL и unit-тестов.
 - Как исправить:
   - Vitest + React Testing Library;
   - unit tests mapper/store/hooks;
-  - Playwright для login, invitation, project/diagram save и access revocation.
 - Трудозатраты: M.
-- Приоритет: 🔴 High для smoke path, 🟡 для расширения.
+- Приоритет: 🟡 Medium.
 
-#### TEST-04. Backend e2e script указывает на отсутствующий config
-
-- Где: `apps/backend/package.json:19`; каталога `apps/backend/test` нет.
-- Как исправить: создать Nest e2e harness с test DB либо удалить ложный script до реализации.
-- Трудозатраты: M.
-- Приоритет: 🔴 High.
-
-#### TEST-05. Нет CI и pre-commit quality gates
+#### TEST-04. Нет CI и pre-commit quality gates
 
 - Где: в репозитории отсутствуют `.github/workflows`, `.husky`, lint-staged config.
 - Как исправить:
-  - CI: frozen install, typecheck, lint, unit, e2e smoke, build, audit report;
+  - CI: frozen install, typecheck, lint, unit, build, audit report;
   - Husky + lint-staged только для быстрых staged checks;
   - полный test/build оставить CI/pre-push, чтобы commit не был мучительно медленным.
 - Трудозатраты: M.
 - Приоритет: 🟡 Medium.
 
-#### TEST-06. Инструкции docs противоречат фактической структуре
+#### TEST-05. Инструкции docs противоречат фактической структуре
 
 - Где:
   - `AGENTS.md:38-49` требует только `README.md` и папки в корне `docs`;
@@ -685,12 +676,11 @@ tooling/
 
 | Статус | ID | Действие | Конкретный результат | Effort |
 |---|---|---|---|---|
-| ✅ Завершено | H1 | Исправить invitation contract | Единые `{ token }` и `{ workspaceId }`; e2e-проверка перенесена в H6 | S |
+| ✅ Завершено | H1 | Исправить invitation contract | Единые `{ token }` и `{ workspaceId }` | S |
 | ✅ Завершено | H2 | Закрыть localStorage leak | Никакого fallback на 401/403/404; отключить persistence чувствительных схем | S |
 | ✅ Завершено | H3 | Сделать token/code consumption атомарным | Одна refresh rotation, single-use verification codes | M |
 | ✅ Завершено | H4 | Исправить auth frontend runtime | Memory-only access token и single-flight refresh | M |
 | ✅ Завершено | H5 | Восстановить quality gate | 56/56 backend tests, lint без ошибок, рабочий root test | S |
-| ⏸ Отложено | H6 | Добавить критические e2e tests | login/refresh/logout/invitation/access revocation; отложено по решению 2026-07-02 | M |
 | ✅ Завершено | H7 | Закрыть простые backend boundary risks | UUID pipes, explicit public user select, безопасный CORS | S |
 | ⬜ Не начато | H8 | Согласовать body/preview limits | Явный body limit, thumbnail size/dimensions, тест 413/validation | S/M |
 | ⬜ Не начато | H9 | Обновить уязвимые зависимости | Patched Vite/Nest-Multer линии после compatibility tests | M |
@@ -770,7 +760,6 @@ tooling/
   - typecheck;
   - lint;
   - unit tests;
-  - e2e smoke;
   - production build;
   - audit/knip/dependency-cruiser.
 
@@ -789,19 +778,18 @@ tooling/
 - Не создавать `packages/ui`/`packages/utils` пустыми «про запас».
 - Не добавлять `memo/useMemo/useCallback` повсеместно без профиля.
 - Не вводить Redis, Nx или микросервисы до измеримой потребности.
-- Не выполнять большой Editor refactor до исправления контрактов и появления smoke/e2e tests.
+- Не выполнять большой Editor refactor до исправления контрактов и стабилизации quality gate.
 
 ## 9. Рекомендуемый порядок реализации
 
 1. ✅ Исправить invitation contract и падающие tests/lint.
 2. ✅ Закрыть localStorage fallback и перейти к single-flight auth refresh.
 3. ✅ Сделать refresh/code consumption атомарным.
-4. ⏸ Добавить API e2e и frontend smoke tests на исправленные сценарии — отложено по решению 2026-07-02.
-5. 🟡 Исправить CORS, UUID validation, PublicUser select и body limits — H7 завершён, H8 не начат.
-6. ⬜ Обновить уязвимые зависимости с regression tests.
-7. ⬜ Ввести generated API contracts.
-8. ⬜ Декомпозировать EditorPage без изменения поведения.
-9. ⬜ Ввести TanStack Query и route code splitting.
-10. ⬜ Оптимизировать Prisma bulk writes и добавить concurrency/versioning.
-11. ⬜ Унифицировать toolchain и добавить CI/pre-commit.
-12. ⬜ Возвращаться к UI package, Redis и task orchestrator только по фактической потребности.
+4. 🟡 Исправить CORS, UUID validation, PublicUser select и body limits — H7 завершён, H8 не начат.
+5. ⬜ Обновить уязвимые зависимости с regression tests.
+6. ⬜ Ввести generated API contracts.
+7. ⬜ Декомпозировать EditorPage без изменения поведения.
+8. ⬜ Ввести TanStack Query и route code splitting.
+9. ⬜ Оптимизировать Prisma bulk writes и добавить concurrency/versioning.
+10. ⬜ Унифицировать toolchain и добавить CI/pre-commit.
+11. ⬜ Возвращаться к UI package, Redis и task orchestrator только по фактической потребности.
