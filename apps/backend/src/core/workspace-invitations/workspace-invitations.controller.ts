@@ -1,13 +1,5 @@
 // Отвечает за HTTP-запросы приглашений в workspace.
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -22,6 +14,7 @@ import {
 import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
+import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { AcceptWorkspaceInvitationDto } from './dto/accept-workspace-invitation.dto';
 import { CreateWorkspaceInvitationDto } from './dto/create-workspace-invitation.dto';
 import {
@@ -54,7 +47,7 @@ export class WorkspaceInvitationsController {
   @ApiOperation({ summary: 'Create workspace invitation' })
   @ApiCreatedResponse({ type: CreatedWorkspaceInvitationResponseDto })
   create(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Body() createInvitationDto: CreateWorkspaceInvitationDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -69,7 +62,7 @@ export class WorkspaceInvitationsController {
   @ApiOperation({ summary: 'List pending workspace invitations' })
   @ApiOkResponse({ type: [WorkspaceInvitationResponseDto] })
   findPendingForWorkspace(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.workspaceInvitationsService.findPendingForWorkspace(

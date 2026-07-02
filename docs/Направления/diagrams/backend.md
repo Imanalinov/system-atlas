@@ -138,6 +138,9 @@ PostgreSQL schemas используются как database namespaces:
 - OpenAPI JSON доступен на `GET /api/docs-json`.
 - При добавлении или изменении REST endpoints аннотировать request и response DTO для Swagger.
 - Refresh tokens остаются только в `httpOnly` cookie `refreshToken`; не показывать их как JSON fields в Swagger response examples.
+- Все UUID route params валидируются на HTTP boundary как UUIDv7 через общий `@UuidV7Param()`; malformed или UUID другой версии возвращает `400` до обращения к ORM.
+- `PublicUser` строится по явному allowlist `PUBLIC_USER_SELECT`, а не через `Omit` от Prisma-модели. Публичные user reads используют тот же Prisma `select`, mapper перечисляет поля вручную.
+- Credentialed CORS принимает только список полных `http`/`https` origins из `CORS_ORIGIN`. Wildcard `*`, URL с path и невалидные origins останавливают backend при старте; отсутствие переменной отключает CORS.
 
 ## Workspaces and Projects
 
@@ -269,7 +272,7 @@ PostgreSQL schemas используются как database namespaces:
 - Создать Prisma migrations для auth schema changes, включая `isEmailVerified`, `EmailVerificationCode` и `RefreshSession`.
 - Добавить dedicated cron cleanup module/service для expired `EmailVerificationCode` и expired `RefreshSession` records.
 - Добавить e2e/controller tests для auth HTTP behavior: cookies, refresh, logout, validation pipe и rate limit smoke checks.
-- Настроить CORS с `credentials: true`, когда frontend работает на другом origin.
+- Completed: CORS с `credentials: true` использует валидируемый origin allowlist без wildcard.
 - Проверить production cookie settings для реальных frontend/backend domains; cross-site deployments may require `sameSite: 'none'` and `secure: true`.
 - Реализовать `email-sender` перед production и убрать plaintext verification codes из JSON responses.
 - Recommended order: migrations, cron cleanup, e2e tests, CORS/cookie config, затем email sender и production cleanup.

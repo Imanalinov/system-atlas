@@ -7,9 +7,9 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { EmailVerificationPurpose } from '../../generated/prisma/enums';
-import { User } from '../../generated/prisma/client';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
+import { PublicUser } from '../core/users/types/user-public.type';
 import { UsersService } from '../core/users/users.service';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
 import { LoginDto } from './dto/login.dto';
@@ -236,9 +236,7 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    const user = await this.usersService.updateLastSignedInAt(userId);
-
-    return this.usersService.toPublicUser(user);
+    return this.usersService.updateLastSignedInAt(userId);
   }
 
   async validateUser(payload: JwtPayload) {
@@ -248,7 +246,7 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    return this.usersService.toPublicUser(user);
+    return user;
   }
 
   private buildVerificationSentResponse(
@@ -279,7 +277,7 @@ export class AuthService {
   }
 
   private buildEmailVerificationRequiredResponse(
-    user: User,
+    user: PublicUser,
     verificationCode?: VerificationCodeResponse,
   ): EmailVerificationRequiredResponse {
     return {
@@ -298,7 +296,7 @@ export class AuthService {
   }
 
   private async buildAuthResponse(
-    user: User,
+    user: PublicUser,
     existingRefreshSession?: {
       refreshToken: string;
       refreshTokenExpiresAt: Date;

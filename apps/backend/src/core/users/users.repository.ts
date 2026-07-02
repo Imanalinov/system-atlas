@@ -1,6 +1,7 @@
 // Отвечает за доступ к данным пользователей через Prisma.
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PUBLIC_USER_SELECT } from './types/user-public.type';
 
 @Injectable()
 export class UsersRepository {
@@ -15,6 +16,7 @@ export class UsersRepository {
   findById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
+      select: PUBLIC_USER_SELECT,
     });
   }
 
@@ -30,6 +32,7 @@ export class UsersRepository {
       data: {
         isEmailVerified: true,
       },
+      select: PUBLIC_USER_SELECT,
     });
   }
 
@@ -48,6 +51,7 @@ export class UsersRepository {
       data: {
         lastSignedInAt: new Date(),
       },
+      select: PUBLIC_USER_SELECT,
     });
   }
 }

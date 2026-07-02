@@ -1,6 +1,5 @@
 // Отвечает за бизнес-операции с пользователями.
 import { Injectable } from '@nestjs/common';
-import { User } from '../../../generated/prisma/client';
 import { UsersRepository } from './users.repository';
 import { PublicUser } from './types/user-public.type';
 
@@ -36,10 +35,15 @@ export class UsersService {
     return this.usersRepository.updateLastSignedInAt(id);
   }
 
-  toPublicUser(user: User): PublicUser {
-    const { passwordHash: privatePasswordHash, ...publicUser } = user;
-    void privatePasswordHash;
-
-    return publicUser;
+  toPublicUser(user: PublicUser): PublicUser {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      lastSignedInAt: user.lastSignedInAt,
+      isEmailVerified: user.isEmailVerified,
+    };
   }
 }

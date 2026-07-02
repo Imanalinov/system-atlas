@@ -6,7 +6,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Patch,
   Post,
   Put,
@@ -27,6 +26,7 @@ import {
 import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
+import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { DiagramsService } from './diagrams.service';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { RenameDiagramDto } from './dto/rename-diagram.dto';
@@ -56,7 +56,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Create diagram inside a project' })
   @ApiCreatedResponse({ type: DiagramResponseDto })
   create(
-    @Param('projectId') projectId: string,
+    @UuidV7Param('projectId') projectId: string,
     @Body() createDiagramDto: CreateDiagramDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -71,7 +71,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'List diagrams inside a project' })
   @ApiOkResponse({ type: [DiagramResponseDto] })
   findManyForProject(
-    @Param('projectId') projectId: string,
+    @UuidV7Param('projectId') projectId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.findManyForProject(projectId, request.user.id);
@@ -81,7 +81,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Get diagram by id' })
   @ApiOkResponse({ type: DiagramDetailResponseDto })
   findById(
-    @Param('diagramId') diagramId: string,
+    @UuidV7Param('diagramId') diagramId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.findByIdForUser(diagramId, request.user.id);
@@ -91,7 +91,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Replace diagram content (nodes, edges, layout)' })
   @ApiOkResponse({ type: DiagramDetailResponseDto })
   replaceContent(
-    @Param('diagramId') diagramId: string,
+    @UuidV7Param('diagramId') diagramId: string,
     @Body() updateDiagramDto: UpdateDiagramDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -106,7 +106,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Rename diagram (name only, content untouched)' })
   @ApiOkResponse({ type: DiagramResponseDto })
   rename(
-    @Param('diagramId') diagramId: string,
+    @UuidV7Param('diagramId') diagramId: string,
     @Body() renameDiagramDto: RenameDiagramDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -122,7 +122,7 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Delete diagram' })
   @ApiNoContentResponse({ description: 'Diagram deleted' })
   remove(
-    @Param('diagramId') diagramId: string,
+    @UuidV7Param('diagramId') diagramId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.remove(diagramId, request.user.id);

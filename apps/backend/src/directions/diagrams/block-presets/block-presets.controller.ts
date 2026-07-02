@@ -5,7 +5,6 @@ import {
   Delete,
   Get,
   HttpCode,
-  Param,
   Post,
   Put,
   Req,
@@ -25,6 +24,7 @@ import {
 import { Request } from 'express';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../../auth/types/request-user.type';
+import { UuidV7Param } from '../../../common/http/uuid-v7-param.decorator';
 import { BlockPresetsService } from './block-presets.service';
 import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
 import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
@@ -49,7 +49,7 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'List system and workspace block presets' })
   @ApiOkResponse({ type: [BlockPresetResponseDto] })
   findManyForWorkspace(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.findManyForWorkspace(
@@ -59,10 +59,12 @@ export class BlockPresetsController {
   }
 
   @Get('workspaces/:workspaceId/block-preset-categories')
-  @ApiOperation({ summary: 'List system and workspace block preset categories' })
+  @ApiOperation({
+    summary: 'List system and workspace block preset categories',
+  })
   @ApiOkResponse({ type: [BlockPresetCategoryResponseDto] })
   findCategories(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.findCategoriesForWorkspace(
@@ -75,7 +77,7 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'Create workspace block preset' })
   @ApiCreatedResponse({ type: BlockPresetResponseDto })
   create(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Body() createBlockPresetDto: CreateBlockPresetDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -90,8 +92,8 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'Update workspace block preset' })
   @ApiOkResponse({ type: BlockPresetResponseDto })
   update(
-    @Param('workspaceId') workspaceId: string,
-    @Param('presetId') presetId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @UuidV7Param('presetId') presetId: string,
     @Body() updateBlockPresetDto: UpdateBlockPresetDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -108,8 +110,8 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'Delete workspace block preset' })
   @ApiNoContentResponse({ description: 'Block preset deleted' })
   remove(
-    @Param('workspaceId') workspaceId: string,
-    @Param('presetId') presetId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @UuidV7Param('presetId') presetId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.remove(
@@ -124,8 +126,8 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'Mark block preset as favorite for current user' })
   @ApiNoContentResponse({ description: 'Block preset favorited' })
   addFavorite(
-    @Param('workspaceId') workspaceId: string,
-    @Param('presetId') presetId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @UuidV7Param('presetId') presetId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.addFavorite(
@@ -140,8 +142,8 @@ export class BlockPresetsController {
   @ApiOperation({ summary: 'Remove block preset from current user favorites' })
   @ApiNoContentResponse({ description: 'Block preset unfavorited' })
   removeFavorite(
-    @Param('workspaceId') workspaceId: string,
-    @Param('presetId') presetId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @UuidV7Param('presetId') presetId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.blockPresetsService.removeFavorite(

@@ -17,17 +17,40 @@ function getPort() {
 }
 
 function getCorsOrigin() {
-  const corsOrigin = process.env.CORS_ORIGIN;
+  const configuredOrigins = process.env.CORS_ORIGIN;
 
-  if (!corsOrigin) {
+  if (!configuredOrigins) {
     return false;
   }
 
-  if (corsOrigin === '*') {
-    return true;
+  const origins = configuredOrigins
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  for (const origin of origins) {
+    if (origin === '*') {
+      throw new Error(
+        'CORS_ORIGIN cannot contain "*" when credentials are enabled',
+      );
+    }
+
+    let parsedOrigin: URL;
+    try {
+      parsedOrigin = new URL(origin);
+    } catch {
+      throw new Error(`CORS_ORIGIN contains an invalid origin: ${origin}`);
+    }
+
+    if (
+      !['http:', 'https:'].includes(parsedOrigin.protocol) ||
+      parsedOrigin.origin !== origin
+    ) {
+      throw new Error(`CORS_ORIGIN must contain HTTP origins only: ${origin}`);
+    }
   }
 
-  return corsOrigin.split(',').map((origin) => origin.trim());
+  return origins.length > 0 ? origins : false;
 }
 
 function setupSwagger(app: Awaited<ReturnType<typeof NestFactory.create>>) {

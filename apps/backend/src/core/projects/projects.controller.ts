@@ -5,7 +5,6 @@ import {
   Delete,
   Get,
   HttpCode,
-  Param,
   Patch,
   Post,
   Req,
@@ -25,6 +24,7 @@ import {
 import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
+import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
@@ -50,7 +50,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Create project inside a workspace' })
   @ApiCreatedResponse({ type: ProjectResponseDto })
   create(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Body() createProjectDto: CreateProjectDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -65,7 +65,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'List projects inside a workspace' })
   @ApiOkResponse({ type: [ProjectResponseDto] })
   findManyForWorkspace(
-    @Param('workspaceId') workspaceId: string,
+    @UuidV7Param('workspaceId') workspaceId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.projectsService.findManyForWorkspace(
@@ -78,7 +78,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Get project by id' })
   @ApiOkResponse({ type: ProjectResponseDto })
   findById(
-    @Param('projectId') projectId: string,
+    @UuidV7Param('projectId') projectId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.projectsService.findByIdForUser(projectId, request.user.id);
@@ -88,7 +88,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Update project name/description' })
   @ApiOkResponse({ type: ProjectResponseDto })
   update(
-    @Param('projectId') projectId: string,
+    @UuidV7Param('projectId') projectId: string,
     @Body() updateProjectDto: UpdateProjectDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -104,7 +104,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Delete project' })
   @ApiNoContentResponse({ description: 'Project deleted' })
   remove(
-    @Param('projectId') projectId: string,
+    @UuidV7Param('projectId') projectId: string,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.projectsService.remove(projectId, request.user.id);
