@@ -12,6 +12,10 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import {
+  DIAGRAM_PREVIEW_MAX_DATA_URL_LENGTH,
+  IsDiagramPreviewImage,
+} from './diagram-preview-image.validator';
 
 export class UpdateDiagramNodeDto {
   @ApiProperty({ example: 'actor-1717000000000' })
@@ -22,7 +26,8 @@ export class UpdateDiagramNodeDto {
   @ApiPropertyOptional({
     format: 'uuid',
     nullable: true,
-    description: 'Ссылка на пресет блока (BlockPreset). null/отсутствует — блок без пресета.',
+    description:
+      'Ссылка на пресет блока (BlockPreset). null/отсутствует — блок без пресета.',
   })
   @IsOptional()
   @IsUUID()
@@ -52,7 +57,11 @@ export class UpdateDiagramNodeDto {
   @IsNumber()
   positionY: number;
 
-  @ApiPropertyOptional({ type: 'object', additionalProperties: true, nullable: true })
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
@@ -105,7 +114,11 @@ export class UpdateDiagramLayoutDto {
   @IsNumber()
   zoom: number;
 
-  @ApiPropertyOptional({ type: 'object', additionalProperties: true, nullable: true })
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
@@ -132,12 +145,15 @@ export class UpdateDiagramDto {
   edges: UpdateDiagramEdgeDto[];
 
   @ApiPropertyOptional({
-    description: 'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
+    description:
+      'Снапшот-тамбнейл диаграммы: PNG data URL до 512 KiB и не более 400x300 пикселей.',
+    maxLength: DIAGRAM_PREVIEW_MAX_DATA_URL_LENGTH,
     nullable: true,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(5_000_000)
+  @MaxLength(DIAGRAM_PREVIEW_MAX_DATA_URL_LENGTH)
+  @IsDiagramPreviewImage()
   previewImage?: string;
 
   @ApiPropertyOptional({ type: UpdateDiagramLayoutDto, nullable: true })

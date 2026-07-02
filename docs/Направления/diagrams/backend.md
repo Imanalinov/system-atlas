@@ -141,6 +141,7 @@ PostgreSQL schemas используются как database namespaces:
 - Все UUID route params валидируются на HTTP boundary как UUIDv7 через общий `@UuidV7Param()`; malformed или UUID другой версии возвращает `400` до обращения к ORM.
 - `PublicUser` строится по явному allowlist `PUBLIC_USER_SELECT`, а не через `Omit` от Prisma-модели. Публичные user reads используют тот же Prisma `select`, mapper перечисляет поля вручную.
 - Credentialed CORS принимает только список полных `http`/`https` origins из `CORS_ORIGIN`. Wildcard `*`, URL с path и невалидные origins останавливают backend при старте; отсутствие переменной отключает CORS.
+- JSON и URL-encoded request body имеют явный глобальный лимит `2 MiB`; превышение отклоняется на HTTP boundary с `413 Payload Too Large`.
 
 ## Workspaces and Projects
 
@@ -202,7 +203,7 @@ PostgreSQL schemas используются как database namespaces:
 - Текст-элемент доски (#18 шаг 4) — это `DiagramNode` с `type='text'` и `metadata.kind='text'`; содержимое в `metadata.text` (без лимита), стиль — `metadata.fontSize`/`align`. `DiagramNode.title` для него хранит укороченный (≤200) ярлык текста ради ограничения колонки и читаемости в БД, а канон — `metadata.text`. Новый тип не требует миграции: лежит в существующих полях `DiagramNode` + `Json`-metadata, backend прокидывает ключи прозрачно, без enum и валидации (см. [frontend.md → Архитектура редактора-доски](frontend.md)).
 - Стикер доски (#18 шаг 5) — `DiagramNode` с `type='sticky'` и `metadata.kind='sticky'`; текст в `metadata.text`, цвет в `metadata.color` (ключ палитры), размер после ресайза в `metadata.width`/`height`. По хранению полностью аналогичен text-элементу: те же поля `DiagramNode` + `Json`-metadata, без миграции и серверной валидации.
 - Фигура доски (#18 шаг 6) — `DiagramNode` с `type='shape'` и `metadata.kind='shape'`; тип фигуры в `metadata.shape` (`rectangle|ellipse|diamond|arrow`), цвет обводки в `metadata.color`, размер в `metadata.width`/`height`. `DiagramNode.title` хранит тип фигуры как служебный ярлык. Хранение аналогично остальным небоковым элементам: без миграции, backend прокидывает ключи прозрачно.
-- `Diagram.previewImage` (nullable `Text`) хранит снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта. Поле опционально приходит в `PUT /diagrams/:diagramId` и возвращается в ответах `GET` (список и деталь), чтобы карточка проекта показывала превью без дочитывания полной диаграммы. Снапшот генерирует фронт; backend только хранит и отдаёт.
+- `Diagram.previewImage` (nullable `Text`) хранит снапшот-тамбнейл диаграммы (PNG data URL) для preview в карточке проекта. Поле опционально приходит в `PUT /diagrams/:diagramId` и возвращается в ответах `GET` (список и деталь), чтобы карточка проекта показывала превью без дочитывания полной диаграммы. Backend принимает только корректный PNG data URL размером до `512 KiB` после декодирования и с размерами не более `400 × 300`; нарушение preview-контракта возвращает `400`. Снапшот генерирует фронт; backend валидирует, хранит и отдаёт.
 
 ## Block Presets
 

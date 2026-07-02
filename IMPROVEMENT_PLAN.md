@@ -431,8 +431,8 @@
 - Где:
   - `apps/backend/prisma/models/diagrams.prisma:10-11`;
   - `apps/backend/src/directions/diagrams/dto/update-diagram.dto.ts:134-141`.
-- Что не так: до 5 млн символов base64 хранятся в PostgreSQL и возвращаются в списках диаграмм.
-- Дополнительный дефект: стандартный JSON parser Express обычно ограничен примерно 100 КБ, а bootstrap не задаёт limit; DTO обещает до 5 МБ, которые transport может отклонить раньше валидации.
+- Исходная проблема аудита: DTO допускал до 5 млн символов base64, которые хранились в PostgreSQL и возвращались в списках диаграмм; стандартный JSON parser Express при этом мог отклонить payload раньше DTO-валидации.
+- Статус после H8: transport и DTO согласованы — общий body limit равен `2 MiB`, PNG preview ограничен `512 KiB` после декодирования и размерами `400 × 300`, добавлены тесты `413` и preview validation. Хранение data URL в PostgreSQL и возврат preview в list response остаются среднесрочным долгом.
 - Как исправить:
   1. ограничить dimensions и фактический размер;
   2. задать явный body limit, согласованный с контрактом, не делая его глобально чрезмерным;
@@ -680,9 +680,9 @@ tooling/
 | ✅ Завершено | H2 | Закрыть localStorage leak | Никакого fallback на 401/403/404; отключить persistence чувствительных схем | S |
 | ✅ Завершено | H3 | Сделать token/code consumption атомарным | Одна refresh rotation, single-use verification codes | M |
 | ✅ Завершено | H4 | Исправить auth frontend runtime | Memory-only access token и single-flight refresh | M |
-| ✅ Завершено | H5 | Восстановить quality gate | 56/56 backend tests, lint без ошибок, рабочий root test | S |
+| ✅ Завершено | H5 | Восстановить quality gate | 63/63 backend tests, lint без ошибок, рабочий root test | S |
 | ✅ Завершено | H7 | Закрыть простые backend boundary risks | UUID pipes, explicit public user select, безопасный CORS | S |
-| ⬜ Не начато | H8 | Согласовать body/preview limits | Явный body limit, thumbnail size/dimensions, тест 413/validation | S/M |
+| ✅ Завершено | H8 | Согласовать body/preview limits | JSON body до 2 MiB; PNG preview до 512 KiB и 400×300; тесты 413/validation | S/M |
 | ⬜ Не начато | H9 | Обновить уязвимые зависимости | Patched Vite/Nest-Multer линии после compatibility tests | M |
 | ⬜ Не начато | H10 | Убрать plaintext tokens до production | Email sender и neutral responses; если production не близко — создать обязательный release blocker | L |
 | ⬜ Не начато | H11 | Исправить API collections | JSON body без password в URL | S |
@@ -785,7 +785,7 @@ tooling/
 1. ✅ Исправить invitation contract и падающие tests/lint.
 2. ✅ Закрыть localStorage fallback и перейти к single-flight auth refresh.
 3. ✅ Сделать refresh/code consumption атомарным.
-4. 🟡 Исправить CORS, UUID validation, PublicUser select и body limits — H7 завершён, H8 не начат.
+4. ✅ Исправить CORS, UUID validation, PublicUser select и body/preview limits.
 5. ⬜ Обновить уязвимые зависимости с regression tests.
 6. ⬜ Ввести generated API contracts.
 7. ⬜ Декомпозировать EditorPage без изменения поведения.

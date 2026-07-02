@@ -256,6 +256,7 @@ Rail-панель редактора: слева от aside есть тонки�
 > Карточка проекта в `WorkspaceProjectsPage` показывает снапшот-тамбнейл его первой диаграммы как обложку; при отсутствии превью — fallback на иконку типа.
 
 - Подход — **статический снапшот** (не живой React Flow в каждой карточке): при сохранении в `EditorPage` `utils/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер) и отправляет как `previewImage` в `PUT /diagrams/:diagramId`. Ошибка генерации не срывает save.
+- Технический контракт preview: PNG data URL, не более `400 × 300` пикселей и `512 KiB` после base64-декодирования. Frontend генерирует снапшот ровно `400 × 300` с `pixelRatio: 1`.
 - `previewImage` хранится на backend (`Diagram.previewImage`) и возвращается в `DiagramSummary`, поэтому карточке хватает `getDiagrams(projectId)` без дочитывания полной диаграммы.
 - У существующих диаграмм превью появляется после первого пересохранения; до этого карточка показывает иконку типа.
 
