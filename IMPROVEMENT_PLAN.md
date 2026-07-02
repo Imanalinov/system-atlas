@@ -683,19 +683,19 @@ tooling/
 
 ### 🔴 High priority — ближайшая неделя
 
-| ID | Действие | Конкретный результат | Effort |
-|---|---|---|---|
-| H1 | Исправить invitation contract | Единые `{ token }` и `{ workspaceId }`, e2e test | S |
-| H2 | Закрыть localStorage leak | Никакого fallback на 401/403/404; отключить persistence чувствительных схем | S |
-| H3 | Сделать token/code consumption атомарным | Одна refresh rotation, single-use verification codes | M |
-| H4 | Исправить auth frontend runtime | Memory-only access token и single-flight refresh | M |
-| H5 | Восстановить quality gate | 49/49 backend tests, lint без ошибок, рабочий root test | S |
-| H6 | Добавить критические e2e tests | login/refresh/logout/invitation/access revocation | M |
-| H7 | Закрыть простые backend boundary risks | UUID pipes, explicit public user select, безопасный CORS | S |
-| H8 | Согласовать body/preview limits | Явный body limit, thumbnail size/dimensions, тест 413/validation | S/M |
-| H9 | Обновить уязвимые зависимости | Patched Vite/Nest-Multer линии после compatibility tests | M |
-| H10 | Убрать plaintext tokens до production | Email sender и neutral responses; если production не близко — создать обязательный release blocker | L |
-| H11 | Исправить API collections | JSON body без password в URL | S |
+| Статус | ID | Действие | Конкретный результат | Effort |
+|---|---|---|---|---|
+| ✅ Завершено | H1 | Исправить invitation contract | Единые `{ token }` и `{ workspaceId }`; e2e-проверка перенесена в H6 | S |
+| ✅ Завершено | H2 | Закрыть localStorage leak | Никакого fallback на 401/403/404; отключить persistence чувствительных схем | S |
+| ✅ Завершено | H3 | Сделать token/code consumption атомарным | Одна refresh rotation, single-use verification codes | M |
+| ✅ Завершено | H4 | Исправить auth frontend runtime | Memory-only access token и single-flight refresh | M |
+| ✅ Завершено | H5 | Восстановить quality gate | 56/56 backend tests, lint без ошибок, рабочий root test | S |
+| ⏸ Отложено | H6 | Добавить критические e2e tests | login/refresh/logout/invitation/access revocation; отложено по решению 2026-07-02 | M |
+| ✅ Завершено | H7 | Закрыть простые backend boundary risks | UUID pipes, explicit public user select, безопасный CORS | S |
+| ⬜ Не начато | H8 | Согласовать body/preview limits | Явный body limit, thumbnail size/dimensions, тест 413/validation | S/M |
+| ⬜ Не начато | H9 | Обновить уязвимые зависимости | Patched Vite/Nest-Multer линии после compatibility tests | M |
+| ⬜ Не начато | H10 | Убрать plaintext tokens до production | Email sender и neutral responses; если production не близко — создать обязательный release blocker | L |
+| ⬜ Не начато | H11 | Исправить API collections | JSON body без password в URL | S |
 
 ### 🟡 Medium priority — в течение месяца
 
@@ -793,15 +793,15 @@ tooling/
 
 ## 9. Рекомендуемый порядок реализации
 
-1. Исправить invitation contract и падающие tests/lint.
-2. Закрыть localStorage fallback и перейти к single-flight auth refresh.
-3. Сделать refresh/code consumption атомарным.
-4. Добавить API e2e и frontend smoke tests на исправленные сценарии.
-5. Исправить CORS, UUID validation, PublicUser select и body limits.
-6. Обновить уязвимые зависимости с regression tests.
-7. Ввести generated API contracts.
-8. Декомпозировать EditorPage без изменения поведения.
-9. Ввести TanStack Query и route code splitting.
-10. Оптимизировать Prisma bulk writes и добавить concurrency/versioning.
-11. Унифицировать toolchain и добавить CI/pre-commit.
-12. Возвращаться к UI package, Redis и task orchestrator только по фактической потребности.
+1. ✅ Исправить invitation contract и падающие tests/lint.
+2. ✅ Закрыть localStorage fallback и перейти к single-flight auth refresh.
+3. ✅ Сделать refresh/code consumption атомарным.
+4. ⏸ Добавить API e2e и frontend smoke tests на исправленные сценарии — отложено по решению 2026-07-02.
+5. 🟡 Исправить CORS, UUID validation, PublicUser select и body limits — H7 завершён, H8 не начат.
+6. ⬜ Обновить уязвимые зависимости с regression tests.
+7. ⬜ Ввести generated API contracts.
+8. ⬜ Декомпозировать EditorPage без изменения поведения.
+9. ⬜ Ввести TanStack Query и route code splitting.
+10. ⬜ Оптимизировать Prisma bulk writes и добавить concurrency/versioning.
+11. ⬜ Унифицировать toolchain и добавить CI/pre-commit.
+12. ⬜ Возвращаться к UI package, Redis и task orchestrator только по фактической потребности.
