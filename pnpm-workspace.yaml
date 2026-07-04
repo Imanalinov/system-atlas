@@ -1,6 +1,10 @@
 packages:
   - "apps/*"
 
+overrides:
+  "@hono/node-server": "1.19.13"
+  multer: "2.2.0"
+
 onlyBuiltDependencies:
   - "@prisma/engines"
   - "bcrypt"
