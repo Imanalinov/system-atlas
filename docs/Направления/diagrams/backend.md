@@ -142,12 +142,39 @@ PostgreSQL schemas используются как database namespaces:
 - `PublicUser` строится по явному allowlist `PUBLIC_USER_SELECT`, а не через `Omit` от Prisma-модели. Публичные user reads используют тот же Prisma `select`, mapper перечисляет поля вручную.
 - Credentialed CORS принимает только список полных `http`/`https` origins из `CORS_ORIGIN`. Wildcard `*`, URL с path и невалидные origins останавливают backend при старте; отсутствие переменной отключает CORS.
 - JSON и URL-encoded request body имеют явный глобальный лимит `2 MiB`; превышение отклоняется на HTTP boundary с `413 Payload Too Large`.
+- Health endpoints: `GET /health` — liveness (процесс жив, зависимости не проверяются); `GET /health/ready` — readiness (проверяет доступность PostgreSQL через `SELECT 1`, при недоступной БД возвращает `503`).
+- Списочные endpoints пока без пагинации — осознанный MVP-долг (решение 2026-07-06: отложить, объёмы данных маленькие). При введении пагинации формат ответа станет breaking change, вводить её нужно вместе с обновлением frontend.
+
+## Конфигурация окружения
+
+- Все переменные окружения читаются через глобальный `@nestjs/config` (`ConfigModule.forRoot` + `validate`), схема — `src/config/env.validation.ts` (class-validator).
+- Прямые чтения `process.env` в модулях/сервисах запрещены; исключение — `prisma.config.ts` (CLI-конфиг вне Nest DI).
+- Обязательные переменные: `DATABASE_URL`, `JWT_SECRET` (минимум 16 символов). Опциональные с дефолтами/валидацией: `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `LOG_LEVEL`.
+- Невалидная конфигурация останавливает приложение на старте с перечнем ошибок.
+
+## Матрица прав workspace
+
+Единственный источник правды о правах — `src/core/workspaces/workspace-permissions.ts` (константа `WORKSPACE_ACTIONS`). Сервисы проверяют именованное действие (`assertAction`), а не перечисляют роли на месте. Новые endpoints обязаны добавлять действие в матрицу.
+
+| Действие | OWNER | ADMIN | MEMBER | VIEWER |
+|---|---|---|---|---|
+| viewWorkspace (чтение workspace/projects/diagrams) | ✅ | ✅ | ✅ | ✅ |
+| renameWorkspace | ✅ | ✅ | — | — |
+| deleteWorkspace | ✅ | — | — | — |
+| manageMembers (роли, удаление участников) | ✅ | ✅ | — | — |
+| manageInvitations (создание, список, отзыв) | ✅ | ✅ | — | — |
+| createProject / updateProject / deleteProject | ✅ | ✅ | — | — |
+| editDiagrams (создание, сохранение, rename, удаление) | ✅ | ✅ | ✅ | — |
+| editBlockPresets | ✅ | ✅ | ✅ | — |
+
+Не-участник workspace всегда получает `404` (существование ресурса не раскрывается), участник без права на действие — `403`. Проверки «ресурс + роль» выполняются одним запросом (`ProjectsRepository.findByIdWithRole`, `DiagramsRepository.findAccessById`).
 
 ## Workspaces and Projects
 
 - `Workspace` - ownership и access container для collaboration.
 - `WorkspaceMember` хранит роль пользователя внутри workspace.
 - Workspace roles: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER`.
+- Владелец workspace определяется только ролью `OWNER` в `WorkspaceMember`; отдельной колонки `Workspace.ownerId` нет (удалена как дублирующий источник правды, миграция `drop_workspace_owner_id`).
 - Ответы workspace API (`POST /workspaces`, `GET /workspaces`, `GET /workspaces/:workspaceId`) включают `role` - роль текущего пользователя в этом workspace, чтобы frontend мог гейтить действия без отдельного запроса.
 - `OWNER` и `ADMIN` могут создавать projects.
 - `OWNER`, `ADMIN` и `MEMBER` могут создавать diagrams.
@@ -159,6 +186,8 @@ PostgreSQL schemas используются как database namespaces:
   - `POST /workspaces`
   - `GET /workspaces`
   - `GET /workspaces/:workspaceId`
+  - `PATCH /workspaces/:workspaceId` — переименование workspace (`OWNER`/`ADMIN`), ответ включает `role`.
+  - `DELETE /workspaces/:workspaceId` — удаление workspace со всеми проектами и диаграммами (только `OWNER`); удалить последний workspace пользователя нельзя (`400`), чтобы пользователь не остался без workspace.
   - `POST /workspaces/:workspaceId/projects`
   - `GET /workspaces/:workspaceId/projects`
   - `GET /projects/:projectId`
@@ -171,9 +200,12 @@ PostgreSQL schemas используются как database namespaces:
 
 ## Workspace Invitations
 
-- `OWNER` и `ADMIN` могут создавать и смотреть pending workspace invitations.
+- `OWNER` и `ADMIN` могут создавать, смотреть и отзывать pending workspace invitations (действие `manageInvitations` в матрице прав).
 - Нельзя приглашать пользователя как `OWNER`; ownership transfer - отдельный future flow.
 - Хранить только `tokenHash` для workspace invitations.
+- Invite token имеет формат `invitationId.secret` (как refresh tokens): accept находит приглашение по id за один запрос и сравнивает hash секрета, без bcrypt-перебора всех pending-инвайтов email.
+- Повторное приглашение того же email в тот же workspace атомарно отзывает прежние pending-приглашения этого email: одновременно действует не больше одного инвайта на email.
+- `DELETE /workspaces/:workspaceId/invitations/:invitationId` — отзыв pending-приглашения (`204`); уже принятое или отсутствующее приглашение отдаёт `404`.
 - Temporary MVP behavior: пока `email-sender` не реализован, invitation creation может возвращать plaintext `inviteToken` в JSON для frontend development.
 - Accepting an invitation требует authenticated user, email которого совпадает с invitation email.
 - `POST /workspace-invitations/accept` создает `WorkspaceMember` с invited role и помечает invitation как accepted.
@@ -192,10 +224,12 @@ PostgreSQL schemas используются как database namespaces:
   - `DELETE /diagrams/:diagramId` — удаление диаграммы (каскад на `DiagramNode`/`DiagramEdge`/`DiagramCanvasLayout`).
 - Хранить diagram nodes в `DiagramNode`, edges в `DiagramEdge`, canvas layout в `DiagramCanvasLayout`.
 - Не хранить nodes, edges или canvas layout как один JSON blob на `Diagram`.
-- `PUT /diagrams/:diagramId` полностью заменяет контент диаграммы (nodes, edges, layout) в одной транзакции: старые nodes/edges удаляются, новые пересоздаются. Write-доступ проверяется так же, как создание diagram.
-- `PATCH /diagrams/:diagramId` — лёгкое переименование без замены контента (отдельно от тяжёлого `PUT`); `DELETE /diagrams/:diagramId` отдаёт `204`. Оба используют тот же write-гейт, что и создание диаграммы (`assertCreateDiagramAccess`). Используются контекстным меню диаграммы во фронте (см. [frontend.md → Контекстное меню](frontend.md)).
+- `PUT /diagrams/:diagramId` полностью заменяет контент диаграммы (nodes, edges, layout) в одной транзакции: старые nodes/edges удаляются, новые пересоздаются пакетно (`createMany`). Write-доступ проверяется так же, как создание diagram (действие `editDiagrams`).
+- Optimistic locking: `PUT` требует `expectedUpdatedAt` — `updatedAt` диаграммы, с которым клиент её загружал/последний раз сохранял. Если диаграмму успели изменить (значение не совпало), сервер отвечает `409 Conflict` и ничего не перезаписывает — «last write wins» между двумя открытыми редакторами исключён. Успешный `PUT` возвращает новый `updatedAt` для следующего сохранения.
+- Целостность payload на `PUT`: дубли id узлов/рёбер и рёбра, ссылающиеся на узлы вне payload, отклоняются `400` (раньше такие рёбра молча отбрасывались).
+- `PATCH /diagrams/:diagramId` — лёгкое переименование без замены контента (отдельно от тяжёлого `PUT`); `DELETE /diagrams/:diagramId` отдаёт `204`. Оба используют тот же write-гейт `editDiagrams`. Используются контекстным меню диаграммы во фронте (см. [frontend.md → Контекстное меню](frontend.md)).
 - `Project.updatedAt` трактуется как **последняя активность в проекте**, включая изменения его диаграмм. Prisma не каскадит `@updatedAt` вверх, поэтому `DiagramsService` явно бампит дату проекта (`ProjectsService.touch`) при создании, сохранении контента (`PUT`), переименовании (`PATCH`) и удалении (`DELETE`) диаграммы. `touch` не проверяет роль отдельно — доступ уже проверен вызывающей операцией. Список проектов сортируется по `createdAt`, поэтому бамп влияет только на отображаемую дату «Updated …», а не на порядок.
-- Frontend владеет client-id узлов (строки вроде `actor-...`); при replace backend генерирует свои uuid и ремапит `sourceNodeId`/`targetNodeId` внутри payload. `GET` возвращает актуальные uuid.
+- Id узлов и рёбер — стабильные client-generated UUID: фронт генерирует `crypto.randomUUID()` при создании элемента, backend валидирует формат (`@IsUUID`) и сохраняет id как есть, без ремапа. Id не меняются между сохранениями — на них можно ссылаться из будущих функций (комментарии, entity-details, ссылки на узел).
 - Атрибуты edge хранятся внутри `DiagramEdge.metadata`, отдельные колонки не вводятся: позиция подписи `labelPosition` (0..1), стороны привязки `sourceHandle`/`targetHandle` (`top|right|bottom|left`), маркеры концов `markerStart`/`markerEnd` (`none|arrow|arrowclosed`), точки перегиба линии `waypoints` (массив `{ x, y }` в координатах полотна), а также необязательный шаг progressive flow — `flowOrder`, `flowTitle`, `flowDescription`. Связь входит в единственный линейный flow диаграммы только при наличии `flowOrder`. Эти ключи прозрачно проходят через `replaceContent` (поле `Json`), backend-код их не валидирует по отдельности; смысл и дефолты задаёт фронт (см. [frontend.md → Edge](frontend.md) и [frontend.md → Progressive flow](frontend.md)).
 - `DiagramNode.type` хранит ключ пресета блока (denormalized), а `DiagramNode.presetId` — ссылку на `BlockPreset` (`onDelete: SetNull`). `type` остаётся свободной строкой; набор блоков задаётся пресетами (см. ниже), а не enum.
 - Значения кастомных полей ноды хранятся в `DiagramNode.metadata.fields` (`{ fieldKey: value }`), отдельные таблицы под значения не вводятся.
@@ -243,7 +277,7 @@ PostgreSQL schemas используются как database namespaces:
 - Если user логинится до email verification, backend возвращает `email_verification_required`, создает новый `ACCOUNT_CREATION` code и не выдает `accessToken` или `refreshToken`; frontend должен показать code confirmation form.
 - Если unverified user пытается register again с тем же email, backend должен вернуть тот же neutral verification response без создания нового confirmation code.
 - `POST /auth/resend-confirmation-code` явно перевыпускает `ACCOUNT_CREATION` code для unverified user и возвращает тот же neutral verification response для missing, verified и unverified emails.
-- `GET /auth/me` обновляет `lastSignedInAt` и возвращает public user.
+- `GET /auth/me` — чистое чтение без побочных эффектов: возвращает public user и ничего не пишет в БД. `lastSignedInAt` обновляется в момент входа: при успешном `login` verified-пользователя и при `confirm-email` (первый вход).
 - Password reset использует ту же email verification code infrastructure с `PASSWORD_RESET`.
 - `POST /auth/request-password-reset` принимает email, создает short-lived `PASSWORD_RESET` code если account exists и всегда возвращает neutral response.
 - `POST /auth/reset-password` проверяет `PASSWORD_RESET` code, затем в одной database transaction атомарно погашает code, обновляет password и отзывает все refresh sessions пользователя; endpoint не выдает auth tokens и не выставляет `isEmailVerified = true`. Если code уже погашен конкурентным запросом, password и sessions не изменяются.
