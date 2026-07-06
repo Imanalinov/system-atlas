@@ -112,6 +112,8 @@ describe('AuthService', () => {
       refreshToken: 'refresh-token',
       refreshTokenExpiresAt,
     });
+    // login/confirmEmail фиксируют момент входа и строят ответ по возвращённому пользователю.
+    usersService.updateLastSignedInAt.mockResolvedValue(buildUser() as never);
 
     authService = new AuthService(
       usersService as unknown as UsersService,
@@ -144,7 +146,7 @@ describe('AuthService', () => {
       }),
     ).resolves.toEqual({
       status: 'verification_sent',
-      message: 'Мы отправили код подтверждения.',
+      message: 'We sent a confirmation code.',
       verificationCode,
     });
 
@@ -175,7 +177,7 @@ describe('AuthService', () => {
       }),
     ).resolves.toEqual({
       status: 'verification_sent',
-      message: 'Мы отправили код подтверждения.',
+      message: 'We sent a confirmation code.',
     });
 
     expect(
@@ -196,7 +198,7 @@ describe('AuthService', () => {
       }),
     ).resolves.toEqual({
       status: 'email_verification_required',
-      message: 'Мы отправили код подтверждения.',
+      message: 'We sent a confirmation code.',
       user: usersService.toPublicUser(user),
       verificationCode,
     });
@@ -230,6 +232,8 @@ describe('AuthService', () => {
       email: user.email,
     });
     expect(refreshSessionsService.createForUser).toHaveBeenCalledWith(user.id);
+    // Момент входа фиксируется при login, а не при чтении профиля.
+    expect(usersService.updateLastSignedInAt).toHaveBeenCalledWith(user.id);
   });
 
   it('login rejects invalid password', async () => {
@@ -250,6 +254,7 @@ describe('AuthService', () => {
 
     usersService.findByEmail.mockResolvedValue(user);
     usersService.markEmailVerified.mockResolvedValue(verifiedUser);
+    usersService.updateLastSignedInAt.mockResolvedValue(verifiedUser);
     emailVerificationCodesService.verifyForUser.mockResolvedValue(true);
 
     await expect(
@@ -296,7 +301,7 @@ describe('AuthService', () => {
       }),
     ).resolves.toEqual({
       status: 'password_reset_code_sent',
-      message: 'Если аккаунт существует, мы отправили код сброса пароля.',
+      message: 'If the account exists, we sent a password reset code.',
       verificationCode,
     });
 
@@ -325,7 +330,7 @@ describe('AuthService', () => {
       }),
     ).resolves.toEqual({
       status: 'password_reset_completed',
-      message: 'Пароль обновлён.',
+      message: 'Password updated.',
     });
 
     expect(emailVerificationCodesService.validateForUser).toHaveBeenCalledWith({

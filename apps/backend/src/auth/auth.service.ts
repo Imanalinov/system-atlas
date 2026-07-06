@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { Prisma } from '../../generated/prisma/client';
 import { EmailVerificationPurpose } from '../../generated/prisma/enums';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
@@ -62,15 +63,28 @@ export class AuthService {
     );
 
     const name = registerDto.name.trim();
-    const user =
-      await this.registrationProvisioningRepository.createUserWithPersonalWorkspace(
-        {
-          email,
-          name,
-          passwordHash,
-          workspaceName: this.buildPersonalWorkspaceName(name),
-        },
-      );
+    const user = await this.registrationProvisioningRepository
+      .createUserWithPersonalWorkspace({
+        email,
+        name,
+        passwordHash,
+        workspaceName: this.buildPersonalWorkspaceName(name),
+      })
+      .catch((error: unknown) => {
+        // Гонка параллельных регистраций: уникальный индекс email сработал после
+        // проверки — отвечаем так же, как для уже существующего пользователя.
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          return null;
+        }
+        throw error;
+      });
+
+    if (!user) {
+      return this.buildVerificationSentResponse();
+    }
 
     const verificationCode = await this.createAccountCreationCodeForUser(
       user.id,
@@ -112,7 +126,10 @@ export class AuthService {
       );
     }
 
-    return this.buildAuthResponse(user);
+    // Момент входа фиксируется здесь, а не в GET /me: чтение профиля не пишет в БД.
+    const signedInUser = await this.usersService.updateLastSignedInAt(user.id);
+
+    return this.buildAuthResponse(signedInUser);
   }
 
   async confirmEmail(confirmEmailDto: ConfirmEmailDto) {
@@ -137,7 +154,10 @@ export class AuthService {
       throw new BadRequestException('Invalid confirmation code');
     }
 
-    const verifiedUser = await this.usersService.markEmailVerified(user.id);
+    await this.usersService.markEmailVerified(user.id);
+
+    // Подтверждение email завершает первый вход — фиксируем момент входа.
+    const verifiedUser = await this.usersService.updateLastSignedInAt(user.id);
 
     return this.buildAuthResponse(verifiedUser);
   }
@@ -235,8 +255,15 @@ export class AuthService {
     await this.refreshSessionsService.revoke(refreshToken);
   }
 
+  // Чистое чтение профиля без побочных эффектов; lastSignedInAt обновляется при входе.
   async me(userId: string) {
-    return this.usersService.updateLastSignedInAt(userId);
+    const user = await this.usersService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return user;
   }
 
   async validateUser(payload: JwtPayload) {
@@ -254,7 +281,7 @@ export class AuthService {
   ): VerificationSentResponse {
     return {
       status: 'verification_sent',
-      message: 'Мы отправили код подтверждения.',
+      message: 'We sent a confirmation code.',
       ...(verificationCode ? { verificationCode } : {}),
     };
   }
@@ -264,7 +291,7 @@ export class AuthService {
   ): PasswordResetCodeSentResponse {
     return {
       status: 'password_reset_code_sent',
-      message: 'Если аккаунт существует, мы отправили код сброса пароля.',
+      message: 'If the account exists, we sent a password reset code.',
       ...(verificationCode ? { verificationCode } : {}),
     };
   }
@@ -272,7 +299,7 @@ export class AuthService {
   private buildPasswordResetCompletedResponse(): PasswordResetCompletedResponse {
     return {
       status: 'password_reset_completed',
-      message: 'Пароль обновлён.',
+      message: 'Password updated.',
     };
   }
 
@@ -282,7 +309,7 @@ export class AuthService {
   ): EmailVerificationRequiredResponse {
     return {
       status: 'email_verification_required',
-      message: 'Мы отправили код подтверждения.',
+      message: 'We sent a confirmation code.',
       user: this.usersService.toPublicUser(user),
       ...(verificationCode ? { verificationCode } : {}),
     };

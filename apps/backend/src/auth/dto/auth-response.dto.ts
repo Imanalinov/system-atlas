@@ -36,7 +36,7 @@ export class VerificationSentResponseDto {
   @ApiProperty({ enum: ['verification_sent'], example: 'verification_sent' })
   status: 'verification_sent';
 
-  @ApiProperty({ example: 'Мы отправили код подтверждения.' })
+  @ApiProperty({ example: 'We sent a confirmation code.' })
   message: string;
 
   @ApiPropertyOptional({ type: VerificationCodeResponseDto })
@@ -50,7 +50,7 @@ export class EmailVerificationRequiredResponseDto {
   })
   status: 'email_verification_required';
 
-  @ApiProperty({ example: 'Мы отправили код подтверждения.' })
+  @ApiProperty({ example: 'We sent a confirmation code.' })
   message: string;
 
   @ApiProperty({ type: PublicUserDto })
@@ -79,7 +79,7 @@ export class PasswordResetCodeSentResponseDto {
   status: 'password_reset_code_sent';
 
   @ApiProperty({
-    example: 'Если аккаунт существует, мы отправили код сброса пароля.',
+    example: 'If the account exists, we sent a password reset code.',
   })
   message: string;
 
@@ -94,6 +94,6 @@ export class PasswordResetCompletedResponseDto {
   })
   status: 'password_reset_completed';
 
-  @ApiProperty({ example: 'Пароль обновлён.' })
+  @ApiProperty({ example: 'Password updated.' })
   message: string;
 }
