@@ -1,5 +1,9 @@
-// Проверяет бизнес-операции workspace и скрытие чужих workspace.
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+// Проверяет бизнес-операции workspace, матрицу прав и скрытие чужих workspace.
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { WorkspaceRole } from '../../../generated/prisma/enums';
 import { WorkspacesRepository } from './workspaces.repository';
 import { WorkspacesService } from './workspaces.service';
@@ -12,11 +16,13 @@ describe('WorkspacesService', () => {
       | 'createForOwner'
       | 'findManyForUser'
       | 'findByIdForUser'
-      | 'isMember'
       | 'findMember'
       | 'findMembers'
       | 'updateMemberRole'
       | 'deleteMember'
+      | 'update'
+      | 'delete'
+      | 'countForUser'
     >
   >;
 
@@ -25,11 +31,13 @@ describe('WorkspacesService', () => {
       createForOwner: jest.fn(),
       findManyForUser: jest.fn(),
       findByIdForUser: jest.fn(),
-      isMember: jest.fn(),
       findMember: jest.fn(),
       findMembers: jest.fn(),
       updateMemberRole: jest.fn(),
       deleteMember: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      countForUser: jest.fn(),
     };
 
     service = new WorkspacesService(
@@ -68,40 +76,39 @@ describe('WorkspacesService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('asserts membership', async () => {
-    repository.isMember.mockResolvedValue(true);
+  it('asserts membership through the permissions matrix', async () => {
+    repository.findMember.mockResolvedValue({
+      role: WorkspaceRole.VIEWER,
+    } as never);
 
     await expect(
       service.assertMembership('workspace-id', 'user-id'),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(WorkspaceRole.VIEWER);
   });
 
   it('hides workspace when membership is missing', async () => {
-    repository.isMember.mockResolvedValue(false);
+    repository.findMember.mockResolvedValue(null);
 
     await expect(
       service.assertMembership('workspace-id', 'user-id'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('allows one of the required roles', async () => {
+  it('allows action for a permitted role', async () => {
     repository.findMember.mockResolvedValue({
       role: WorkspaceRole.ADMIN,
     } as never);
 
     await expect(
-      service.assertAnyRole('workspace-id', 'user-id', [
-        WorkspaceRole.OWNER,
-        WorkspaceRole.ADMIN,
-      ]),
-    ).resolves.toBeUndefined();
+      service.assertAction('workspace-id', 'user-id', 'createProject'),
+    ).resolves.toBe(WorkspaceRole.ADMIN);
   });
 
   it('hides workspace when role check has no membership', async () => {
     repository.findMember.mockResolvedValue(null);
 
     await expect(
-      service.assertAnyRole('workspace-id', 'user-id', [WorkspaceRole.OWNER]),
+      service.assertAction('workspace-id', 'user-id', 'createProject'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -111,13 +118,84 @@ describe('WorkspacesService', () => {
     } as never);
 
     await expect(
-      service.assertAnyRole('workspace-id', 'user-id', [WorkspaceRole.ADMIN]),
+      service.assertAction('workspace-id', 'user-id', 'createProject'),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('rename and delete', () => {
+    it('renames workspace for OWNER or ADMIN with trimmed name', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.ADMIN,
+      } as never);
+      repository.update.mockResolvedValue({
+        id: 'workspace-id',
+        name: 'Renamed',
+      } as never);
+
+      await expect(
+        service.rename('workspace-id', { name: ' Renamed ' }, 'actor-id'),
+      ).resolves.toEqual({
+        id: 'workspace-id',
+        name: 'Renamed',
+        role: WorkspaceRole.ADMIN,
+      });
+
+      expect(repository.update).toHaveBeenCalledWith('workspace-id', {
+        name: 'Renamed',
+      });
+    });
+
+    it('forbids rename for MEMBER', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.MEMBER,
+      } as never);
+
+      await expect(
+        service.rename('workspace-id', { name: 'X' }, 'actor-id'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it('deletes workspace for OWNER when it is not the last one', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.OWNER,
+      } as never);
+      repository.countForUser.mockResolvedValue(2);
+
+      await service.remove('workspace-id', 'actor-id');
+
+      expect(repository.delete).toHaveBeenCalledWith('workspace-id');
+    });
+
+    it('forbids delete for ADMIN', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.ADMIN,
+      } as never);
+
+      await expect(
+        service.remove('workspace-id', 'actor-id'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repository.delete).not.toHaveBeenCalled();
+    });
+
+    it('rejects deleting the last workspace of the user', async () => {
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.OWNER,
+      } as never);
+      repository.countForUser.mockResolvedValue(1);
+
+      await expect(
+        service.remove('workspace-id', 'actor-id'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.delete).not.toHaveBeenCalled();
+    });
   });
 
   describe('members management', () => {
     it('lists members after membership check (flattened)', async () => {
-      repository.isMember.mockResolvedValue(true);
+      repository.findMember.mockResolvedValue({
+        role: WorkspaceRole.MEMBER,
+      } as never);
       repository.findMembers.mockResolvedValue([
         {
           userId: 'u1',

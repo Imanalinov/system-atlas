@@ -32,7 +32,6 @@ model User {
   isEmailVerified        Boolean                 @default(false)
   emailVerificationCodes EmailVerificationCode[]
   refreshSessions        RefreshSession[]
-  ownedWorkspaces        Workspace[]             @relation("WorkspaceOwner")
   workspaceMemberships   WorkspaceMember[]
   createdProjects        Project[]
   sentWorkspaceInvites   WorkspaceInvitation[]   @relation("WorkspaceInvitationInviter")
@@ -43,20 +42,18 @@ model User {
 }
 
 /// Хранит контейнер владения и доступа для проектов.
+/// Владелец определяется только ролью OWNER в WorkspaceMember (единственный источник правды).
 model Workspace {
-  id          String                @id @default(uuid(7)) @db.Uuid
-  name        String
-  ownerId     String                @db.Uuid
-  owner       User                  @relation("WorkspaceOwner", fields: [ownerId], references: [id])
-  members             WorkspaceMember[]
-  projects            Project[]
-  invitations         WorkspaceInvitation[]
-  blockPresets        BlockPreset[]
+  id                    String                @id @default(uuid(7)) @db.Uuid
+  name                  String
+  members               WorkspaceMember[]
+  projects              Project[]
+  invitations           WorkspaceInvitation[]
+  blockPresets          BlockPreset[]
   blockPresetCategories BlockPresetCategory[]
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
-  @@index([ownerId])
   @@schema("core")
 }
 

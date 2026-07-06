@@ -7,7 +7,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class WorkspaceInvitationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: {
+  // Создаёт приглашение, атомарно удаляя прежние pending-приглашения того же email.
+  createReplacingPending(data: {
     workspaceId: string;
     email: string;
     role: WorkspaceRole;
@@ -15,9 +16,19 @@ export class WorkspaceInvitationsRepository {
     expiresAt: Date;
     invitedById: string;
   }) {
-    return this.prisma.workspaceInvitation.create({
-      data,
-      select: this.publicInvitationSelect(),
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.workspaceInvitation.deleteMany({
+        where: {
+          workspaceId: data.workspaceId,
+          email: data.email,
+          acceptedAt: null,
+        },
+      });
+
+      return transaction.workspaceInvitation.create({
+        data,
+        select: this.publicInvitationSelect(),
+      });
     });
   }
 
@@ -37,17 +48,24 @@ export class WorkspaceInvitationsRepository {
     });
   }
 
-  findPendingForEmail(email: string) {
-    return this.prisma.workspaceInvitation.findMany({
+  findPendingById(id: string) {
+    return this.prisma.workspaceInvitation.findFirst({
       where: {
-        email,
+        id,
         acceptedAt: null,
         expiresAt: {
           gt: new Date(),
         },
       },
-      orderBy: {
-        createdAt: 'desc',
+    });
+  }
+
+  deletePending(id: string, workspaceId: string) {
+    return this.prisma.workspaceInvitation.deleteMany({
+      where: {
+        id,
+        workspaceId,
+        acceptedAt: null,
       },
     });
   }

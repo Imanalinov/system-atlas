@@ -25,7 +25,6 @@ export class RegistrationProvisioningRepository {
       await transaction.workspace.create({
         data: {
           name: data.workspaceName,
-          ownerId: user.id,
           members: {
             create: {
               userId: user.id,

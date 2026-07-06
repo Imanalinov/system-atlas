@@ -4,10 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  BlockFieldType,
-  WorkspaceRole,
-} from '../../../../generated/prisma/enums';
+import { BlockFieldType } from '../../../../generated/prisma/enums';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { buildUniqueKey } from './block-preset-key.util';
 import {
@@ -17,13 +14,6 @@ import {
 import { BlockPresetFieldDto } from './dto/block-preset-field.dto';
 import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
 import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
-
-// Создавать и менять пресеты могут роли, которые умеют создавать диаграммы.
-const PRESET_EDITOR_ROLES = [
-  WorkspaceRole.OWNER,
-  WorkspaceRole.ADMIN,
-  WorkspaceRole.MEMBER,
-];
 
 @Injectable()
 export class BlockPresetsService {
@@ -73,10 +63,10 @@ export class BlockPresetsService {
     createBlockPresetDto: CreateBlockPresetDto,
     userId: string,
   ) {
-    await this.workspacesService.assertAnyRole(
+    await this.workspacesService.assertAction(
       workspaceId,
       userId,
-      PRESET_EDITOR_ROLES,
+      'editBlockPresets',
     );
 
     const existingKeys =
@@ -108,10 +98,10 @@ export class BlockPresetsService {
     updateBlockPresetDto: UpdateBlockPresetDto,
     userId: string,
   ) {
-    await this.workspacesService.assertAnyRole(
+    await this.workspacesService.assertAction(
       workspaceId,
       userId,
-      PRESET_EDITOR_ROLES,
+      'editBlockPresets',
     );
 
     // Системные пресеты имеют workspaceId = null и сюда не находятся — они read-only.
@@ -140,10 +130,10 @@ export class BlockPresetsService {
   }
 
   async remove(workspaceId: string, presetId: string, userId: string) {
-    await this.workspacesService.assertAnyRole(
+    await this.workspacesService.assertAction(
       workspaceId,
       userId,
-      PRESET_EDITOR_ROLES,
+      'editBlockPresets',
     );
 
     await this.assertWorkspacePreset(presetId, workspaceId);

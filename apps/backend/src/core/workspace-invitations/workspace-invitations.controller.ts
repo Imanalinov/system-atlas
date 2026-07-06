@@ -1,10 +1,20 @@
 // Отвечает за HTTP-запросы приглашений в workspace.
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -67,6 +77,22 @@ export class WorkspaceInvitationsController {
   ) {
     return this.workspaceInvitationsService.findPendingForWorkspace(
       workspaceId,
+      request.user.id,
+    );
+  }
+
+  @Delete('workspaces/:workspaceId/invitations/:invitationId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Revoke pending workspace invitation' })
+  @ApiNoContentResponse({ description: 'Invitation revoked' })
+  revoke(
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @UuidV7Param('invitationId') invitationId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspaceInvitationsService.revoke(
+      workspaceId,
+      invitationId,
       request.user.id,
     );
   }

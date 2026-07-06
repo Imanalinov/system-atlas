@@ -9,9 +9,6 @@ export class WorkspaceResponseDto {
   @ApiProperty({ example: 'Personal Workspace' })
   name: string;
 
-  @ApiProperty({ format: 'uuid' })
-  ownerId: string;
-
   @ApiProperty({ format: 'date-time' })
   createdAt: Date;
 

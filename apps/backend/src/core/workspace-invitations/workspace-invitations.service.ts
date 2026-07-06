@@ -13,6 +13,9 @@ import { AcceptWorkspaceInvitationDto } from './dto/accept-workspace-invitation.
 import { CreateWorkspaceInvitationDto } from './dto/create-workspace-invitation.dto';
 import { WorkspaceInvitationsRepository } from './workspace-invitations.repository';
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class WorkspaceInvitationsService {
   private readonly inviteTokenHashSaltRounds = 10;
@@ -29,36 +32,45 @@ export class WorkspaceInvitationsService {
     createInvitationDto: CreateWorkspaceInvitationDto,
     invitedById: string,
   ) {
-    await this.workspacesService.assertAnyRole(workspaceId, invitedById, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.workspacesService.assertAction(
+      workspaceId,
+      invitedById,
+      'manageInvitations',
+    );
 
     if (createInvitationDto.role === WorkspaceRole.OWNER) {
       throw new BadRequestException('Cannot invite workspace owner');
     }
 
-    const inviteToken = this.generateInviteToken();
-    const invitation = await this.workspaceInvitationsRepository.create({
-      workspaceId,
-      email: this.normalizeEmail(createInvitationDto.email),
-      role: createInvitationDto.role,
-      tokenHash: await bcrypt.hash(inviteToken, this.inviteTokenHashSaltRounds),
-      expiresAt: this.buildExpiresAt(),
-      invitedById,
-    });
+    const inviteSecret = this.generateInviteSecret();
+    // Повторное приглашение того же email отзывает прежние pending-приглашения,
+    // чтобы не копились параллельные действующие токены.
+    const invitation =
+      await this.workspaceInvitationsRepository.createReplacingPending({
+        workspaceId,
+        email: this.normalizeEmail(createInvitationDto.email),
+        role: createInvitationDto.role,
+        tokenHash: await bcrypt.hash(
+          inviteSecret,
+          this.inviteTokenHashSaltRounds,
+        ),
+        expiresAt: this.buildExpiresAt(),
+        invitedById,
+      });
 
     return {
       ...invitation,
-      inviteToken,
+      // Токен несёт id приглашения: accept находит запись за один запрос без перебора.
+      inviteToken: this.buildInviteToken(invitation.id, inviteSecret),
     };
   }
 
   async findPendingForWorkspace(workspaceId: string, userId: string) {
-    await this.workspacesService.assertAnyRole(workspaceId, userId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.workspacesService.assertAction(
+      workspaceId,
+      userId,
+      'manageInvitations',
+    );
 
     return this.workspaceInvitationsRepository.findPendingForWorkspace(
       workspaceId,
@@ -75,34 +87,76 @@ export class WorkspaceInvitationsService {
       throw new NotFoundException('User not found');
     }
 
-    const invitations =
-      await this.workspaceInvitationsRepository.findPendingForEmail(user.email);
+    const parsedToken = this.parseInviteToken(acceptInvitationDto.token);
+    const invitation = await this.workspaceInvitationsRepository.findPendingById(
+      parsedToken.invitationId,
+    );
 
-    for (const invitation of invitations) {
-      const isTokenValid = await bcrypt.compare(
-        acceptInvitationDto.token,
-        invitation.tokenHash,
-      );
-
-      if (isTokenValid) {
-        const acceptedInvitation =
-          await this.workspaceInvitationsRepository.accept(
-            invitation.id,
-            user.id,
-          );
-
-        return {
-          status: 'workspace_invitation_accepted',
-          workspaceId: acceptedInvitation.workspaceId,
-          role: acceptedInvitation.role,
-        };
-      }
+    // Приглашение привязано к email: принять его может только владелец этого email.
+    if (!invitation || invitation.email !== this.normalizeEmail(user.email)) {
+      throw new BadRequestException('Invalid workspace invitation');
     }
 
-    throw new BadRequestException('Invalid workspace invitation');
+    const isTokenValid = await bcrypt.compare(
+      parsedToken.secret,
+      invitation.tokenHash,
+    );
+
+    if (!isTokenValid) {
+      throw new BadRequestException('Invalid workspace invitation');
+    }
+
+    const acceptedInvitation = await this.workspaceInvitationsRepository.accept(
+      invitation.id,
+      user.id,
+    );
+
+    return {
+      status: 'workspace_invitation_accepted',
+      workspaceId: acceptedInvitation.workspaceId,
+      role: acceptedInvitation.role,
+    };
   }
 
-  private generateInviteToken() {
+  async revoke(workspaceId: string, invitationId: string, userId: string) {
+    await this.workspacesService.assertAction(
+      workspaceId,
+      userId,
+      'manageInvitations',
+    );
+
+    const deleted = await this.workspaceInvitationsRepository.deletePending(
+      invitationId,
+      workspaceId,
+    );
+
+    if (deleted.count !== 1) {
+      throw new NotFoundException('Workspace invitation not found');
+    }
+  }
+
+  private buildInviteToken(invitationId: string, secret: string) {
+    return `${invitationId}.${secret}`;
+  }
+
+  private parseInviteToken(token: string) {
+    const parts = token.split('.');
+
+    if (
+      parts.length !== 2 ||
+      !UUID_PATTERN.test(parts[0]) ||
+      !parts[1]
+    ) {
+      throw new BadRequestException('Invalid workspace invitation');
+    }
+
+    return {
+      invitationId: parts[0],
+      secret: parts[1],
+    };
+  }
+
+  private generateInviteSecret() {
     return randomBytes(32).toString('base64url');
   }
 

@@ -1,5 +1,5 @@
-// Проверяет бизнес-операции проектов и доступ через workspace membership.
-import { NotFoundException } from '@nestjs/common';
+// Проверяет бизнес-операции проектов и доступ через матрицу прав workspace.
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ProjectType, WorkspaceRole } from '../../../generated/prisma/enums';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { ProjectsRepository } from './projects.repository';
@@ -14,12 +14,13 @@ describe('ProjectsService', () => {
       | 'countForWorkspace'
       | 'findManyForWorkspace'
       | 'findByIdForUser'
+      | 'findByIdWithRole'
       | 'update'
       | 'delete'
     >
   >;
   let workspacesService: jest.Mocked<
-    Pick<WorkspacesService, 'assertMembership' | 'assertAnyRole'>
+    Pick<WorkspacesService, 'assertMembership' | 'assertAction'>
   >;
 
   beforeEach(() => {
@@ -28,12 +29,13 @@ describe('ProjectsService', () => {
       countForWorkspace: jest.fn(),
       findManyForWorkspace: jest.fn(),
       findByIdForUser: jest.fn(),
+      findByIdWithRole: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
     };
     workspacesService = {
       assertMembership: jest.fn(),
-      assertAnyRole: jest.fn(),
+      assertAction: jest.fn(),
     };
 
     service = new ProjectsService(
@@ -42,7 +44,7 @@ describe('ProjectsService', () => {
     );
   });
 
-  it('creates project after workspace owner/admin role check', async () => {
+  it('creates project after createProject permission check', async () => {
     const project = { id: 'project-id', name: 'Atlas' };
     repository.create.mockResolvedValue(project as never);
 
@@ -54,10 +56,10 @@ describe('ProjectsService', () => {
       ),
     ).resolves.toEqual(project);
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+    expect(workspacesService.assertAction).toHaveBeenCalledWith(
       'workspace-id',
       'user-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
+      'createProject',
     );
     expect(repository.create).toHaveBeenCalledWith({
       workspaceId: 'workspace-id',
@@ -87,10 +89,11 @@ describe('ProjectsService', () => {
     });
   });
 
-  it('updates project after owner/admin role check', async () => {
-    repository.findByIdForUser.mockResolvedValue({
+  it('updates project after updateProject permission check (single query)', async () => {
+    repository.findByIdWithRole.mockResolvedValue({
       id: 'project-id',
       workspaceId: 'workspace-id',
+      role: WorkspaceRole.ADMIN,
     } as never);
     const updated = { id: 'project-id', name: 'Renamed' };
     repository.update.mockResolvedValue(updated as never);
@@ -99,10 +102,9 @@ describe('ProjectsService', () => {
       service.update('project-id', { name: ' Renamed ', description: ' D ' }, 'user-id'),
     ).resolves.toEqual(updated);
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
-      'workspace-id',
+    expect(repository.findByIdWithRole).toHaveBeenCalledWith(
+      'project-id',
       'user-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
     );
     expect(repository.update).toHaveBeenCalledWith('project-id', {
       name: 'Renamed',
@@ -110,19 +112,28 @@ describe('ProjectsService', () => {
     });
   });
 
-  it('deletes project after owner/admin role check', async () => {
-    repository.findByIdForUser.mockResolvedValue({
+  it('forbids update for MEMBER role', async () => {
+    repository.findByIdWithRole.mockResolvedValue({
       id: 'project-id',
       workspaceId: 'workspace-id',
+      role: WorkspaceRole.MEMBER,
+    } as never);
+
+    await expect(
+      service.update('project-id', { name: 'X' }, 'user-id'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('deletes project after deleteProject permission check', async () => {
+    repository.findByIdWithRole.mockResolvedValue({
+      id: 'project-id',
+      workspaceId: 'workspace-id',
+      role: WorkspaceRole.OWNER,
     } as never);
 
     await service.remove('project-id', 'user-id');
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
-      'workspace-id',
-      'user-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
-    );
     expect(repository.delete).toHaveBeenCalledWith('project-id');
   });
 
@@ -157,20 +168,23 @@ describe('ProjectsService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('checks owner/admin/member role before diagram creation', async () => {
-    repository.findByIdForUser.mockResolvedValue({
+  it('allows MEMBER to pass editDiagrams action check', async () => {
+    repository.findByIdWithRole.mockResolvedValue({
       id: 'project-id',
       workspaceId: 'workspace-id',
+      role: WorkspaceRole.MEMBER,
     } as never);
 
     await expect(
-      service.assertCreateDiagramAccess('project-id', 'user-id'),
-    ).resolves.toBeUndefined();
+      service.assertAction('project-id', 'user-id', 'editDiagrams'),
+    ).resolves.toMatchObject({ id: 'project-id' });
+  });
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
-      'workspace-id',
-      'user-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN, WorkspaceRole.MEMBER],
-    );
+  it('hides project from non-members in action check', async () => {
+    repository.findByIdWithRole.mockResolvedValue(null);
+
+    await expect(
+      service.assertAction('project-id', 'user-id', 'editDiagrams'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

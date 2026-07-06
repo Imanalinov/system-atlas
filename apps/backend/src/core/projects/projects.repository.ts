@@ -47,6 +47,38 @@ export class ProjectsRepository {
     });
   }
 
+  // Проект вместе с ролью пользователя одним запросом — для проверок прав без
+  // дополнительных обращений к workspace.
+  async findByIdWithRole(id: string, userId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: {
+        id,
+        workspace: {
+          members: {
+            some: { userId },
+          },
+        },
+      },
+      include: {
+        workspace: {
+          select: {
+            members: {
+              where: { userId },
+              select: { role: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!project) {
+      return null;
+    }
+
+    const { workspace, ...rest } = project;
+    return { ...rest, role: workspace.members[0]?.role };
+  }
+
   update(id: string, data: { name?: string; description?: string }) {
     return this.prisma.project.update({
       where: { id },

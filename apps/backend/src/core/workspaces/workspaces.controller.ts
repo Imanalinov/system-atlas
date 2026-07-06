@@ -26,6 +26,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
+import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
 import { UpdateWorkspaceMemberRoleDto } from './dto/update-workspace-member-role.dto';
 import { WorkspaceMemberResponseDto } from './dto/workspace-member-response.dto';
 import { WorkspaceResponseDto } from './dto/workspace-response.dto';
@@ -72,6 +73,35 @@ export class WorkspacesController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.workspacesService.findByIdForUser(workspaceId, request.user.id);
+  }
+
+  @Patch(':workspaceId')
+  @ApiOperation({ summary: 'Rename workspace (OWNER or ADMIN)' })
+  @ApiOkResponse({ type: WorkspaceResponseDto })
+  rename(
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @Body() updateWorkspaceDto: UpdateWorkspaceDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspacesService.rename(
+      workspaceId,
+      updateWorkspaceDto,
+      request.user.id,
+    );
+  }
+
+  @Delete(':workspaceId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Delete workspace with all projects (OWNER only, not the last workspace)',
+  })
+  @ApiNoContentResponse({ description: 'Workspace deleted' })
+  remove(
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.workspacesService.remove(workspaceId, request.user.id);
   }
 
   @Get(':workspaceId/members')

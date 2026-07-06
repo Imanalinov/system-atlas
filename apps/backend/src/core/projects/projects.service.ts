@@ -1,6 +1,14 @@
 // Отвечает за бизнес-операции с проектами внутри workspace.
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { ProjectType, WorkspaceRole } from '../../../generated/prisma/enums';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ProjectType } from '../../../generated/prisma/enums';
+import {
+  canPerform,
+  WorkspaceAction,
+} from '../workspaces/workspace-permissions';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { ProjectsRepository } from './projects.repository';
@@ -17,10 +25,11 @@ export class ProjectsService {
     createProjectDto: CreateProjectDto,
     userId: string,
   ) {
-    await this.workspacesService.assertAnyRole(workspaceId, userId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.workspacesService.assertAction(
+      workspaceId,
+      userId,
+      'createProject',
+    );
 
     const name =
       createProjectDto.name?.trim() || (await this.buildDefaultName(workspaceId));
@@ -46,12 +55,7 @@ export class ProjectsService {
     updateProjectDto: { name?: string; description?: string },
     userId: string,
   ) {
-    const project = await this.findByIdForUser(id, userId);
-
-    await this.workspacesService.assertAnyRole(project.workspaceId, userId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.assertAction(id, userId, 'updateProject');
 
     return this.projectsRepository.update(id, {
       name: updateProjectDto.name?.trim(),
@@ -60,12 +64,7 @@ export class ProjectsService {
   }
 
   async remove(id: string, userId: string) {
-    const project = await this.findByIdForUser(id, userId);
-
-    await this.workspacesService.assertAnyRole(project.workspaceId, userId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.assertAction(id, userId, 'deleteProject');
 
     await this.projectsRepository.delete(id);
   }
@@ -92,17 +91,23 @@ export class ProjectsService {
     return project;
   }
 
-  async assertAccess(id: string, userId: string) {
-    await this.findByIdForUser(id, userId);
+  // Проект + роль пользователя одним запросом: не-участник получает 404 (не раскрываем
+  // существование проекта), участник без права на действие — 403.
+  async assertAction(id: string, userId: string, action: WorkspaceAction) {
+    const project = await this.projectsRepository.findByIdWithRole(id, userId);
+
+    if (!project?.role) {
+      throw new NotFoundException('Project not found');
+    }
+
+    if (!canPerform(project.role, action)) {
+      throw new ForbiddenException('Insufficient workspace role');
+    }
+
+    return project;
   }
 
-  async assertCreateDiagramAccess(id: string, userId: string) {
-    const project = await this.findByIdForUser(id, userId);
-
-    await this.workspacesService.assertAnyRole(project.workspaceId, userId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-      WorkspaceRole.MEMBER,
-    ]);
+  assertAccess(id: string, userId: string) {
+    return this.assertAction(id, userId, 'viewWorkspace');
   }
 }

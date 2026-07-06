@@ -1,5 +1,5 @@
-// Проверяет бизнес-операции приглашений в workspace.
-import { BadRequestException } from '@nestjs/common';
+// Проверяет бизнес-операции приглашений в workspace: создание, принятие и отзыв.
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { WorkspaceRole } from '../../../generated/prisma/enums';
 import { UsersService } from '../users/users.service';
@@ -14,6 +14,8 @@ jest.mock('bcrypt', () => ({
 
 const bcryptMock = bcrypt as jest.Mocked<typeof bcrypt>;
 
+const INVITATION_ID = '018f0000-0000-7000-8000-0000000000aa';
+
 describe('WorkspaceInvitationsService', () => {
   const now = new Date('2026-06-07T00:00:00.000Z');
 
@@ -21,21 +23,26 @@ describe('WorkspaceInvitationsService', () => {
   let repository: jest.Mocked<
     Pick<
       WorkspaceInvitationsRepository,
-      'create' | 'findPendingForWorkspace' | 'findPendingForEmail' | 'accept'
+      | 'createReplacingPending'
+      | 'findPendingForWorkspace'
+      | 'findPendingById'
+      | 'deletePending'
+      | 'accept'
     >
   >;
-  let workspacesService: jest.Mocked<Pick<WorkspacesService, 'assertAnyRole'>>;
+  let workspacesService: jest.Mocked<Pick<WorkspacesService, 'assertAction'>>;
   let usersService: jest.Mocked<Pick<UsersService, 'findById'>>;
 
   beforeEach(() => {
     repository = {
-      create: jest.fn(),
+      createReplacingPending: jest.fn(),
       findPendingForWorkspace: jest.fn(),
-      findPendingForEmail: jest.fn(),
+      findPendingById: jest.fn(),
+      deletePending: jest.fn(),
       accept: jest.fn(),
     };
     workspacesService = {
-      assertAnyRole: jest.fn(),
+      assertAction: jest.fn(),
     };
     usersService = {
       findById: jest.fn(),
@@ -55,9 +62,9 @@ describe('WorkspaceInvitationsService', () => {
     jest.clearAllMocks();
   });
 
-  it('creates invitation after owner/admin role check', async () => {
+  it('creates invitation after manageInvitations permission check', async () => {
     const invitation = {
-      id: 'invitation-id',
+      id: INVITATION_ID,
       workspaceId: 'workspace-id',
       email: 'user@example.com',
       role: WorkspaceRole.MEMBER,
@@ -66,25 +73,27 @@ describe('WorkspaceInvitationsService', () => {
       invitedById: 'owner-id',
       createdAt: now,
     };
-    repository.create.mockResolvedValue(invitation);
+    repository.createReplacingPending.mockResolvedValue(invitation);
 
-    await expect(
-      service.create(
-        'workspace-id',
-        { email: ' User@Example.com ', role: WorkspaceRole.MEMBER },
-        'owner-id',
-      ),
-    ).resolves.toMatchObject({
+    const created = await service.create(
+      'workspace-id',
+      { email: ' User@Example.com ', role: WorkspaceRole.MEMBER },
+      'owner-id',
+    );
+
+    expect(created).toMatchObject({
       ...invitation,
       inviteToken: expect.any(String),
     });
+    // Токен несёт id приглашения: accept находит запись без перебора.
+    expect(created.inviteToken.startsWith(`${INVITATION_ID}.`)).toBe(true);
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+    expect(workspacesService.assertAction).toHaveBeenCalledWith(
       'workspace-id',
       'owner-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
+      'manageInvitations',
     );
-    expect(repository.create).toHaveBeenCalledWith(
+    expect(repository.createReplacingPending).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: 'workspace-id',
         email: 'user@example.com',
@@ -104,73 +113,124 @@ describe('WorkspaceInvitationsService', () => {
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
 
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createReplacingPending).not.toHaveBeenCalled();
   });
 
-  it('lists pending invitations after owner/admin role check', async () => {
-    const invitations = [{ id: 'invitation-id' }];
+  it('lists pending invitations after manageInvitations permission check', async () => {
+    const invitations = [{ id: INVITATION_ID }];
     repository.findPendingForWorkspace.mockResolvedValue(invitations as never);
 
     await expect(
       service.findPendingForWorkspace('workspace-id', 'owner-id'),
     ).resolves.toEqual(invitations);
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+    expect(workspacesService.assertAction).toHaveBeenCalledWith(
       'workspace-id',
       'owner-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN],
+      'manageInvitations',
     );
   });
 
-  it('accepts matching invitation for authenticated user email', async () => {
+  it('accepts invitation by id-scoped token for matching user email', async () => {
     usersService.findById.mockResolvedValue({
       id: 'user-id',
       email: 'user@example.com',
     } as never);
-    repository.findPendingForEmail.mockResolvedValue([
-      {
-        id: 'invitation-id',
-        workspaceId: 'workspace-id',
-        role: WorkspaceRole.VIEWER,
-        tokenHash: 'token-hash',
-      },
-    ] as never);
+    repository.findPendingById.mockResolvedValue({
+      id: INVITATION_ID,
+      workspaceId: 'workspace-id',
+      email: 'user@example.com',
+      role: WorkspaceRole.VIEWER,
+      tokenHash: 'token-hash',
+    } as never);
     repository.accept.mockResolvedValue({
       workspaceId: 'workspace-id',
       role: WorkspaceRole.VIEWER,
     } as never);
 
     await expect(
-      service.accept({ token: 'valid-invite-token' }, 'user-id'),
+      service.accept({ token: `${INVITATION_ID}.secret` }, 'user-id'),
     ).resolves.toEqual({
       status: 'workspace_invitation_accepted',
       workspaceId: 'workspace-id',
       role: WorkspaceRole.VIEWER,
     });
 
-    expect(repository.findPendingForEmail).toHaveBeenCalledWith(
-      'user@example.com',
-    );
-    expect(repository.accept).toHaveBeenCalledWith('invitation-id', 'user-id');
+    expect(repository.findPendingById).toHaveBeenCalledWith(INVITATION_ID);
+    expect(repository.accept).toHaveBeenCalledWith(INVITATION_ID, 'user-id');
   });
 
-  it('rejects invalid invitation token', async () => {
+  it('rejects invitation addressed to another email', async () => {
+    usersService.findById.mockResolvedValue({
+      id: 'user-id',
+      email: 'someone-else@example.com',
+    } as never);
+    repository.findPendingById.mockResolvedValue({
+      id: INVITATION_ID,
+      email: 'user@example.com',
+      tokenHash: 'token-hash',
+    } as never);
+
+    await expect(
+      service.accept({ token: `${INVITATION_ID}.secret` }, 'user-id'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(repository.accept).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed invitation token', async () => {
     usersService.findById.mockResolvedValue({
       id: 'user-id',
       email: 'user@example.com',
     } as never);
-    repository.findPendingForEmail.mockResolvedValue([
-      {
-        id: 'invitation-id',
-        tokenHash: 'token-hash',
-      },
-    ] as never);
+
+    await expect(
+      service.accept({ token: 'not-an-id.secret' }, 'user-id'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(repository.findPendingById).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid invitation secret', async () => {
+    usersService.findById.mockResolvedValue({
+      id: 'user-id',
+      email: 'user@example.com',
+    } as never);
+    repository.findPendingById.mockResolvedValue({
+      id: INVITATION_ID,
+      email: 'user@example.com',
+      tokenHash: 'token-hash',
+    } as never);
     bcryptMock.compare.mockResolvedValue(false as never);
 
     await expect(
-      service.accept({ token: 'invalid-invite-token' }, 'user-id'),
+      service.accept({ token: `${INVITATION_ID}.wrong` }, 'user-id'),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(repository.accept).not.toHaveBeenCalled();
+  });
+
+  it('revokes pending invitation after manageInvitations permission check', async () => {
+    repository.deletePending.mockResolvedValue({ count: 1 } as never);
+
+    await service.revoke('workspace-id', INVITATION_ID, 'owner-id');
+
+    expect(workspacesService.assertAction).toHaveBeenCalledWith(
+      'workspace-id',
+      'owner-id',
+      'manageInvitations',
+    );
+    expect(repository.deletePending).toHaveBeenCalledWith(
+      INVITATION_ID,
+      'workspace-id',
+    );
+  });
+
+  it('responds 404 when revoking a missing invitation', async () => {
+    repository.deletePending.mockResolvedValue({ count: 0 } as never);
+
+    await expect(
+      service.revoke('workspace-id', INVITATION_ID, 'owner-id'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

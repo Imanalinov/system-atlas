@@ -1,9 +1,6 @@
 // Проверяет бизнес-операции пресетов блоков и проверку доступа через workspace.
 import { NotFoundException } from '@nestjs/common';
-import {
-  BlockFieldType,
-  WorkspaceRole,
-} from '../../../../generated/prisma/enums';
+import { BlockFieldType } from '../../../../generated/prisma/enums';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { BlockPresetsRepository } from './block-presets.repository';
 import { BlockPresetsService } from './block-presets.service';
@@ -23,7 +20,7 @@ describe('BlockPresetsService', () => {
     >
   >;
   let workspacesService: jest.Mocked<
-    Pick<WorkspacesService, 'assertMembership' | 'assertAnyRole'>
+    Pick<WorkspacesService, 'assertMembership' | 'assertAction'>
   >;
 
   beforeEach(() => {
@@ -38,7 +35,7 @@ describe('BlockPresetsService', () => {
     };
     workspacesService = {
       assertMembership: jest.fn(),
-      assertAnyRole: jest.fn(),
+      assertAction: jest.fn(),
     };
 
     service = new BlockPresetsService(
@@ -97,10 +94,10 @@ describe('BlockPresetsService', () => {
       }>;
     };
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalledWith(
+    expect(workspacesService.assertAction).toHaveBeenCalledWith(
       'workspace-id',
       'user-id',
-      [WorkspaceRole.OWNER, WorkspaceRole.ADMIN, WorkspaceRole.MEMBER],
+      'editBlockPresets',
     );
     // Имя занято — ключ получает суффикс.
     expect(result.key).toBe('payment-gateway-2');
@@ -137,7 +134,7 @@ describe('BlockPresetsService', () => {
 
     await service.remove('workspace-id', 'preset-id', 'user-id');
 
-    expect(workspacesService.assertAnyRole).toHaveBeenCalled();
+    expect(workspacesService.assertAction).toHaveBeenCalled();
     expect(repository.delete).toHaveBeenCalledWith('preset-id');
   });
 

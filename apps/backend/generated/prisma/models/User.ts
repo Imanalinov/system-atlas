@@ -208,7 +208,6 @@ export type UserWhereInput = {
   isEmailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeListRelationFilter
   refreshSessions?: Prisma.RefreshSessionListRelationFilter
-  ownedWorkspaces?: Prisma.WorkspaceListRelationFilter
   workspaceMemberships?: Prisma.WorkspaceMemberListRelationFilter
   createdProjects?: Prisma.ProjectListRelationFilter
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationListRelationFilter
@@ -227,7 +226,6 @@ export type UserOrderByWithRelationInput = {
   isEmailVerified?: Prisma.SortOrder
   emailVerificationCodes?: Prisma.EmailVerificationCodeOrderByRelationAggregateInput
   refreshSessions?: Prisma.RefreshSessionOrderByRelationAggregateInput
-  ownedWorkspaces?: Prisma.WorkspaceOrderByRelationAggregateInput
   workspaceMemberships?: Prisma.WorkspaceMemberOrderByRelationAggregateInput
   createdProjects?: Prisma.ProjectOrderByRelationAggregateInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationOrderByRelationAggregateInput
@@ -249,7 +247,6 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   isEmailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeListRelationFilter
   refreshSessions?: Prisma.RefreshSessionListRelationFilter
-  ownedWorkspaces?: Prisma.WorkspaceListRelationFilter
   workspaceMemberships?: Prisma.WorkspaceMemberListRelationFilter
   createdProjects?: Prisma.ProjectListRelationFilter
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationListRelationFilter
@@ -296,7 +293,6 @@ export type UserCreateInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
@@ -315,7 +311,6 @@ export type UserUncheckedCreateInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
@@ -334,7 +329,6 @@ export type UserUpdateInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
@@ -353,7 +347,6 @@ export type UserUncheckedUpdateInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
@@ -469,20 +462,6 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
-export type UserCreateNestedOneWithoutOwnedWorkspacesInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedCreateWithoutOwnedWorkspacesInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOwnedWorkspacesInput
-  connect?: Prisma.UserWhereUniqueInput
-}
-
-export type UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedCreateWithoutOwnedWorkspacesInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOwnedWorkspacesInput
-  upsert?: Prisma.UserUpsertWithoutOwnedWorkspacesInput
-  connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOwnedWorkspacesInput, Prisma.UserUpdateWithoutOwnedWorkspacesInput>, Prisma.UserUncheckedUpdateWithoutOwnedWorkspacesInput>
-}
-
 export type UserCreateNestedOneWithoutWorkspaceMembershipsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutWorkspaceMembershipsInput, Prisma.UserUncheckedCreateWithoutWorkspaceMembershipsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutWorkspaceMembershipsInput
@@ -565,7 +544,6 @@ export type UserCreateWithoutEmailVerificationCodesInput = {
   lastSignedInAt?: Date | string | null
   isEmailVerified?: boolean
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
@@ -583,7 +561,6 @@ export type UserUncheckedCreateWithoutEmailVerificationCodesInput = {
   lastSignedInAt?: Date | string | null
   isEmailVerified?: boolean
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
@@ -617,7 +594,6 @@ export type UserUpdateWithoutEmailVerificationCodesInput = {
   lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
@@ -635,7 +611,6 @@ export type UserUncheckedUpdateWithoutEmailVerificationCodesInput = {
   lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
@@ -653,7 +628,6 @@ export type UserCreateWithoutRefreshSessionsInput = {
   lastSignedInAt?: Date | string | null
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
@@ -671,7 +645,6 @@ export type UserUncheckedCreateWithoutRefreshSessionsInput = {
   lastSignedInAt?: Date | string | null
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
@@ -705,7 +678,6 @@ export type UserUpdateWithoutRefreshSessionsInput = {
   lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
@@ -723,95 +695,6 @@ export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
   lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
-  workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
-  createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
-  sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
-  createdBlockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutCreatedByNestedInput
-  favoriteBlockPresets?: Prisma.BlockPresetFavoriteUncheckedUpdateManyWithoutUserNestedInput
-}
-
-export type UserCreateWithoutOwnedWorkspacesInput = {
-  id?: string
-  email: string
-  name: string
-  passwordHash: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  lastSignedInAt?: Date | string | null
-  isEmailVerified?: boolean
-  emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
-  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
-  createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
-  sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
-  createdBlockPresets?: Prisma.BlockPresetCreateNestedManyWithoutCreatedByInput
-  favoriteBlockPresets?: Prisma.BlockPresetFavoriteCreateNestedManyWithoutUserInput
-}
-
-export type UserUncheckedCreateWithoutOwnedWorkspacesInput = {
-  id?: string
-  email: string
-  name: string
-  passwordHash: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  lastSignedInAt?: Date | string | null
-  isEmailVerified?: boolean
-  emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
-  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
-  createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
-  sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
-  createdBlockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutCreatedByInput
-  favoriteBlockPresets?: Prisma.BlockPresetFavoriteUncheckedCreateNestedManyWithoutUserInput
-}
-
-export type UserCreateOrConnectWithoutOwnedWorkspacesInput = {
-  where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedCreateWithoutOwnedWorkspacesInput>
-}
-
-export type UserUpsertWithoutOwnedWorkspacesInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedUpdateWithoutOwnedWorkspacesInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedCreateWithoutOwnedWorkspacesInput>
-  where?: Prisma.UserWhereInput
-}
-
-export type UserUpdateToOneWithWhereWithoutOwnedWorkspacesInput = {
-  where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutOwnedWorkspacesInput, Prisma.UserUncheckedUpdateWithoutOwnedWorkspacesInput>
-}
-
-export type UserUpdateWithoutOwnedWorkspacesInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
-  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
-  createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
-  sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
-  createdBlockPresets?: Prisma.BlockPresetUpdateManyWithoutCreatedByNestedInput
-  favoriteBlockPresets?: Prisma.BlockPresetFavoriteUpdateManyWithoutUserNestedInput
-}
-
-export type UserUncheckedUpdateWithoutOwnedWorkspacesInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  lastSignedInAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
-  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
@@ -830,7 +713,6 @@ export type UserCreateWithoutWorkspaceMembershipsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
   createdBlockPresets?: Prisma.BlockPresetCreateNestedManyWithoutCreatedByInput
@@ -848,7 +730,6 @@ export type UserUncheckedCreateWithoutWorkspaceMembershipsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutCreatedByInput
@@ -882,7 +763,6 @@ export type UserUpdateWithoutWorkspaceMembershipsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUpdateManyWithoutCreatedByNestedInput
@@ -900,7 +780,6 @@ export type UserUncheckedUpdateWithoutWorkspaceMembershipsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -918,7 +797,6 @@ export type UserCreateWithoutSentWorkspaceInvitesInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   createdBlockPresets?: Prisma.BlockPresetCreateNestedManyWithoutCreatedByInput
@@ -936,7 +814,6 @@ export type UserUncheckedCreateWithoutSentWorkspaceInvitesInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutCreatedByInput
@@ -970,7 +847,6 @@ export type UserUpdateWithoutSentWorkspaceInvitesInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUpdateManyWithoutCreatedByNestedInput
@@ -988,7 +864,6 @@ export type UserUncheckedUpdateWithoutSentWorkspaceInvitesInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -1006,7 +881,6 @@ export type UserCreateWithoutCreatedProjectsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
   createdBlockPresets?: Prisma.BlockPresetCreateNestedManyWithoutCreatedByInput
@@ -1024,7 +898,6 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutCreatedByInput
@@ -1058,7 +931,6 @@ export type UserUpdateWithoutCreatedProjectsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUpdateManyWithoutCreatedByNestedInput
@@ -1076,7 +948,6 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
   createdBlockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -1094,7 +965,6 @@ export type UserCreateWithoutCreatedBlockPresetsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
@@ -1112,7 +982,6 @@ export type UserUncheckedCreateWithoutCreatedBlockPresetsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
@@ -1146,7 +1015,6 @@ export type UserUpdateWithoutCreatedBlockPresetsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
@@ -1164,7 +1032,6 @@ export type UserUncheckedUpdateWithoutCreatedBlockPresetsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
@@ -1182,7 +1049,6 @@ export type UserCreateWithoutFavoriteBlockPresetsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationCreateNestedManyWithoutInvitedByInput
@@ -1200,7 +1066,6 @@ export type UserUncheckedCreateWithoutFavoriteBlockPresetsInput = {
   isEmailVerified?: boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutOwnerInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutUserInput
   createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutInvitedByInput
@@ -1234,7 +1099,6 @@ export type UserUpdateWithoutFavoriteBlockPresetsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUpdateManyWithoutInvitedByNestedInput
@@ -1252,7 +1116,6 @@ export type UserUncheckedUpdateWithoutFavoriteBlockPresetsInput = {
   isEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerificationCodes?: Prisma.EmailVerificationCodeUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
-  ownedWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutOwnerNestedInput
   workspaceMemberships?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutUserNestedInput
   createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
   sentWorkspaceInvites?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutInvitedByNestedInput
@@ -1267,7 +1130,6 @@ export type UserUncheckedUpdateWithoutFavoriteBlockPresetsInput = {
 export type UserCountOutputType = {
   emailVerificationCodes: number
   refreshSessions: number
-  ownedWorkspaces: number
   workspaceMemberships: number
   createdProjects: number
   sentWorkspaceInvites: number
@@ -1278,7 +1140,6 @@ export type UserCountOutputType = {
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   emailVerificationCodes?: boolean | UserCountOutputTypeCountEmailVerificationCodesArgs
   refreshSessions?: boolean | UserCountOutputTypeCountRefreshSessionsArgs
-  ownedWorkspaces?: boolean | UserCountOutputTypeCountOwnedWorkspacesArgs
   workspaceMemberships?: boolean | UserCountOutputTypeCountWorkspaceMembershipsArgs
   createdProjects?: boolean | UserCountOutputTypeCountCreatedProjectsArgs
   sentWorkspaceInvites?: boolean | UserCountOutputTypeCountSentWorkspaceInvitesArgs
@@ -1308,13 +1169,6 @@ export type UserCountOutputTypeCountEmailVerificationCodesArgs<ExtArgs extends r
  */
 export type UserCountOutputTypeCountRefreshSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.RefreshSessionWhereInput
-}
-
-/**
- * UserCountOutputType without action
- */
-export type UserCountOutputTypeCountOwnedWorkspacesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.WorkspaceWhereInput
 }
 
 /**
@@ -1364,7 +1218,6 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   isEmailVerified?: boolean
   emailVerificationCodes?: boolean | Prisma.User$emailVerificationCodesArgs<ExtArgs>
   refreshSessions?: boolean | Prisma.User$refreshSessionsArgs<ExtArgs>
-  ownedWorkspaces?: boolean | Prisma.User$ownedWorkspacesArgs<ExtArgs>
   workspaceMemberships?: boolean | Prisma.User$workspaceMembershipsArgs<ExtArgs>
   createdProjects?: boolean | Prisma.User$createdProjectsArgs<ExtArgs>
   sentWorkspaceInvites?: boolean | Prisma.User$sentWorkspaceInvitesArgs<ExtArgs>
@@ -1410,7 +1263,6 @@ export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   emailVerificationCodes?: boolean | Prisma.User$emailVerificationCodesArgs<ExtArgs>
   refreshSessions?: boolean | Prisma.User$refreshSessionsArgs<ExtArgs>
-  ownedWorkspaces?: boolean | Prisma.User$ownedWorkspacesArgs<ExtArgs>
   workspaceMemberships?: boolean | Prisma.User$workspaceMembershipsArgs<ExtArgs>
   createdProjects?: boolean | Prisma.User$createdProjectsArgs<ExtArgs>
   sentWorkspaceInvites?: boolean | Prisma.User$sentWorkspaceInvitesArgs<ExtArgs>
@@ -1426,7 +1278,6 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     emailVerificationCodes: Prisma.$EmailVerificationCodePayload<ExtArgs>[]
     refreshSessions: Prisma.$RefreshSessionPayload<ExtArgs>[]
-    ownedWorkspaces: Prisma.$WorkspacePayload<ExtArgs>[]
     workspaceMemberships: Prisma.$WorkspaceMemberPayload<ExtArgs>[]
     createdProjects: Prisma.$ProjectPayload<ExtArgs>[]
     sentWorkspaceInvites: Prisma.$WorkspaceInvitationPayload<ExtArgs>[]
@@ -1838,7 +1689,6 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   emailVerificationCodes<T extends Prisma.User$emailVerificationCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$emailVerificationCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailVerificationCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   refreshSessions<T extends Prisma.User$refreshSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refreshSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefreshSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  ownedWorkspaces<T extends Prisma.User$ownedWorkspacesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ownedWorkspacesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspacePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   workspaceMemberships<T extends Prisma.User$workspaceMembershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$workspaceMembershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdProjects<T extends Prisma.User$createdProjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdProjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sentWorkspaceInvites<T extends Prisma.User$sentWorkspaceInvitesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentWorkspaceInvitesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2319,30 +2169,6 @@ export type User$refreshSessionsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.RefreshSessionScalarFieldEnum | Prisma.RefreshSessionScalarFieldEnum[]
-}
-
-/**
- * User.ownedWorkspaces
- */
-export type User$ownedWorkspacesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Workspace
-   */
-  select?: Prisma.WorkspaceSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Workspace
-   */
-  omit?: Prisma.WorkspaceOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.WorkspaceInclude<ExtArgs> | null
-  where?: Prisma.WorkspaceWhereInput
-  orderBy?: Prisma.WorkspaceOrderByWithRelationInput | Prisma.WorkspaceOrderByWithRelationInput[]
-  cursor?: Prisma.WorkspaceWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.WorkspaceScalarFieldEnum | Prisma.WorkspaceScalarFieldEnum[]
 }
 
 /**

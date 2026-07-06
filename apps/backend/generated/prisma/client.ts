@@ -59,6 +59,7 @@ export type User = Prisma.UserModel
 /**
  * Model Workspace
  * Хранит контейнер владения и доступа для проектов.
+ * Владелец определяется только ролью OWNER в WorkspaceMember (единственный источник правды).
  */
 export type Workspace = Prisma.WorkspaceModel
 /**

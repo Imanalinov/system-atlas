@@ -11,7 +11,6 @@ export class WorkspacesRepository {
     const workspace = await this.prisma.workspace.create({
       data: {
         name: data.name,
-        ownerId: data.ownerId,
         members: {
           create: {
             userId: data.ownerId,
@@ -21,8 +20,31 @@ export class WorkspacesRepository {
       },
     });
 
-    // Создатель всегда становится владельцем workspace.
+    // Создатель всегда становится владельцем workspace (роль OWNER в members).
     return { ...workspace, role: WorkspaceRole.OWNER };
+  }
+
+  update(id: string, data: { name: string }) {
+    return this.prisma.workspace.update({
+      where: { id },
+      data,
+    });
+  }
+
+  delete(id: string) {
+    return this.prisma.workspace.delete({
+      where: { id },
+    });
+  }
+
+  countForUser(userId: string) {
+    return this.prisma.workspace.count({
+      where: {
+        members: {
+          some: { userId },
+        },
+      },
+    });
   }
 
   async findManyForUser(userId: string) {
@@ -71,17 +93,6 @@ export class WorkspacesRepository {
 
     const { members, ...rest } = workspace;
     return { ...rest, role: members[0]?.role };
-  }
-
-  async isMember(id: string, userId: string) {
-    const count = await this.prisma.workspaceMember.count({
-      where: {
-        workspaceId: id,
-        userId,
-      },
-    });
-
-    return count > 0;
   }
 
   findMember(id: string, userId: string) {

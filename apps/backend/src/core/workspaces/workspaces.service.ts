@@ -1,11 +1,14 @@
-// Отвечает за бизнес-операции с workspace и проверку membership.
+// Отвечает за бизнес-операции с workspace и проверку прав через матрицу действий.
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { WorkspaceRole } from '../../../generated/prisma/enums';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
+import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
+import { canPerform, WorkspaceAction } from './workspace-permissions';
 import { WorkspacesRepository } from './workspaces.repository';
 
 @Injectable()
@@ -36,32 +39,46 @@ export class WorkspacesService {
     return workspace;
   }
 
-  async assertMembership(id: string, userId: string) {
-    const isMember = await this.workspacesRepository.isMember(id, userId);
-
-    if (!isMember) {
-      throw new NotFoundException('Workspace not found');
-    }
-  }
-
-  async assertAnyRole(
-    id: string,
-    userId: string,
-    allowedRoles: WorkspaceRole[],
-  ) {
+  // Единая проверка права на действие: не-участник получает 404, участник без права — 403.
+  async assertAction(id: string, userId: string, action: WorkspaceAction) {
     const member = await this.workspacesRepository.findMember(id, userId);
 
     if (!member) {
       throw new NotFoundException('Workspace not found');
     }
 
-    if (!allowedRoles.includes(member.role)) {
+    if (!canPerform(member.role, action)) {
       throw new ForbiddenException('Insufficient workspace role');
     }
+
+    return member.role;
   }
 
-  assertRole(id: string, userId: string, role: WorkspaceRole) {
-    return this.assertAnyRole(id, userId, [role]);
+  assertMembership(id: string, userId: string) {
+    return this.assertAction(id, userId, 'viewWorkspace');
+  }
+
+  async rename(id: string, updateWorkspaceDto: UpdateWorkspaceDto, actorId: string) {
+    const role = await this.assertAction(id, actorId, 'renameWorkspace');
+
+    const workspace = await this.workspacesRepository.update(id, {
+      name: updateWorkspaceDto.name.trim(),
+    });
+
+    return { ...workspace, role };
+  }
+
+  async remove(id: string, actorId: string) {
+    await this.assertAction(id, actorId, 'deleteWorkspace');
+
+    // Пользователь не может остаться без workspace: последний удалить нельзя.
+    const workspaceCount =
+      await this.workspacesRepository.countForUser(actorId);
+    if (workspaceCount <= 1) {
+      throw new BadRequestException('Cannot delete the last workspace');
+    }
+
+    await this.workspacesRepository.delete(id);
   }
 
   async findMembers(id: string, userId: string) {
@@ -84,10 +101,7 @@ export class WorkspacesService {
     targetUserId: string,
     role: WorkspaceRole,
   ) {
-    await this.assertAnyRole(id, actorId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.assertAction(id, actorId, 'manageMembers');
 
     if (role === WorkspaceRole.OWNER) {
       throw new ForbiddenException('Cannot assign OWNER role');
@@ -105,10 +119,7 @@ export class WorkspacesService {
   }
 
   async removeMember(id: string, actorId: string, targetUserId: string) {
-    await this.assertAnyRole(id, actorId, [
-      WorkspaceRole.OWNER,
-      WorkspaceRole.ADMIN,
-    ]);
+    await this.assertAction(id, actorId, 'manageMembers');
 
     const target = await this.workspacesRepository.findMember(id, targetUserId);
     if (!target) {
