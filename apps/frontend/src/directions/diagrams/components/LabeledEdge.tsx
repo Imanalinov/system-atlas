@@ -16,6 +16,7 @@ import type { CanvasEdgePoint, CanvasFlowEdge, CanvasFlowNode } from '../types/e
 import { useEditorStore } from '../store/editorStore';
 import { sideToPosition } from '../utils/edgeMarkers';
 import { autoEdgeSides, sideCenter, type NodeRect } from '../utils/floatingEdge';
+import { snapPointToNeighbors, toRoundedPolyline, WAYPOINT_SNAP_PX } from '../utils/edgePath';
 
 // Сдвиг точки от драга, после которого pointerup трактуется как перемещение, а не клик-фокус.
 const WAYPOINT_CLICK_SLOP = 3;
@@ -29,10 +30,6 @@ const midpoint = (a: CanvasEdgePoint, b: CanvasEdgePoint): CanvasEdgePoint => ({
   x: (a.x + b.x) / 2,
   y: (a.y + b.y) / 2,
 });
-
-// Ломаная M source L wp1 L ... L target по списку точек.
-const toPolyline = (points: CanvasEdgePoint[]): string =>
-  points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x},${point.y}`).join(' ');
 
 // Прямоугольник internal-ноды React Flow в координатах полотна (null до измерения).
 const internalNodeRect = (
@@ -70,7 +67,10 @@ export function LabeledEdge({
   selected,
 }: EdgeProps<CanvasFlowEdge>) {
   const { t } = useTranslation('diagrams');
-  const { setEdges, screenToFlowPosition } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
+  const { setEdges, screenToFlowPosition, getZoom } = useReactFlow<
+    CanvasFlowNode,
+    CanvasFlowEdge
+  >();
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
@@ -111,10 +111,10 @@ export function LabeledEdge({
       ? { ...sideCenter(targetRect, autoSides.target), position: sideToPosition(autoSides.target) }
       : { x: targetX, y: targetY, position: targetPosition };
 
-  // Без точек перегиба — привычный smoothstep; с точками — ломаная через них.
+  // Без точек перегиба — привычный smoothstep; с точками — ломаная со скруглёнными углами.
   const edgePath = useMemo(() => {
     if (waypoints.length > 0) {
-      return toPolyline([
+      return toRoundedPolyline([
         { x: start.x, y: start.y },
         ...waypoints,
         { x: end.x, y: end.y },
@@ -304,8 +304,14 @@ export function LabeledEdge({
       return;
     }
     const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    // Осевой снап к соседним точкам пути; порог в экранных пикселях — делим на zoom.
+    const snapped = snapPointToNeighbors(
+      position,
+      [points[index], points[index + 2]],
+      WAYPOINT_SNAP_PX / (getZoom() || 1),
+    );
     updateWaypoints((current) =>
-      current.map((point, i) => (i === index ? position : point)),
+      current.map((point, i) => (i === index ? snapped : point)),
     );
   };
 
