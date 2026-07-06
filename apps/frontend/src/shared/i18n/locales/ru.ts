@@ -213,8 +213,12 @@ export const ru: typeof en = {
       statusBlank: 'Пустая диаграмма',
       statusSaving: 'Сохраняем...',
       statusSaved: 'Сохранено',
-      statusNotSaved: 'Не сохранено',
+      statusUnsaved: 'Есть несохранённые изменения',
       saveRequiresProject: 'Перед сохранением создайте диаграмму внутри проекта.',
+      unsavedTitle: 'Несохранённые изменения',
+      unsavedDescription:
+        'В диаграмме есть несохранённые изменения. Если уйти сейчас, они будут потеряны.',
+      unsavedLeave: 'Уйти без сохранения',
       collapsePanel: 'Свернуть панель',
       expandPanel: 'Развернуть панель',
       diagrams: 'Диаграммы',

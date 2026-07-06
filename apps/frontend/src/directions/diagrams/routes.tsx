@@ -1,24 +1,36 @@
 // Отвечает за маршруты направления diagrams под префиксом /diagrams.
+// Страницы и ReactFlowProvider грузятся лениво: редактор не попадает в eager-чанк.
 
-import { ReactFlowProvider } from '@xyflow/react';
 import { Outlet, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
-import { EditorPage } from './pages/EditorPage';
-import { LegacyDiagramRedirect } from './pages/LegacyDiagramRedirect';
 
-// Layout направления — собственный ReactFlowProvider; сайдбар main не используется.
 export const diagramsRoutes: RouteObject = {
   path: 'diagrams',
   element: (
     <RequireAuth>
-      <ReactFlowProvider>
-        <Outlet />
-      </ReactFlowProvider>
+      <Outlet />
     </RequireAuth>
   ),
   children: [
-    { path: 'editor', element: <EditorPage /> },
-    { path: 'editor/:diagramId', element: <EditorPage /> },
-    { path: ':diagramId', element: <LegacyDiagramRedirect /> },
+    {
+      // Layout направления — собственный ReactFlowProvider (в lazy-чанке вместе с React Flow).
+      lazy: async () => ({ Component: (await import('./DiagramsShell')).DiagramsShell }),
+      children: [
+        {
+          path: 'editor',
+          lazy: async () => ({ Component: (await import('./pages/EditorPage')).EditorPage }),
+        },
+        {
+          path: 'editor/:diagramId',
+          lazy: async () => ({ Component: (await import('./pages/EditorPage')).EditorPage }),
+        },
+        {
+          path: ':diagramId',
+          lazy: async () => ({
+            Component: (await import('./pages/LegacyDiagramRedirect')).LegacyDiagramRedirect,
+          }),
+        },
+      ],
+    },
   ],
 };

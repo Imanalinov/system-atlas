@@ -211,8 +211,12 @@ export const en = {
       statusBlank: 'Blank diagram',
       statusSaving: 'Saving...',
       statusSaved: 'Saved',
-      statusNotSaved: 'Not saved',
+      statusUnsaved: 'Unsaved changes',
       saveRequiresProject: 'Create the diagram inside a project before saving.',
+      unsavedTitle: 'Unsaved changes',
+      unsavedDescription:
+        'This diagram has unsaved changes. If you leave now, they will be lost.',
+      unsavedLeave: 'Leave without saving',
       collapsePanel: 'Collapse panel',
       expandPanel: 'Expand panel',
       diagrams: 'Diagrams',

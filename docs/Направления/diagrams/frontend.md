@@ -96,9 +96,51 @@ HTTP-слой использует single-flight refresh: все паралле�
 
 Это решение важно для будущих продуктов: `system-map`, `infrastructure`, `entity-details` и `ai-assistant` смогут использовать тот же общий canvas, но собирать собственные editor screens со своей логикой и UX.
 
-Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» — список диаграмм текущего проекта (грузится `mainApi.getDiagrams(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение пока не предупреждает о несохранённых изменениях (кандидат на доработку). Diagrams и Blocks больше не стекаются вместе — они переключаются через rail-панель (ниже).
+Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» (`components/DiagramsPanel`) — список диаграмм текущего проекта (query `diagramsKeys.list(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение диаграмм и любая внутренняя навигация при несохранённых изменениях проходят через confirm-диалог (см. «Защита от потери работы» ниже). Rename открытой диаграммы синхронизирует и заголовок шапки, и optimistic-lock мету (`updatedAt`), чтобы следующий save не получил ложный 409. Diagrams и Blocks больше не стекаются вместе — они переключаются через rail-панель (ниже).
 
-Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`) и **Blocks** (`Shapes`, в режиме `editable`). Aside показывает только активную секцию; клик по иконке переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе `blocks`. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
+Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`) и **Blocks** (`Shapes`, в режиме `editable`). Rail и aside реализованы компонентом `components/EditorAside` (composition: содержимое секций приходит снаружи как ReactNode). Aside показывает только активную секцию; клик по иконке переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе `blocks`. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
+
+### Структура редактора (декомпозиция EditorPage, 2026-07-06)
+
+`pages/EditorPage.tsx` — только композиция экрана (~450 строк вместо ~1700): собирает хуки и компоненты, держит минимум локального состояния (контекст-меню, диалоги, error). Логика вынесена:
+
+- `hooks/useEditorData.ts` — загрузка диаграммы/доступа/списка диаграмм/пресетов через TanStack Query и одноразовая синхронизация доски в `editorStore`;
+- `hooks/useEditorSave.ts` — мутация save (optimistic lock, без сброса истории), фоновая генерация preview;
+- `hooks/useBoardActions.ts` — все действия над каноном доски (создание/дублирование/удаление, правки свойств, выбор, направление связей, flow);
+- `hooks/useEditorHotkeys.ts` — хоткеи инструментов и undo/redo;
+- `hooks/useUnsavedChangesGuard.ts` — beforeunload + `useBlocker`;
+- `components/EditorHeader`, `EditorAside`, `DiagramsPanel`, `BlocksPalette`, `PropertiesPanel`, `CanvasContextMenuOverlay` — секции UI.
+
+### Защита от потери работы (dirty + guard)
+
+Принятое решение (2026-07-06, аудит fable fixing п.22–23):
+
+> Редактор отслеживает несохранённые изменения (`dirty` в `editorStore`) и не даёт потерять работу молча: закрытие/перезагрузка вкладки — нативное `beforeunload`-предупреждение, внутренняя навигация (переключение диаграмм, уход на главную) — confirm-диалог через `useBlocker`.
+
+- `dirty` ставится при любом изменении контента доски (снимок истории, drag/resize, add/remove, undo/redo) и правке заголовка; селект-изменения и measurement-события React Flow dirty не трогают.
+- `markSaved()` снимает флаг после успешного save (история undo/redo при этом сохраняется); `replaceBoard`/`resetBoard` тоже сбрасывают dirty.
+- Сохранение больше **не** заменяет доску: id узлов/рёбер стабильны, поэтому после save обновляется только мета (`updatedAt`, title) — undo/redo-история и выбор переживают сохранение.
+- Удаление открытой диаграммы/проекта снимает dirty перед навигацией (контент удалён на сервере, блокировать уход бессмысленно).
+- Статус в шапке выводится из состояния (`Loading/Saving/Unsaved changes/Saved/Ready`), а не через императивный `setStatus`.
+- Автосохранение не реализовано (следующий шаг после dirty-защиты).
+
+### Server-state (TanStack Query)
+
+Принятое решение (2026-07-06, аудит fable fixing п.25):
+
+> Server-state уходит на **TanStack Query** (`QueryClientProvider` в `app/providers.tsx`; `refetchOnWindowFocus` выключен глобально). Первым мигрирован экран редактора; страницы `core` (`WorkspaceProjectsPage`, members и т.д.) остаются на ручных `fetch` и мигрируются по мере работы с зоной.
+
+- Ключи запросов направления — `api/queryKeys.ts` (`diagramsKeys`): detail/list/project/workspace/blockPresets/blockPresetCategories.
+- Контент диаграммы не кэшируется (`gcTime: 0`): канон доски живёт в `editorStore`, открытие всегда тянет свежую версию; доска синхронизируется в стор один раз на диаграмму, фоновые refetch канон не трогают.
+- Мутации (create/rename/delete диаграммы) инвалидируют `diagramsKeys.list(projectId)`; «избранное» пресетов — optimistic-обновление кэша с откатом при ошибке (`BlocksPalette`).
+
+### Тесты frontend
+
+Тест-раннер — **vitest** (конфиг в `vite.config.ts`, node-окружение); `pnpm test` в `apps/frontend` и корневой `pnpm test` (через `pnpm -r test`) гоняют его вместе с backend-тестами. Покрыт `editorStore` (история undo/redo, группировка жестов, dirty-флаг, replaceBoard/resetBoard). Чистую логику (сторы, утилиты, маппинги) покрывать тестами при изменениях; компонентных тестов пока нет.
+
+### Code splitting
+
+Роуты всех модулей ленивые (route-level `lazy` в `routes.tsx`): auth-страницы, `MainOutlet` + страницы core и направление diagrams грузятся отдельными чанками. `ReactFlowProvider` вынесен в `directions/diagrams/DiagramsShell.tsx` (lazy-layout), поэтому React Flow и редактор не попадают в eager-чанк — страница логина грузит ~360 КБ JS вместо ~772 КБ.
 
 Уточнение (единый экран): редактор и просмотр диаграммы — это один экран `pages/EditorPage`, а не два. Доступ к редактированию определяется ролью workspace: `VIEWER` получает read-only режим (без палитры блоков, без Save, ноды/подписи не двигаются), остальные роли (`canCreateDiagram`) — полноценное редактирование. Отдельной read-only страницы нет; старые ссылки `/diagrams/:diagramId` редиректят на `/diagrams/editor/:diagramId`.
 
@@ -255,7 +297,8 @@ Rail-панель редактора: слева от aside есть тонки�
 
 > Карточка проекта в `WorkspaceProjectsPage` показывает снапшот-тамбнейл его первой диаграммы как обложку; при отсутствии превью — fallback на иконку типа.
 
-- Подход — **статический снапшот** (не живой React Flow в каждой карточке): при сохранении в `EditorPage` `utils/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер) и отправляет как `previewImage` в `PUT /diagrams/:diagramId`. Ошибка генерации не срывает save.
+- Подход — **статический снапшот** (не живой React Flow в каждой карточке): `utils/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер). Ошибка генерации не срывает save.
+- Тайминг (2026-07-06, аудит п.24): генерация вынесена из критического пути save. Снапшот снимается **в фоне после успешного сохранения** и отправляется полем `previewImage` со **следующим** `PUT /diagrams/:diagramId`; PUT без поля `previewImage` сохраняет прежний тамбнейл на backend. Пауза перед сохранением исчезла ценой отставания превью на одно сохранение.
 - Технический контракт preview: PNG data URL, не более `400 × 300` пикселей и `512 KiB` после base64-декодирования. Frontend генерирует снапшот ровно `400 × 300` с `pixelRatio: 1`.
 - `previewImage` хранится на backend (`Diagram.previewImage`) и возвращается в `DiagramSummary`, поэтому карточке хватает `getDiagrams(projectId)` без дочитывания полной диаграммы.
 - У существующих диаграмм превью появляется после первого пересохранения; до этого карточка показывает иконку типа.
@@ -288,7 +331,8 @@ Rail-панель редактора: слева от aside есть тонки�
 - Выбор — `selectedIds: ElementId[]` (обобщение текущих `selectedNodeId`/`selectedEdgeId` до групп).
 - Инструмент — `tool: 'select' | 'hand' | 'text' | 'sticky' | 'connector'`.
 - Вьюпорт — `{ x, y, zoom }`.
-- История изменений — `past/future` стек в `editorStore` для undo/redo. Снимок хранит канон доски (`nodes/edges`) без выбора и инструмента; загрузка/сохранение диаграммы сбрасывает историю. Drag/resize и перетаскивание подписи/точек связи группируются в один шаг, property-панель создаёт один шаг на редактирование поля. Хоткеи: `Cmd/Ctrl+Z` — undo, `Cmd/Ctrl+Shift+Z` или `Ctrl+Y` — redo; в полях ввода остаётся нативный undo.
+- История изменений — `past/future` стек в `editorStore` для undo/redo. Снимок хранит канон доски (`nodes/edges`) без выбора и инструмента; загрузка диаграммы сбрасывает историю, **сохранение — нет** (id стабильны, доска после save не заменяется). Drag/resize и перетаскивание подписи/точек связи группируются в один шаг, property-панель создаёт один шаг на редактирование поля. Measurement-события `dimensions` React Flow (без `resizing`) в историю не пишутся. Хоткеи: `Cmd/Ctrl+Z` — undo, `Cmd/Ctrl+Shift+Z` или `Ctrl+Y` — redo; в полях ввода остаётся нативный undo.
+- Dirty-флаг — `dirty` в `editorStore` (см. «Защита от потери работы» выше).
 - Действия — `addElement`/`updateElement`/`removeElement`/`moveElement`, `select`/`clearSelection`, `setTool`, `setViewport`.
 
 React Flow как слой рендера:

@@ -1,5 +1,6 @@
 // Отвечает за конфигурацию сборщика Vite для frontend-приложения.
 
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -25,6 +26,11 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       ...(usePolling ? { watch: { usePolling: true } } : {}),
       ...(hmrHost ? { hmr: { host: hmrHost, clientPort: 80 }, allowedHosts: [hmrHost] } : {}),
+    },
+    // Vitest: чистая логика (сторы/утилиты) гоняется в node-окружении без jsdom.
+    test: {
+      environment: 'node',
+      include: ['src/**/*.test.{ts,tsx}'],
     },
   };
 });

@@ -1,0 +1,178 @@
+// Отвечает за палитру блоков редактора: поиск, группировка по сегментам,
+// избранное (optimistic-тогл через кэш TanStack Query) и добавление блока на доску.
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Search, Star } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { addBlockPresetFavorite, removeBlockPresetFavorite } from '../api/blockPresets';
+import { diagramsKeys } from '../api/queryKeys';
+import { resolveBlockIcon } from '../presets/icons';
+import type { BlockPreset, BlockPresetCategory } from '../types/presets';
+
+type BlocksPaletteProps = {
+  workspaceId?: string;
+  presets: BlockPreset[];
+  categories: BlockPresetCategory[];
+  loaded: boolean;
+  loadError: string;
+  onAddBlock: (preset: BlockPreset) => void;
+  onError: (message: string) => void;
+};
+
+export function BlocksPalette({
+  workspaceId,
+  presets,
+  categories,
+  loaded,
+  loadError,
+  onAddBlock,
+  onError,
+}: BlocksPaletteProps) {
+  const { t } = useTranslation('diagrams');
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+
+  // Тогл «избранного» оптимистично правит кэш пресетов и откатывается при ошибке.
+  const favoriteMutation = useMutation({
+    mutationFn: ({ preset, next }: { preset: BlockPreset; next: boolean }) =>
+      next
+        ? addBlockPresetFavorite(workspaceId as string, preset.id)
+        : removeBlockPresetFavorite(workspaceId as string, preset.id),
+    onMutate: async ({ preset, next }) => {
+      if (!workspaceId) return { previous: undefined };
+      const key = diagramsKeys.blockPresets(workspaceId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<BlockPreset[]>(key);
+      queryClient.setQueryData<BlockPreset[]>(key, (current) =>
+        (current ?? []).map((item) =>
+          item.id === preset.id ? { ...item, isFavorite: next } : item,
+        ),
+      );
+      return { previous };
+    },
+    onError: (caught, _variables, context) => {
+      if (workspaceId && context?.previous) {
+        queryClient.setQueryData(diagramsKeys.blockPresets(workspaceId), context.previous);
+      }
+      onError(getFriendlyErrorMessage(caught));
+    },
+  });
+
+  // Палитра сгруппирована по сегментам (+ «Other» без сегмента), отфильтрована поиском по названию.
+  const paletteGroups = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const matches = (preset: BlockPreset) =>
+      !query || preset.name.toLowerCase().includes(query);
+
+    const groups = categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      presets: presets.filter(
+        (preset) => preset.categoryId === category.id && matches(preset),
+      ),
+    }));
+
+    const uncategorized = presets.filter((preset) => !preset.categoryId && matches(preset));
+    if (uncategorized.length > 0) {
+      groups.push({ id: 'other', name: t('editor.other'), presets: uncategorized });
+    }
+
+    const result = groups.filter((group) => group.presets.length > 0);
+
+    // Избранное — отдельная группа сверху (пресет может дублироваться в своём сегменте).
+    const favorites = presets.filter((preset) => preset.isFavorite && matches(preset));
+    return favorites.length > 0
+      ? [{ id: 'favorites', name: t('editor.favorites'), presets: favorites }, ...result]
+      : result;
+  }, [categories, presets, search, t]);
+
+  return (
+    <>
+      <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+        {t('editor.blocks')}
+      </p>
+      {loaded && !loadError && presets.length > 0 ? (
+        <div className="relative">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('editor.searchBlocks')}
+            className="h-8 pl-8 text-sm"
+          />
+        </div>
+      ) : null}
+
+      {!loaded ? (
+        <p className="text-muted-foreground px-1 text-xs">{t('editor.loadingBlocks')}</p>
+      ) : loadError ? (
+        <p className="text-destructive px-1 text-xs">{loadError}</p>
+      ) : presets.length === 0 ? (
+        <p className="text-muted-foreground px-1 text-xs">{t('editor.noBlocks')}</p>
+      ) : paletteGroups.length === 0 ? (
+        <p className="text-muted-foreground px-1 text-xs">{t('editor.noMatches')}</p>
+      ) : null}
+
+      {paletteGroups.map((group) => (
+        <div key={group.id} className="grid gap-1.5">
+          <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+            {group.name}
+          </p>
+          {group.presets.map((preset) => {
+            const Icon = resolveBlockIcon(preset.icon);
+
+            return (
+              <div key={preset.id} className="group/preset relative">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start pr-8"
+                  onClick={() => onAddBlock(preset)}
+                >
+                  <Icon />
+                  <span className="truncate">{preset.name}</span>
+                </Button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    workspaceId &&
+                    favoriteMutation.mutate({ preset, next: !preset.isFavorite })
+                  }
+                  aria-label={
+                    preset.isFavorite
+                      ? t('editor.removeFavorite')
+                      : t('editor.addFavorite')
+                  }
+                  title={
+                    preset.isFavorite
+                      ? t('editor.removeFavorite')
+                      : t('editor.addFavorite')
+                  }
+                  className={cn(
+                    'absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 transition-colors',
+                    preset.isFavorite
+                      ? 'text-amber-500'
+                      : 'text-muted-foreground hover:text-foreground opacity-0 group-hover/preset:opacity-100',
+                  )}
+                >
+                  <Star
+                    className={cn(
+                      'size-3.5',
+                      preset.isFavorite && 'fill-current',
+                    )}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+}

@@ -1,0 +1,311 @@
+// Отвечает за правую панель свойств редактора: настройки выбранного блока/текста/стикера/связи
+// или сводку группового выбора. Рендерится только когда есть выбор.
+
+import { ArrowLeftRight, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
+import { BlockFieldsForm } from './BlockFieldsForm';
+import { DEFAULT_TEXT_FONT_SIZE } from './TextNode';
+import {
+  DEFAULT_STICKY_COLOR,
+  STICKY_COLORS,
+  STICKY_COLOR_KEYS,
+} from '../presets/stickyColors';
+import {
+  EDGE_MARKER_KINDS,
+  kindToMarker,
+  markerToKind,
+  type EdgeMarkerKind,
+} from '../utils/edgeMarkers';
+import type { BlockPreset } from '../types/presets';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  CanvasNodeData,
+  CanvasStickyData,
+  CanvasTextData,
+  TextAlign,
+} from '../types/editor';
+
+type PropertiesPanelProps = {
+  editable: boolean;
+  totalSelected: number;
+  isGroupSelection: boolean;
+  selectedNode?: CanvasFlowNode;
+  selectedEdge?: CanvasFlowEdge;
+  selectedPreset?: BlockPreset;
+  onDeleteSelected: () => void;
+  onUpdateNode: (patch: Partial<CanvasNodeData>) => void;
+  onUpdateNodeField: (key: string, value: unknown) => void;
+  onUpdateTextNode: (patch: Partial<CanvasTextData>) => void;
+  onUpdateStickyNode: (patch: Partial<CanvasStickyData>) => void;
+  onUpdateEdgeLabel: (label: string) => void;
+  onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
+  onSwapEdgeDirection: () => void;
+  onBeginEdit: (key: string) => void;
+  onEndEdit: () => void;
+};
+
+export function PropertiesPanel({
+  editable,
+  totalSelected,
+  isGroupSelection,
+  selectedNode,
+  selectedEdge,
+  selectedPreset,
+  onDeleteSelected,
+  onUpdateNode,
+  onUpdateNodeField,
+  onUpdateTextNode,
+  onUpdateStickyNode,
+  onUpdateEdgeLabel,
+  onPatchEdge,
+  onSwapEdgeDirection,
+  onBeginEdit,
+  onEndEdit,
+}: PropertiesPanelProps) {
+  const { t } = useTranslation('diagrams');
+
+  if (!selectedNode && !selectedEdge && !isGroupSelection) {
+    return null;
+  }
+
+  // Узкие проекции выбранной ноды по типу: панель рисует свой набор полей под каждый тип.
+  const selectedBlockNode = selectedNode?.type === 'diagramNode' ? selectedNode : undefined;
+  const selectedTextNode = selectedNode?.type === 'textNode' ? selectedNode : undefined;
+  const selectedStickyNode = selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
+
+  // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
+  const markerLabel = (kind: EdgeMarkerKind) => {
+    switch (kind) {
+      case 'none':
+        return t('editor.markerNone');
+      case 'arrow':
+        return t('editor.markerArrow');
+      case 'arrowclosed':
+        return t('editor.markerArrowClosed');
+    }
+  };
+
+  return (
+    <aside className="w-72 shrink-0 overflow-auto border-l p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+          {isGroupSelection ? t('editor.selection') : t('editor.properties')}
+        </p>
+        {editable ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={onDeleteSelected}
+            aria-label={t('editor.deleteSelected')}
+            className="text-destructive hover:text-destructive"
+          >
+            <Trash2 />
+          </Button>
+        ) : null}
+      </div>
+
+      {isGroupSelection ? (
+        <p className="text-muted-foreground text-sm">
+          {t('editor.selectedCount', { count: totalSelected })}
+        </p>
+      ) : selectedBlockNode ? (
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="block-label">{t('editor.blockLabel')}</Label>
+            <Input
+              id="block-label"
+              value={selectedBlockNode.data.title}
+              onBlur={onEndEdit}
+              onChange={(event) => {
+                onBeginEdit(`node:${selectedBlockNode.id}:title`);
+                onUpdateNode({ title: event.target.value });
+              }}
+              disabled={!editable}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="block-note">{t('editor.note')}</Label>
+            <Input
+              id="block-note"
+              value={selectedBlockNode.data.description ?? ''}
+              onBlur={onEndEdit}
+              onChange={(event) => {
+                onBeginEdit(`node:${selectedBlockNode.id}:description`);
+                onUpdateNode({ description: event.target.value });
+              }}
+              disabled={!editable}
+            />
+          </div>
+          {selectedPreset ? (
+            <BlockFieldsForm
+              fields={selectedPreset.fields}
+              values={selectedBlockNode.data.fields ?? {}}
+              editable={editable}
+              onEditStart={(key) => onBeginEdit(`node:${selectedBlockNode.id}:field:${key}`)}
+              onEditEnd={onEndEdit}
+              onChange={onUpdateNodeField}
+            />
+          ) : null}
+        </div>
+      ) : selectedTextNode ? (
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="text-font-size">{t('editor.textFontSize')}</Label>
+            <Input
+              id="text-font-size"
+              type="number"
+              min={8}
+              max={96}
+              value={selectedTextNode.data.fontSize ?? DEFAULT_TEXT_FONT_SIZE}
+              onBlur={onEndEdit}
+              onChange={(event) => {
+                onBeginEdit(`node:${selectedTextNode.id}:fontSize`);
+                onUpdateTextNode({ fontSize: Number(event.target.value) || undefined });
+              }}
+              disabled={!editable}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="text-align">{t('editor.textAlign')}</Label>
+            <Select
+              value={selectedTextNode.data.align ?? 'left'}
+              onValueChange={(value) => {
+                onBeginEdit(`node:${selectedTextNode.id}:align`);
+                onUpdateTextNode({ align: value as TextAlign });
+                onEndEdit();
+              }}
+              disabled={!editable}
+            >
+              <SelectTrigger id="text-align" className="w-full" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="left">{t('editor.textAlignLeft')}</SelectItem>
+                <SelectItem value="center">{t('editor.textAlignCenter')}</SelectItem>
+                <SelectItem value="right">{t('editor.textAlignRight')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      ) : selectedStickyNode ? (
+        <div className="grid gap-2">
+          <Label>{t('editor.stickyColor')}</Label>
+          <div className="flex flex-wrap gap-2">
+            {STICKY_COLOR_KEYS.map((color) => {
+              const active = (selectedStickyNode.data.color ?? DEFAULT_STICKY_COLOR) === color;
+
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  disabled={!editable}
+                  onClick={() => {
+                    onBeginEdit(`node:${selectedStickyNode.id}:color`);
+                    onUpdateStickyNode({ color });
+                    onEndEdit();
+                  }}
+                  aria-label={color}
+                  aria-pressed={active}
+                  className={cn(
+                    'size-7 rounded-md border transition-transform',
+                    STICKY_COLORS[color],
+                    active ? 'ring-primary scale-110 ring-2' : 'hover:scale-105',
+                  )}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ) : selectedEdge ? (
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="arrow-label">{t('editor.arrowLabel')}</Label>
+            <Input
+              id="arrow-label"
+              value={(selectedEdge.data?.label ?? '').toString()}
+              onBlur={onEndEdit}
+              onChange={(event) => {
+                onBeginEdit(`edge:${selectedEdge.id}:label`);
+                onUpdateEdgeLabel(event.target.value);
+              }}
+              disabled={!editable}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2">
+              <Label>{t('editor.markerStart')}</Label>
+              <Select
+                value={markerToKind(selectedEdge.markerStart)}
+                onValueChange={(value) =>
+                  onPatchEdge({ markerStart: kindToMarker(value as EdgeMarkerKind) })
+                }
+                disabled={!editable}
+              >
+                <SelectTrigger className="w-full" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EDGE_MARKER_KINDS.map((kind) => (
+                    <SelectItem key={kind} value={kind}>
+                      {markerLabel(kind)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label>{t('editor.markerEnd')}</Label>
+              <Select
+                value={markerToKind(selectedEdge.markerEnd)}
+                onValueChange={(value) =>
+                  onPatchEdge({ markerEnd: kindToMarker(value as EdgeMarkerKind) })
+                }
+                disabled={!editable}
+              >
+                <SelectTrigger className="w-full" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EDGE_MARKER_KINDS.map((kind) => (
+                    <SelectItem key={kind} value={kind}>
+                      {markerLabel(kind)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {editable ? (
+            <>
+              <p className="text-muted-foreground text-xs">{t('editor.reconnectHint')}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={onSwapEdgeDirection}
+              >
+                <ArrowLeftRight />
+                {t('editor.swapDirection')}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </aside>
+  );
+}

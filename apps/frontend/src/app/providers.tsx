@@ -1,8 +1,28 @@
 // Отвечает за подключение router-независимых глобальных providers приложения.
 
-import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { ThemeProvider } from '../shared/ui/theme-provider';
 
+// Единый server-state клиент: кэш, ретраи и инвалидация запросов к backend.
+// refetchOnWindowFocus выключен: фоновые перезагрузки опасны для канона доски редактора.
+const createQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+
 export function AppProviders({ children }: { children: ReactNode }) {
-  return <ThemeProvider>{children}</ThemeProvider>;
+  const [queryClient] = useState(createQueryClient);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>{children}</ThemeProvider>
+    </QueryClientProvider>
+  );
 }

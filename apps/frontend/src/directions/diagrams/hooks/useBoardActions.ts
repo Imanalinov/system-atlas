@@ -1,0 +1,490 @@
+// Отвечает за действия над каноном доски: создание/дублирование/удаление элементов,
+// правки свойств, выбор, направление связей и progressive flow. UI-компоненты только вызывают их.
+
+import {
+  addEdge,
+  MarkerType,
+  reconnectEdge,
+  type Connection,
+  type Edge,
+  type OnSelectionChangeParams,
+} from '@xyflow/react';
+import { useCallback, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { STICKY_DEFAULT_SIZE } from '../components/StickyNode';
+import { DEFAULT_STICKY_COLOR } from '../presets/stickyColors';
+import { useEditorStore } from '../store/editorStore';
+import {
+  DEFAULT_SOURCE_SIDE,
+  DEFAULT_TARGET_SIDE,
+} from '../utils/edgeMarkers';
+import type { BlockPreset } from '../types/presets';
+import type {
+  CanvasEdgeData,
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  CanvasNodeData,
+  CanvasStickyData,
+  CanvasTextData,
+} from '../types/editor';
+
+export function useBoardActions(editable: boolean) {
+  const { t } = useTranslation('diagrams');
+  const nodes = useEditorStore((state) => state.nodes);
+  const edges = useEditorStore((state) => state.edges);
+  const setNodes = useEditorStore((state) => state.setNodes);
+  const setEdges = useEditorStore((state) => state.setEdges);
+  const selectedNodeIds = useEditorStore((state) => state.selectedNodeIds);
+  const selectedEdgeIds = useEditorStore((state) => state.selectedEdgeIds);
+  const setSelection = useEditorStore((state) => state.setSelection);
+  const clearSelection = useEditorStore((state) => state.clearSelection);
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  // Снимок перед редактированием поля в Properties: один шаг истории на один фокус поля.
+  const propertyEditSnapshotRef = useRef<string | null>(null);
+
+  // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
+  const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
+  const isGroupSelection = totalSelected > 1;
+  const selectedNodeId =
+    totalSelected === 1 && selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
+  const selectedEdgeId =
+    totalSelected === 1 && selectedEdgeIds.length === 1 ? selectedEdgeIds[0] : null;
+
+  const selectedNode = useMemo(
+    () => (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : undefined),
+    [nodes, selectedNodeId],
+  );
+
+  const selectedEdge = useMemo(
+    () => (selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined),
+    [edges, selectedEdgeId],
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      takeSnapshot();
+      setEdges((current) =>
+        addEdge<CanvasFlowEdge>(
+          {
+            ...connection,
+            // Стабильный UUID: backend сохраняет id связи как есть (без ремапа).
+            id: crypto.randomUUID(),
+            type: 'labeled',
+            data: { label: t('editor.defaultEdgeLabel'), labelPosition: 0.5, editable: true },
+            markerEnd: { type: MarkerType.ArrowClosed },
+          },
+          current,
+        ),
+      );
+    },
+    [setEdges, takeSnapshot, t],
+  );
+
+  // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
+  const onReconnect = useCallback(
+    (oldEdge: Edge, newConnection: Connection) => {
+      takeSnapshot();
+      setEdges((current) => reconnectEdge(oldEdge as CanvasFlowEdge, newConnection, current));
+    },
+    [setEdges, takeSnapshot],
+  );
+
+  const onSelectionChange = useCallback(
+    ({ nodes: selected, edges: selectedEdges }: OnSelectionChangeParams) => {
+      setSelection(
+        selected.map((node) => node.id),
+        selectedEdges.map((edge) => edge.id),
+      );
+    },
+    [setSelection],
+  );
+
+  const addBlock = (preset: BlockPreset) => {
+    const newNode: CanvasFlowNode = {
+      // Стабильный UUID: backend сохраняет id узла как есть (без ремапа).
+      id: crypto.randomUUID(),
+      type: 'diagramNode',
+      position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
+      data: {
+        presetId: preset.id,
+        type: preset.key,
+        title: preset.name,
+        fields: {},
+      },
+    };
+    takeSnapshot();
+    setNodes((current) => [...current, newNode]);
+  };
+
+  // В режиме text/sticky клик по пустому холсту ставит элемент в точке клика.
+  const buildPlacedNode = (
+    tool: 'text' | 'sticky',
+    position: { x: number; y: number },
+  ): CanvasFlowNode => {
+    if (tool === 'sticky') {
+      return {
+        id: crypto.randomUUID(),
+        type: 'stickyNode',
+        position,
+        width: STICKY_DEFAULT_SIZE,
+        height: STICKY_DEFAULT_SIZE,
+        data: { text: '', color: DEFAULT_STICKY_COLOR },
+        selected: true,
+      };
+    }
+    return {
+      id: crypto.randomUUID(),
+      type: 'textNode',
+      position,
+      data: { text: '' },
+      selected: true,
+    };
+  };
+
+  const placeNodeAt = (tool: 'text' | 'sticky', position: { x: number; y: number }) => {
+    takeSnapshot();
+    setNodes((current) => [...current, buildPlacedNode(tool, position)]);
+  };
+
+  const updateSelectedNode = (patch: Partial<CanvasNodeData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'diagramNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  const updateSelectedNodeField = (key: string, value: unknown) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'diagramNode'
+          ? {
+              ...node,
+              data: { ...node.data, fields: { ...(node.data.fields ?? {}), [key]: value } },
+            }
+          : node,
+      ),
+    );
+  };
+
+  // Патч выбранной текст-ноды (размер шрифта, выравнивание).
+  const updateSelectedTextNode = (patch: Partial<CanvasTextData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'textNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  // Патч выбранного стикера (цвет).
+  const updateSelectedStickyNode = (patch: Partial<CanvasStickyData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'stickyNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  const updateSelectedEdgeLabel = (label: string) => {
+    if (!selectedEdgeId) return;
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === selectedEdgeId ? { ...edge, data: { ...edge.data, label } } : edge,
+      ),
+    );
+  };
+
+  const selectOnlyNode = (nodeId: string) => {
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === nodeId
+          ? { ...node, selected: true }
+          : node.selected
+            ? { ...node, selected: false }
+            : node,
+      ),
+    );
+    setEdges((current) =>
+      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+    );
+    setSelection([nodeId], []);
+  };
+
+  const selectOnlyEdge = (edgeId: string) => {
+    setNodes((current) =>
+      current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? { ...edge, selected: true }
+          : edge.selected
+            ? { ...edge, selected: false }
+            : edge,
+      ),
+    );
+    setSelection([], [edgeId]);
+  };
+
+  const cloneNode = (node: CanvasFlowNode, id: string): CanvasFlowNode => {
+    const position = { x: node.position.x + 32, y: node.position.y + 32 };
+    const base = {
+      ...node,
+      id,
+      position,
+      selected: true,
+    };
+
+    switch (node.type) {
+      case 'diagramNode':
+        return {
+          ...base,
+          type: 'diagramNode',
+          data: {
+            ...node.data,
+            fields: { ...(node.data.fields ?? {}) },
+          },
+        };
+      case 'textNode':
+        return { ...base, type: 'textNode', data: { ...node.data } };
+      case 'stickyNode':
+        return { ...base, type: 'stickyNode', data: { ...node.data } };
+      case 'shapeNode':
+        return { ...base, type: 'shapeNode', data: { ...node.data } };
+    }
+  };
+
+  const duplicateNode = (nodeId: string) => {
+    const node = nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+
+    const duplicatedId = crypto.randomUUID();
+    const duplicated = cloneNode(node, duplicatedId);
+    takeSnapshot();
+    setNodes((current) => [
+      ...current.map((item) => (item.selected ? { ...item, selected: false } : item)),
+      duplicated,
+    ]);
+    setEdges((current) =>
+      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+    );
+    setSelection([duplicatedId], []);
+  };
+
+  const deleteNodeById = (nodeId: string) => {
+    takeSnapshot();
+    setNodes((current) => current.filter((node) => node.id !== nodeId));
+    setEdges((current) =>
+      current.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+    );
+    clearSelection();
+  };
+
+  const deleteEdgeById = (edgeId: string) => {
+    takeSnapshot();
+    setEdges((current) => current.filter((edge) => edge.id !== edgeId));
+    clearSelection();
+  };
+
+  // Удаляет весь выбор: ноды + связи, привязанные к ним, + явно выбранные связи.
+  const deleteSelected = () => {
+    const nodeIds = new Set(selectedNodeIds);
+    const edgeIds = new Set(selectedEdgeIds);
+    if (nodeIds.size === 0 && edgeIds.size === 0) return;
+
+    takeSnapshot();
+    if (nodeIds.size > 0) {
+      setNodes((current) => current.filter((node) => !nodeIds.has(node.id)));
+    }
+    setEdges((current) =>
+      current.filter(
+        (edge) =>
+          !edgeIds.has(edge.id) && !nodeIds.has(edge.source) && !nodeIds.has(edge.target),
+      ),
+    );
+    clearSelection();
+  };
+
+  const beginPropertyEdit = (key: string) => {
+    if (!editable || propertyEditSnapshotRef.current === key) {
+      return;
+    }
+    takeSnapshot();
+    propertyEditSnapshotRef.current = key;
+  };
+
+  const endPropertyEdit = () => {
+    propertyEditSnapshotRef.current = null;
+  };
+
+  // Точечный патч выбранной связи (сторона привязки, маркеры) — дискретное действие.
+  const patchSelectedEdge = (patch: Partial<CanvasFlowEdge>) => {
+    if (!selectedEdgeId) return;
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) => (edge.id === selectedEdgeId ? { ...edge, ...patch } : edge)),
+    );
+  };
+
+  // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
+  const swapEdgeDirection = (edgeId: string) => {
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? {
+              ...edge,
+              source: edge.target,
+              target: edge.source,
+              sourceHandle: edge.targetHandle ?? DEFAULT_TARGET_SIDE,
+              targetHandle: edge.sourceHandle ?? DEFAULT_SOURCE_SIDE,
+              markerStart: edge.markerEnd,
+              markerEnd: edge.markerStart,
+            }
+          : edge,
+      ),
+    );
+  };
+
+  const swapSelectedEdgeDirection = () => {
+    if (!selectedEdgeId) return;
+    swapEdgeDirection(selectedEdgeId);
+  };
+
+  // Flow — необязательный упорядоченный слой поверх существующих связей.
+  const flowEdges = useMemo(
+    () =>
+      edges
+        .filter((edge) => typeof edge.data?.flowOrder === 'number')
+        .sort((left, right) => (left.data?.flowOrder ?? 0) - (right.data?.flowOrder ?? 0)),
+    [edges],
+  );
+
+  const selectFlowEdge = (edgeId: string) => {
+    setNodes((current) =>
+      current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setEdges((current) =>
+      current.map((edge) => ({ ...edge, selected: edge.id === edgeId })),
+    );
+    setSelection([], [edgeId]);
+  };
+
+  const addFlowStep = (edgeId: string) => {
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? {
+              ...edge,
+              data: {
+                ...edge.data,
+                flowOrder: flowEdges.length + 1,
+                flowTitle:
+                  edge.data?.flowTitle ??
+                  edge.data?.label ??
+                  t('editor.flowStepDefault', { number: flowEdges.length + 1 }),
+              },
+            }
+          : edge,
+      ),
+    );
+  };
+
+  const patchFlowStep = (edgeId: string, patch: Partial<CanvasEdgeData>) => {
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId ? { ...edge, data: { ...edge.data, ...patch } } : edge,
+      ),
+    );
+  };
+
+  const moveFlowStep = (edgeId: string, direction: -1 | 1) => {
+    const index = flowEdges.findIndex((edge) => edge.id === edgeId);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= flowEdges.length) return;
+
+    const reordered = [...flowEdges];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    const orders = new Map(reordered.map((edge, order) => [edge.id, order + 1]));
+
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) => {
+        const flowOrder = orders.get(edge.id);
+        return flowOrder ? { ...edge, data: { ...edge.data, flowOrder } } : edge;
+      }),
+    );
+  };
+
+  const removeFlowStep = (edgeId: string) => {
+    const remainingIds = flowEdges
+      .filter((edge) => edge.id !== edgeId)
+      .map((edge) => edge.id);
+    const orders = new Map(remainingIds.map((id, order) => [id, order + 1]));
+
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) => {
+        if (edge.id === edgeId) {
+          const data = { ...edge.data };
+          delete data.flowOrder;
+          delete data.flowTitle;
+          delete data.flowDescription;
+          return { ...edge, data };
+        }
+        const flowOrder = orders.get(edge.id);
+        return flowOrder ? { ...edge, data: { ...edge.data, flowOrder } } : edge;
+      }),
+    );
+  };
+
+  return {
+    nodes,
+    edges,
+    selectedNodeIds,
+    selectedEdgeIds,
+    totalSelected,
+    isGroupSelection,
+    selectedNodeId,
+    selectedEdgeId,
+    selectedNode,
+    selectedEdge,
+    onConnect,
+    onReconnect,
+    onSelectionChange,
+    addBlock,
+    placeNodeAt,
+    updateSelectedNode,
+    updateSelectedNodeField,
+    updateSelectedTextNode,
+    updateSelectedStickyNode,
+    updateSelectedEdgeLabel,
+    selectOnlyNode,
+    selectOnlyEdge,
+    duplicateNode,
+    deleteNodeById,
+    deleteEdgeById,
+    deleteSelected,
+    beginPropertyEdit,
+    endPropertyEdit,
+    patchSelectedEdge,
+    swapEdgeDirection,
+    swapSelectedEdgeDirection,
+    selectFlowEdge,
+    addFlowStep,
+    patchFlowStep,
+    moveFlowStep,
+    removeFlowStep,
+  };
+}

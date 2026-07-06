@@ -40,14 +40,17 @@ const pushSnapshot = (state: EditorState) => {
   return [...state.past, { nodes: state.nodes, edges: state.edges }].slice(-HISTORY_LIMIT);
 };
 
-const isHistoryNodeChange = (change: NodeChange<CanvasFlowNode>) =>
+// Изменение контента (не выбора): dimensions считается только при реальном ресайзе
+// (resizing: boolean), иначе measurement-события React Flow при загрузке дают фантомный
+// шаг истории и ложный dirty-флаг.
+const isContentNodeChange = (change: NodeChange<CanvasFlowNode>) =>
   change.type === 'position' ||
-  change.type === 'dimensions' ||
+  (change.type === 'dimensions' && typeof change.resizing === 'boolean') ||
   change.type === 'remove' ||
   change.type === 'add' ||
   change.type === 'replace';
 
-const isHistoryEdgeChange = (change: EdgeChange<CanvasFlowEdge>) =>
+const isContentEdgeChange = (change: EdgeChange<CanvasFlowEdge>) =>
   change.type === 'remove' || change.type === 'add';
 
 const isContinuingNodeGesture = (change: NodeChange<CanvasFlowNode>) =>
@@ -71,6 +74,8 @@ type EditorState = {
   future: BoardSnapshot[];
   // Drag/resize идут потоком React Flow-событий; один жест должен быть одним шагом истории.
   historyGesture: HistoryGesture;
+  // Есть ли несохранённые изменения с момента загрузки/последнего сохранения (защита от потери работы).
+  dirty: boolean;
   // Совместимы по сигнатуре с React Flow useNodesState/useEdgesState (value | updater).
   setNodes: (value: SetValue<CanvasFlowNode[]>) => void;
   setEdges: (value: SetValue<CanvasFlowEdge[]>) => void;
@@ -80,6 +85,10 @@ type EditorState = {
   setSelection: (nodeIds: string[], edgeIds: string[]) => void;
   clearSelection: () => void;
   setTool: (tool: EditorTool) => void;
+  // Помечает несохранённые изменения вне канона доски (например, правку заголовка диаграммы).
+  markDirty: () => void;
+  // Сбрасывает dirty после успешного сохранения (история при этом сохраняется).
+  markSaved: () => void;
   // Кладёт текущий снимок доски в историю (вызывать ПЕРЕД изменением; чистит future).
   takeSnapshot: () => void;
   undo: () => void;
@@ -99,11 +108,12 @@ export const useEditorStore = create<EditorState>((set) => ({
   past: [],
   future: [],
   historyGesture: null,
+  dirty: false,
   setNodes: (value) => set((state) => ({ nodes: resolveSetValue(value, state.nodes) })),
   setEdges: (value) => set((state) => ({ edges: resolveSetValue(value, state.edges) })),
   onNodesChange: (changes) =>
     set((state) => {
-      const shouldSaveHistory = changes.some(isHistoryNodeChange);
+      const shouldSaveHistory = changes.some(isContentNodeChange);
       const shouldStartHistory = shouldSaveHistory && state.historyGesture !== 'nodes';
       const shouldKeepGesture = changes.some(isContinuingNodeGesture);
       const shouldEndGesture = changes.some(isEndingNodeGesture);
@@ -112,6 +122,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         nodes: applyNodeChanges(changes, state.nodes),
         past: shouldStartHistory ? pushSnapshot(state) : state.past,
         future: shouldStartHistory ? [] : state.future,
+        dirty: state.dirty || shouldSaveHistory,
         historyGesture: shouldEndGesture
           ? null
           : shouldStartHistory && shouldKeepGesture
@@ -121,13 +132,14 @@ export const useEditorStore = create<EditorState>((set) => ({
     }),
   onEdgesChange: (changes) =>
     set((state) => {
-      const shouldStartHistory =
-        changes.some(isHistoryEdgeChange) && state.historyGesture !== 'edges';
+      const isContentChange = changes.some(isContentEdgeChange);
+      const shouldStartHistory = isContentChange && state.historyGesture !== 'edges';
 
       return {
         edges: applyEdgeChanges(changes, state.edges),
         past: shouldStartHistory ? pushSnapshot(state) : state.past,
         future: shouldStartHistory ? [] : state.future,
+        dirty: state.dirty || isContentChange,
         historyGesture: null,
       };
     }),
@@ -135,11 +147,15 @@ export const useEditorStore = create<EditorState>((set) => ({
     set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds }),
   clearSelection: () => set({ selectedNodeIds: [], selectedEdgeIds: [] }),
   setTool: (tool) => set({ tool }),
+  markDirty: () => set({ dirty: true }),
+  markSaved: () => set({ dirty: false }),
   takeSnapshot: () =>
     set((state) => {
       return {
         past: pushSnapshot(state),
         future: [],
+        // Снимок берётся перед мутацией контента — значит, контент сейчас изменится.
+        dirty: true,
         historyGesture: null,
       };
     }),
@@ -156,6 +172,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         edges: deselect(previous.edges),
         selectedNodeIds: [],
         selectedEdgeIds: [],
+        dirty: true,
         historyGesture: null,
       };
     }),
@@ -172,6 +189,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         edges: deselect(next.edges),
         selectedNodeIds: [],
         selectedEdgeIds: [],
+        dirty: true,
         historyGesture: null,
       };
     }),
@@ -183,6 +201,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedEdgeIds: [],
       past: [],
       future: [],
+      dirty: false,
       historyGesture: null,
     }),
   resetBoard: () =>
@@ -194,6 +213,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       tool: 'select',
       past: [],
       future: [],
+      dirty: false,
       historyGesture: null,
     }),
 }));

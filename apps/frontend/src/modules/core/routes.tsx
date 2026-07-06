@@ -1,53 +1,65 @@
 // Отвечает за маршруты модуля core (main) под префиксом /main.
+// Layout и страницы грузятся лениво (code splitting по модулям).
 
-import { Navigate, type RouteObject } from 'react-router-dom';
+import { Navigate, Outlet, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
-import { MainOutlet } from './MainOutlet';
-import { WorkspaceProjectsPage } from './pages/WorkspaceProjectsPage';
-import { WorkspaceMembersPage } from './pages/WorkspaceMembersPage';
-import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
-// Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
-import { WorkspaceBlockPresetsPage } from '@/directions/diagrams/pages/WorkspaceBlockPresetsPage';
 
-// Layout модуля main — это MainOutlet с сайдбаром; общего shell между модулями нет.
 export const mainRoutes: RouteObject = {
   path: 'main',
   element: (
     <RequireAuth>
-      <MainOutlet />
+      <Outlet />
     </RequireAuth>
   ),
   children: [
     {
-      path: 'workspaces/:workspaceId',
+      // Layout модуля main — это MainOutlet с сайдбаром; общего shell между модулями нет.
+      lazy: async () => ({ Component: (await import('./MainOutlet')).MainOutlet }),
       children: [
         {
-          path: 'projects',
-          element: <WorkspaceProjectsPage />
-        },
-        {
-          path: 'settings',
+          path: 'workspaces/:workspaceId',
           children: [
             {
-              // Приглашения объединены со страницей Members; старые ссылки редиректим.
-              path: 'invitations',
-              element: <Navigate to="../members" replace />
+              path: 'projects',
+              lazy: async () => ({
+                Component: (await import('./pages/WorkspaceProjectsPage')).WorkspaceProjectsPage,
+              }),
             },
             {
-              path: 'members',
-              element: <WorkspaceMembersPage />
+              path: 'settings',
+              children: [
+                {
+                  // Приглашения объединены со страницей Members; старые ссылки редиректим.
+                  path: 'invitations',
+                  element: <Navigate to="../members" replace />,
+                },
+                {
+                  path: 'members',
+                  lazy: async () => ({
+                    Component: (await import('./pages/WorkspaceMembersPage'))
+                      .WorkspaceMembersPage,
+                  }),
+                },
+                {
+                  // Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
+                  path: 'block-presets',
+                  lazy: async () => ({
+                    Component: (
+                      await import('@/directions/diagrams/pages/WorkspaceBlockPresetsPage')
+                    ).WorkspaceBlockPresetsPage,
+                  }),
+                },
+              ],
             },
-            {
-              path: 'block-presets',
-              element: <WorkspaceBlockPresetsPage />
-            }
-          ]
-        }
-      ]
+          ],
+        },
+        {
+          path: 'invitations/accept',
+          lazy: async () => ({
+            Component: (await import('./pages/AcceptInvitationPage')).AcceptInvitationPage,
+          }),
+        },
+      ],
     },
-    {
-      path: 'invitations/accept',
-      element: <AcceptInvitationPage />
-    }
-  ]
+  ],
 };
