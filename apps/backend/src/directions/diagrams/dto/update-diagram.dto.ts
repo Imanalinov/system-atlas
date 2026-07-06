@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsISO8601,
   IsNumber,
   IsObject,
   IsOptional,
@@ -18,9 +19,9 @@ import {
 } from './diagram-preview-image.validator';
 
 export class UpdateDiagramNodeDto {
-  @ApiProperty({ example: 'actor-1717000000000' })
-  @IsString()
-  @MinLength(1)
+  // Стабильный client-generated UUID: сохраняется в БД как есть и не меняется между save.
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all')
   id: string;
 
   @ApiPropertyOptional({
@@ -68,19 +69,17 @@ export class UpdateDiagramNodeDto {
 }
 
 export class UpdateDiagramEdgeDto {
-  @ApiProperty({ example: 'e-actor-merchant-1717000000000' })
-  @IsString()
-  @MinLength(1)
+  // Стабильный client-generated UUID: сохраняется в БД как есть и не меняется между save.
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all')
   id: string;
 
-  @ApiProperty({ example: 'actor-1717000000000' })
-  @IsString()
-  @MinLength(1)
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all')
   sourceNodeId: string;
 
-  @ApiProperty({ example: 'merchant-1717000000001' })
-  @IsString()
-  @MinLength(1)
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all')
   targetNodeId: string;
 
   @ApiPropertyOptional({ example: 'Next', nullable: true })
@@ -131,6 +130,15 @@ export class UpdateDiagramDto {
   @MinLength(1)
   @MaxLength(120)
   name?: string;
+
+  // Optimistic lock: updatedAt диаграммы, которую клиент загружал; при несовпадении — 409.
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'updatedAt диаграммы на момент её загрузки клиентом; при несовпадении сервер отвечает 409.',
+  })
+  @IsISO8601()
+  expectedUpdatedAt: string;
 
   @ApiProperty({ type: [UpdateDiagramNodeDto] })
   @IsArray()

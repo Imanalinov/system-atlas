@@ -1,5 +1,12 @@
 // Отвечает за бизнес-операции с диаграммами внутри проектов.
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { canPerform } from '../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../core/projects/projects.service';
 import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
@@ -19,7 +26,7 @@ export class DiagramsService {
     createDiagramDto: CreateDiagramDto,
     userId: string,
   ) {
-    await this.projectsService.assertCreateDiagramAccess(projectId, userId);
+    await this.projectsService.assertAction(projectId, userId, 'editDiagrams');
 
     const diagram = await this.diagramsRepository.create({
       projectId,
@@ -38,36 +45,23 @@ export class DiagramsService {
     updateDiagramDto: UpdateDiagramDto,
     userId: string,
   ) {
-    const existing = await this.diagramsRepository.findByIdForUser(
-      diagramId,
-      userId,
-    );
+    const access = await this.assertEditAccess(diagramId, userId);
 
-    if (!existing) {
-      throw new NotFoundException('Diagram not found');
-    }
-
-    await this.projectsService.assertCreateDiagramAccess(
-      existing.projectId,
-      userId,
-    );
+    this.assertContentIntegrity(updateDiagramDto);
 
     // Значения кастомных полей нод проверяем против схемы пресетов workspace проекта.
-    const project = await this.projectsService.findByIdForUser(
-      existing.projectId,
-      userId,
-    );
     await this.blockPresetsService.validateNodeFields(
-      project.workspaceId,
+      access.workspaceId,
       updateDiagramDto.nodes.map((node) => ({
         presetId: node.presetId,
         fields: node.metadata?.fields as Record<string, unknown> | undefined,
       })),
     );
 
-    await this.diagramsRepository.replaceContent(diagramId, {
+    const replaced = await this.diagramsRepository.replaceContent(diagramId, {
       name: updateDiagramDto.name?.trim(),
       previewImage: updateDiagramDto.previewImage,
+      expectedUpdatedAt: new Date(updateDiagramDto.expectedUpdatedAt),
       nodes: updateDiagramDto.nodes.map((node) => ({
         id: node.id,
         presetId: node.presetId,
@@ -88,53 +82,36 @@ export class DiagramsService {
       layout: updateDiagramDto.layout,
     });
 
+    // Optimistic lock: диаграмму изменили после загрузки клиентом — сохранение отклоняется.
+    if (!replaced) {
+      throw new ConflictException(
+        'Diagram was modified by someone else. Reload it and retry.',
+      );
+    }
+
     // Сохранение контента диаграммы — активность в проекте: освежаем его updatedAt.
-    await this.projectsService.touch(existing.projectId);
+    await this.projectsService.touch(access.projectId);
 
     return this.findByIdForUser(diagramId, userId);
   }
 
-  // Лёгкое переименование без замены контента; гейт — как у создания/редактирования диаграммы.
+  // Лёгкое переименование без замены контента; гейт — как у редактирования диаграммы.
   async rename(diagramId: string, name: string, userId: string) {
-    const existing = await this.diagramsRepository.findByIdForUser(
-      diagramId,
-      userId,
-    );
-
-    if (!existing) {
-      throw new NotFoundException('Diagram not found');
-    }
-
-    await this.projectsService.assertCreateDiagramAccess(
-      existing.projectId,
-      userId,
-    );
+    const access = await this.assertEditAccess(diagramId, userId);
 
     const renamed = await this.diagramsRepository.rename(diagramId, name.trim());
 
-    await this.projectsService.touch(existing.projectId);
+    await this.projectsService.touch(access.projectId);
 
     return renamed;
   }
 
   async remove(diagramId: string, userId: string) {
-    const existing = await this.diagramsRepository.findByIdForUser(
-      diagramId,
-      userId,
-    );
-
-    if (!existing) {
-      throw new NotFoundException('Diagram not found');
-    }
-
-    await this.projectsService.assertCreateDiagramAccess(
-      existing.projectId,
-      userId,
-    );
+    const access = await this.assertEditAccess(diagramId, userId);
 
     await this.diagramsRepository.delete(diagramId);
 
-    await this.projectsService.touch(existing.projectId);
+    await this.projectsService.touch(access.projectId);
   }
 
   async findManyForProject(projectId: string, userId: string) {
@@ -151,5 +128,49 @@ export class DiagramsService {
     }
 
     return diagram;
+  }
+
+  // Доступ к мутации одним запросом: не-участник получает 404, участник без права — 403.
+  private async assertEditAccess(diagramId: string, userId: string) {
+    const access = await this.diagramsRepository.findAccessById(
+      diagramId,
+      userId,
+    );
+
+    if (!access?.role) {
+      throw new NotFoundException('Diagram not found');
+    }
+
+    if (!canPerform(access.role, 'editDiagrams')) {
+      throw new ForbiddenException('Insufficient workspace role');
+    }
+
+    return access;
+  }
+
+  // Целостность payload: дубли id и рёбра на несуществующие узлы — ошибка клиента,
+  // а не повод молча отбросить данные.
+  private assertContentIntegrity(updateDiagramDto: UpdateDiagramDto) {
+    const nodeIds = new Set<string>();
+    for (const node of updateDiagramDto.nodes) {
+      if (nodeIds.has(node.id)) {
+        throw new BadRequestException(`Duplicate node id: ${node.id}`);
+      }
+      nodeIds.add(node.id);
+    }
+
+    const edgeIds = new Set<string>();
+    for (const edge of updateDiagramDto.edges) {
+      if (edgeIds.has(edge.id)) {
+        throw new BadRequestException(`Duplicate edge id: ${edge.id}`);
+      }
+      edgeIds.add(edge.id);
+
+      if (!nodeIds.has(edge.sourceNodeId) || !nodeIds.has(edge.targetNodeId)) {
+        throw new BadRequestException(
+          `Edge ${edge.id} references a node that is not part of the diagram`,
+        );
+      }
+    }
   }
 }

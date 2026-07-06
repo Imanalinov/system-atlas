@@ -32,6 +32,8 @@ type ReplaceLayoutInput = {
 type ReplaceContentInput = {
   name?: string;
   previewImage?: string;
+  // Optimistic lock: замена применяется, только если диаграмму не меняли после этой отметки.
+  expectedUpdatedAt: Date;
   nodes: ReplaceNodeInput[];
   edges: ReplaceEdgeInput[];
   layout?: ReplaceLayoutInput;
@@ -50,30 +52,35 @@ export class DiagramsRepository {
     });
   }
 
-  // Полная замена контента: client-id узлов ремапятся в uuid внутри одной транзакции.
+  // Полная замена контента с сохранением client-generated id узлов и связей.
+  // Возвращает false при конфликте версий (updatedAt не совпал) — 409 решает сервис.
   replaceContent(diagramId: string, input: ReplaceContentInput) {
     return this.prisma.$transaction(async (tx) => {
-      const diagramData: Prisma.DiagramUpdateInput = {};
-      if (input.name !== undefined) {
-        diagramData.name = input.name;
-      }
-      if (input.previewImage !== undefined) {
-        diagramData.previewImage = input.previewImage;
-      }
-      if (Object.keys(diagramData).length > 0) {
-        await tx.diagram.update({
-          where: { id: diagramId },
-          data: diagramData,
-        });
+      const updated = await tx.diagram.updateMany({
+        where: {
+          id: diagramId,
+          updatedAt: input.expectedUpdatedAt,
+        },
+        data: {
+          updatedAt: new Date(),
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.previewImage !== undefined
+            ? { previewImage: input.previewImage }
+            : {}),
+        },
+      });
+
+      if (updated.count !== 1) {
+        return false;
       }
 
       await tx.diagramEdge.deleteMany({ where: { diagramId } });
       await tx.diagramNode.deleteMany({ where: { diagramId } });
 
-      const clientIdToDbId = new Map<string, string>();
-      for (const node of input.nodes) {
-        const created = await tx.diagramNode.create({
-          data: {
+      if (input.nodes.length > 0) {
+        await tx.diagramNode.createMany({
+          data: input.nodes.map((node) => ({
+            id: node.id,
             diagramId,
             presetId: node.presetId,
             type: node.type,
@@ -82,25 +89,20 @@ export class DiagramsRepository {
             positionX: node.positionX,
             positionY: node.positionY,
             metadata: toJson(node.metadata),
-          },
+          })),
         });
-        clientIdToDbId.set(node.id, created.id);
       }
 
-      for (const edge of input.edges) {
-        const sourceNodeId = clientIdToDbId.get(edge.sourceNodeId);
-        const targetNodeId = clientIdToDbId.get(edge.targetNodeId);
-        if (!sourceNodeId || !targetNodeId) {
-          continue;
-        }
-        await tx.diagramEdge.create({
-          data: {
+      if (input.edges.length > 0) {
+        await tx.diagramEdge.createMany({
+          data: input.edges.map((edge) => ({
+            id: edge.id,
             diagramId,
-            sourceNodeId,
-            targetNodeId,
+            sourceNodeId: edge.sourceNodeId,
+            targetNodeId: edge.targetNodeId,
             label: edge.label,
             metadata: toJson(edge.metadata),
-          },
+          })),
         });
       }
 
@@ -122,6 +124,8 @@ export class DiagramsRepository {
           },
         });
       }
+
+      return true;
     });
   }
 
@@ -165,5 +169,52 @@ export class DiagramsRepository {
         edges: true,
       },
     });
+  }
+
+  // Мета диаграммы + workspace и роль пользователя одним запросом — для проверок
+  // прав в мутациях без загрузки узлов/рёбер и без дополнительных обращений.
+  async findAccessById(id: string, userId: string) {
+    const diagram = await this.prisma.diagram.findFirst({
+      where: {
+        id,
+        project: {
+          workspace: {
+            members: {
+              some: { userId },
+            },
+          },
+        },
+      },
+      select: {
+        id: true,
+        projectId: true,
+        updatedAt: true,
+        project: {
+          select: {
+            workspaceId: true,
+            workspace: {
+              select: {
+                members: {
+                  where: { userId },
+                  select: { role: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!diagram) {
+      return null;
+    }
+
+    return {
+      id: diagram.id,
+      projectId: diagram.projectId,
+      updatedAt: diagram.updatedAt,
+      workspaceId: diagram.project.workspaceId,
+      role: diagram.project.workspace.members[0]?.role,
+    };
   }
 }

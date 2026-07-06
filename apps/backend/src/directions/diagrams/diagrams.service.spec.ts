@@ -1,41 +1,91 @@
-// Проверяет бизнес-операции диаграмм и доступ через project membership.
-import { NotFoundException } from '@nestjs/common';
+// Проверяет бизнес-операции диаграмм: доступ, optimistic locking и целостность контента.
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { WorkspaceRole } from '../../../generated/prisma/enums';
 import { ProjectsService } from '../../core/projects/projects.service';
 import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { DiagramsService } from './diagrams.service';
+
+const NODE_A = '018f0000-0000-7000-8000-00000000000a';
+const NODE_B = '018f0000-0000-7000-8000-00000000000b';
+const EDGE_1 = '018f0000-0000-7000-8000-0000000000e1';
+
+const baseUpdateDto = {
+  expectedUpdatedAt: '2026-07-01T10:00:00.000Z',
+  nodes: [
+    {
+      id: NODE_A,
+      type: 'service',
+      title: 'A',
+      positionX: 0,
+      positionY: 0,
+    },
+    {
+      id: NODE_B,
+      type: 'service',
+      title: 'B',
+      positionX: 10,
+      positionY: 10,
+    },
+  ],
+  edges: [
+    {
+      id: EDGE_1,
+      sourceNodeId: NODE_A,
+      targetNodeId: NODE_B,
+    },
+  ],
+};
 
 describe('DiagramsService', () => {
   let service: DiagramsService;
   let repository: jest.Mocked<
     Pick<
       DiagramsRepository,
-      'create' | 'findManyForProject' | 'findByIdForUser'
+      | 'create'
+      | 'findManyForProject'
+      | 'findByIdForUser'
+      | 'findAccessById'
+      | 'replaceContent'
     >
   >;
   let projectsService: jest.Mocked<
-    Pick<
-      ProjectsService,
-      | 'assertAccess'
-      | 'assertCreateDiagramAccess'
-      | 'findByIdForUser'
-      | 'touch'
-    >
+    Pick<ProjectsService, 'assertAccess' | 'assertAction' | 'touch'>
   >;
   let blockPresetsService: jest.Mocked<
     Pick<BlockPresetsService, 'validateNodeFields'>
   >;
+
+  const mockAccess = (role: WorkspaceRole | undefined) => {
+    repository.findAccessById.mockResolvedValue(
+      role
+        ? ({
+            id: 'diagram-id',
+            projectId: 'project-id',
+            updatedAt: new Date('2026-07-01T10:00:00.000Z'),
+            workspaceId: 'workspace-id',
+            role,
+          } as never)
+        : null,
+    );
+  };
 
   beforeEach(() => {
     repository = {
       create: jest.fn(),
       findManyForProject: jest.fn(),
       findByIdForUser: jest.fn(),
+      findAccessById: jest.fn(),
+      replaceContent: jest.fn(),
     };
     projectsService = {
       assertAccess: jest.fn(),
-      assertCreateDiagramAccess: jest.fn(),
-      findByIdForUser: jest.fn(),
+      assertAction: jest.fn(),
       touch: jest.fn(),
     };
     blockPresetsService = {
@@ -49,7 +99,7 @@ describe('DiagramsService', () => {
     );
   });
 
-  it('creates diagram after project diagram-creation access check', async () => {
+  it('creates diagram after editDiagrams permission check', async () => {
     const diagram = { id: 'diagram-id', name: 'System Map' };
     repository.create.mockResolvedValue(diagram as never);
 
@@ -61,9 +111,10 @@ describe('DiagramsService', () => {
       ),
     ).resolves.toEqual(diagram);
 
-    expect(projectsService.assertCreateDiagramAccess).toHaveBeenCalledWith(
+    expect(projectsService.assertAction).toHaveBeenCalledWith(
       'project-id',
       'user-id',
+      'editDiagrams',
     );
     expect(repository.create).toHaveBeenCalledWith({
       projectId: 'project-id',
@@ -102,5 +153,94 @@ describe('DiagramsService', () => {
     await expect(
       service.findByIdForUser('diagram-id', 'user-id'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  describe('replaceContent', () => {
+    it('replaces content with client ids and expected updatedAt', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+      repository.replaceContent.mockResolvedValue(true as never);
+      repository.findByIdForUser.mockResolvedValue({
+        id: 'diagram-id',
+      } as never);
+
+      await expect(
+        service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
+      ).resolves.toEqual({ id: 'diagram-id' });
+
+      expect(blockPresetsService.validateNodeFields).toHaveBeenCalledWith(
+        'workspace-id',
+        expect.any(Array),
+      );
+      expect(repository.replaceContent).toHaveBeenCalledWith(
+        'diagram-id',
+        expect.objectContaining({
+          expectedUpdatedAt: new Date('2026-07-01T10:00:00.000Z'),
+          nodes: expect.arrayContaining([
+            expect.objectContaining({ id: NODE_A }),
+          ]),
+        }),
+      );
+      expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    });
+
+    it('responds 409 when the diagram was modified concurrently', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+      repository.replaceContent.mockResolvedValue(false as never);
+
+      await expect(
+        service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(projectsService.touch).not.toHaveBeenCalled();
+    });
+
+    it('rejects edges referencing unknown nodes', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+
+      const dto = {
+        ...baseUpdateDto,
+        edges: [
+          {
+            id: EDGE_1,
+            sourceNodeId: NODE_A,
+            targetNodeId: '018f0000-0000-7000-8000-0000000000ff',
+          },
+        ],
+      };
+
+      await expect(
+        service.replaceContent('diagram-id', dto as never, 'user-id'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.replaceContent).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate node ids', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+
+      const dto = {
+        ...baseUpdateDto,
+        nodes: [baseUpdateDto.nodes[0], baseUpdateDto.nodes[0]],
+        edges: [],
+      };
+
+      await expect(
+        service.replaceContent('diagram-id', dto as never, 'user-id'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('forbids VIEWER from saving content', async () => {
+      mockAccess(WorkspaceRole.VIEWER);
+
+      await expect(
+        service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('hides diagram from non-members', async () => {
+      mockAccess(undefined);
+
+      await expect(
+        service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
   });
 });

@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -90,6 +91,9 @@ export class DiagramsController {
   @Put('diagrams/:diagramId')
   @ApiOperation({ summary: 'Replace diagram content (nodes, edges, layout)' })
   @ApiOkResponse({ type: DiagramDetailResponseDto })
+  @ApiConflictResponse({
+    description: 'Diagram was modified concurrently (expectedUpdatedAt mismatch)',
+  })
   replaceContent(
     @UuidV7Param('diagramId') diagramId: string,
     @Body() updateDiagramDto: UpdateDiagramDto,
