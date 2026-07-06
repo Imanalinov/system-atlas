@@ -45,6 +45,7 @@ export function WorkspaceMembersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
 
   const canManage = canManageInvitations(workspace?.role);
 
@@ -123,6 +124,21 @@ export function WorkspaceMembersPage() {
       setError(getFriendlyErrorMessage(caught));
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const revokeInvitation = async (invitationId: string) => {
+    setError('');
+    setBusyInvitationId(invitationId);
+    try {
+      await mainApi.revokeInvitation(workspaceId, invitationId);
+      setInvitations((current) =>
+        current.filter((invitation) => invitation.id !== invitationId),
+      );
+    } catch (caught) {
+      setError(getFriendlyErrorMessage(caught));
+    } finally {
+      setBusyInvitationId(null);
     }
   };
 
@@ -324,7 +340,20 @@ export function WorkspaceMembersPage() {
                         {invitation.status ?? 'PENDING'}
                       </span>
                     </div>
-                    <Badge variant="secondary">{invitation.role}</Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">{invitation.role}</Badge>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive"
+                        aria-label={t('members.revokeAria')}
+                        disabled={busyInvitationId === invitation.id}
+                        onClick={() => revokeInvitation(invitation.id)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>

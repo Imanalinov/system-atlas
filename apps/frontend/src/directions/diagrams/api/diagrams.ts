@@ -39,6 +39,8 @@ for (let index = localStorage.length - 1; index >= 0; index -= 1) {
 // Тело запроса полной замены контента диаграммы (соответствует backend UpdateDiagramDto).
 type UpdateDiagramPayload = {
   name: string;
+  // Optimistic lock: updatedAt диаграммы на момент загрузки; при расхождении backend вернёт 409.
+  expectedUpdatedAt: string;
   nodes: Array<{
     id: string;
     presetId?: string;
@@ -303,8 +305,11 @@ const toNodePayload = (node: CanvasFlowNode): UpdateDiagramPayload['nodes'][numb
 };
 
 // React Flow модель диаграммы -> тело запроса backend.
-export const toUpdatePayload = (diagram: EditorDiagram): UpdateDiagramPayload => ({
+export const toUpdatePayload = (
+  diagram: EditorDiagram & { updatedAt: string },
+): UpdateDiagramPayload => ({
   name: diagram.title,
+  expectedUpdatedAt: diagram.updatedAt,
   nodes: diagram.nodes.map(toNodePayload),
   edges: diagram.edges.map((edge) => ({
     id: edge.id,
@@ -322,7 +327,7 @@ export async function getDiagram(id: string): Promise<EditorDiagram> {
 }
 
 export async function saveDiagram(
-  diagram: EditorDiagram & { id: string },
+  diagram: EditorDiagram & { id: string; updatedAt: string },
 ): Promise<EditorDiagram> {
   const detail = await apiRequest<DiagramDetail>(`/diagrams/${diagram.id}`, {
     method: 'PUT',

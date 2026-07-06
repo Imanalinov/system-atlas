@@ -26,6 +26,7 @@ export const en = {
       forbidden: 'You do not have permission for this action',
       notFound: 'Not found or no access',
       unauthorized: 'You need to sign in',
+      conflict: 'The data changed in another window. Reload the page and retry.',
       unknown: 'Something went wrong',
     },
     language: {
@@ -48,6 +49,16 @@ export const en = {
       title: 'New workspace',
       namePlaceholder: 'Workspace name',
       nameRequired: 'Workspace name is required, max 80 characters',
+    },
+    workspaceActions: {
+      rename: 'Rename workspace',
+      renameTitle: 'Rename workspace',
+      delete: 'Delete workspace',
+      deleteTitle: 'Delete workspace?',
+      deleteDescription:
+        'All projects and diagrams of "{{name}}" will be permanently deleted.',
+      deleteConfirm: 'Delete',
+      lastWorkspaceHint: 'The last workspace cannot be deleted',
     },
     palette: {
       title: 'Command palette',
@@ -119,6 +130,7 @@ export const en = {
       pendingTitle: 'Pending invitations',
       loadingInvitations: 'Loading invitations...',
       noPending: 'No pending invitations.',
+      revokeAria: 'Revoke invitation',
     },
     invitation: {
       eyebrow: 'Invitation',

@@ -361,7 +361,8 @@ export function EditorPage() {
         addEdge<CanvasFlowEdge>(
           {
             ...connection,
-            id: `e-${connection.source}-${connection.target}-${Date.now()}`,
+            // Стабильный UUID: backend сохраняет id связи как есть (без ремапа).
+            id: crypto.randomUUID(),
             type: 'labeled',
             data: { label: t('editor.defaultEdgeLabel'), labelPosition: 0.5, editable: true },
             markerEnd: { type: MarkerType.ArrowClosed },
@@ -429,7 +430,8 @@ export function EditorPage() {
 
   const addBlock = (preset: BlockPreset) => {
     const newNode: CanvasFlowNode = {
-      id: `${preset.key}-${Date.now()}`,
+      // Стабильный UUID: backend сохраняет id узла как есть (без ремапа).
+      id: crypto.randomUUID(),
       type: 'diagramNode',
       position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
       data: {
@@ -447,7 +449,7 @@ export function EditorPage() {
   const buildPlacedNode = (tool: 'text' | 'sticky', position: { x: number; y: number }): CanvasFlowNode => {
     if (tool === 'sticky') {
       return {
-        id: `sticky-${Date.now()}`,
+        id: crypto.randomUUID(),
         type: 'stickyNode',
         position,
         width: STICKY_DEFAULT_SIZE,
@@ -457,7 +459,7 @@ export function EditorPage() {
       };
     }
     return {
-      id: `text-${Date.now()}`,
+      id: crypto.randomUUID(),
       type: 'textNode',
       position,
       data: { text: '' },
@@ -655,7 +657,7 @@ export function EditorPage() {
     const node = nodes.find((item) => item.id === nodeId);
     if (!node) return;
 
-    const duplicatedId = `${node.id}-copy-${Date.now()}`;
+    const duplicatedId = crypto.randomUUID();
     const duplicated = cloneNode(node, duplicatedId);
     takeSnapshot();
     setNodes((current) => [
@@ -869,7 +871,7 @@ export function EditorPage() {
     setStatus(t('editor.statusSaving'));
     setError('');
 
-    if (!diagramMeta.id) {
+    if (!diagramMeta.id || !diagramMeta.updatedAt) {
       setStatus(t('editor.statusNotSaved'));
       setError(t('editor.saveRequiresProject'));
       return;
@@ -881,6 +883,8 @@ export function EditorPage() {
       const saved = await saveDiagram({
         ...diagram,
         id: diagramMeta.id,
+        // Optimistic lock: с каким updatedAt диаграмма была загружена/сохранена в последний раз.
+        updatedAt: diagramMeta.updatedAt,
         previewImage,
       });
       setDiagramMeta({

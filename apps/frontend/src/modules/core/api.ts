@@ -26,6 +26,15 @@ export const mainApi = {
 
   getWorkspace: (workspaceId: string) => apiRequest<Workspace>(`/workspaces/${workspaceId}`),
 
+  renameWorkspace: (workspaceId: string, name: string) =>
+    apiRequest<Workspace>(`/workspaces/${workspaceId}`, {
+      method: 'PATCH',
+      body: { name },
+    }),
+
+  deleteWorkspace: (workspaceId: string) =>
+    apiRequest<void>(`/workspaces/${workspaceId}`, { method: 'DELETE' }),
+
   createProject: (workspaceId: string, payload: CreateProjectPayload) =>
     apiRequest<Project>(`/workspaces/${workspaceId}/projects`, {
       method: 'POST',
@@ -93,6 +102,11 @@ export const mainApi = {
 
   getInvitations: (workspaceId: string) =>
     apiRequest<WorkspaceInvitation[]>(`/workspaces/${workspaceId}/invitations`),
+
+  revokeInvitation: (workspaceId: string, invitationId: string) =>
+    apiRequest<void>(`/workspaces/${workspaceId}/invitations/${invitationId}`, {
+      method: 'DELETE',
+    }),
 
   acceptInvitation: (token: string) =>
     apiRequest<AcceptInvitationResponse>('/workspace-invitations/accept', {

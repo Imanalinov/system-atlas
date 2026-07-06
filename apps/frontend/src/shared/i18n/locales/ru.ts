@@ -28,6 +28,7 @@ export const ru: typeof en = {
       forbidden: 'Недостаточно прав для этого действия',
       notFound: 'Не найдено или нет доступа',
       unauthorized: 'Нужно войти в аккаунт',
+      conflict: 'Данные изменились в другом окне. Обновите страницу и повторите.',
       unknown: 'Что-то пошло не так',
     },
     language: {
@@ -50,6 +51,16 @@ export const ru: typeof en = {
       title: 'Новый workspace',
       namePlaceholder: 'Название workspace',
       nameRequired: 'Название workspace обязательно, максимум 80 символов',
+    },
+    workspaceActions: {
+      rename: 'Переименовать workspace',
+      renameTitle: 'Переименовать workspace',
+      delete: 'Удалить workspace',
+      deleteTitle: 'Удалить workspace?',
+      deleteDescription:
+        'Все проекты и диаграммы workspace «{{name}}» будут удалены безвозвратно.',
+      deleteConfirm: 'Удалить',
+      lastWorkspaceHint: 'Нельзя удалить последний workspace',
     },
     palette: {
       title: 'Командная палитра',
@@ -121,6 +132,7 @@ export const ru: typeof en = {
       pendingTitle: 'Ожидающие приглашения',
       loadingInvitations: 'Загрузка приглашений...',
       noPending: 'Нет ожидающих приглашений.',
+      revokeAria: 'Отозвать приглашение',
     },
     invitation: {
       eyebrow: 'Приглашение',

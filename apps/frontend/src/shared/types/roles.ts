@@ -9,4 +9,8 @@ export const canCreateDiagram = (role?: WorkspaceRole) =>
 
 export const canManageInvitations = (role?: WorkspaceRole) => role === 'OWNER' || role === 'ADMIN';
 
+export const canRenameWorkspace = (role?: WorkspaceRole) => role === 'OWNER' || role === 'ADMIN';
+
+export const canDeleteWorkspace = (role?: WorkspaceRole) => role === 'OWNER';
+
 export const invitationRoles: Array<Exclude<WorkspaceRole, 'OWNER'>> = ['ADMIN', 'MEMBER', 'VIEWER'];

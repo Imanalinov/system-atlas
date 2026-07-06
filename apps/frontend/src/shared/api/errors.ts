@@ -19,6 +19,7 @@ export const getFriendlyErrorMessage = (error: unknown) => {
     if (error.status === 403) return i18n.t('common:errors.forbidden');
     if (error.status === 404) return i18n.t('common:errors.notFound');
     if (error.status === 401) return i18n.t('common:errors.unauthorized');
+    if (error.status === 409) return i18n.t('common:errors.conflict');
     return error.message;
   }
 

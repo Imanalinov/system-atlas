@@ -1,6 +1,16 @@
 // Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
-import { Boxes, FolderKanban, Hexagon, LogOut, Plus, Search, Users } from 'lucide-react';
+import {
+  Boxes,
+  FolderKanban,
+  Hexagon,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -13,9 +23,16 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
-import { canCreateDiagram, canManageInvitations } from '@/shared/types/roles';
+import {
+  canCreateDiagram,
+  canDeleteWorkspace,
+  canManageInvitations,
+  canRenameWorkspace,
+} from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { RenameDialog } from '@/shared/ui/RenameDialog';
 import {
   Dialog,
   DialogClose,
@@ -90,6 +107,8 @@ export function MainOutlet() {
   const [createError, setCreateError] = useState('');
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isRenameOpen, setIsRenameOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   // Глобальный хоткей ⌘K / Ctrl+K открывает командную палитру.
   useEffect(() => {
@@ -209,6 +228,43 @@ export function MainOutlet() {
               </SelectItem>
             </SelectContent>
           </Select>
+
+          {selectedWorkspace &&
+          (canRenameWorkspace(selectedWorkspace.role) ||
+            canDeleteWorkspace(selectedWorkspace.role)) ? (
+            <div className="flex items-center gap-1">
+              {canRenameWorkspace(selectedWorkspace.role) ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('workspaceActions.rename')}
+                  title={t('workspaceActions.rename')}
+                  onClick={() => setIsRenameOpen(true)}
+                >
+                  <Pencil />
+                </Button>
+              ) : null}
+              {canDeleteWorkspace(selectedWorkspace.role) ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                  aria-label={t('workspaceActions.delete')}
+                  title={
+                    workspaces.length <= 1
+                      ? t('workspaceActions.lastWorkspaceHint')
+                      : t('workspaceActions.delete')
+                  }
+                  disabled={workspaces.length <= 1}
+                  onClick={() => setIsDeleteOpen(true)}
+                >
+                  <Trash2 />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <button
@@ -309,6 +365,46 @@ export function MainOutlet() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {selectedWorkspace ? (
+        <RenameDialog
+          open={isRenameOpen}
+          onOpenChange={setIsRenameOpen}
+          title={t('workspaceActions.renameTitle')}
+          label={t('common:field.name')}
+          initialValue={selectedWorkspace.name}
+          maxLength={80}
+          onSubmit={async (name) => {
+            await mainApi.renameWorkspace(selectedWorkspace.id, name);
+            await loadWorkspaces();
+          }}
+        />
+      ) : null}
+
+      {selectedWorkspace ? (
+        <ConfirmDialog
+          open={isDeleteOpen}
+          onOpenChange={setIsDeleteOpen}
+          title={t('workspaceActions.deleteTitle')}
+          description={t('workspaceActions.deleteDescription', {
+            name: selectedWorkspace.name,
+          })}
+          confirmLabel={t('workspaceActions.deleteConfirm')}
+          destructive
+          onConfirm={async () => {
+            await mainApi.deleteWorkspace(selectedWorkspace.id);
+            // Перечитываем список и уводим пользователя в первый оставшийся workspace.
+            const remaining = await mainApi.getWorkspaces();
+            setWorkspaces(remaining);
+            navigate(
+              remaining[0]
+                ? `/main/workspaces/${remaining[0].id}/projects`
+                : '/main',
+              { replace: true },
+            );
+          }}
+        />
+      ) : null}
 
       <CommandPalette
         open={isPaletteOpen}
