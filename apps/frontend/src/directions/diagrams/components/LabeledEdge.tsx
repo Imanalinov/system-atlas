@@ -8,12 +8,22 @@ import {
   useReactFlow,
   type EdgeProps,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent,
+} from 'react';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
+import { useTheme } from '@/shared/ui/theme-provider';
 import type { CanvasEdgePoint, CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 import { useEditorStore } from '../store/editorStore';
+import { resolveEdgeColor } from '../presets/edgeColors';
 import { sideToPosition } from '../utils/edgeMarkers';
 import { autoEdgeSides, sideCenter, type NodeRect } from '../utils/floatingEdge';
 import { snapPointToNeighbors, toRoundedPolyline, WAYPOINT_SNAP_PX } from '../utils/edgePath';
@@ -85,12 +95,27 @@ export function LabeledEdge({
   // Индекс точки перегиба в фокусе (показывает меню удаления; null — нет выбранной точки).
   const [focusedWaypoint, setFocusedWaypoint] = useState<number | null>(null);
   const [labelXY, setLabelXY] = useState<{ x: number; y: number } | null>(null);
+  // Инлайн-редактор подписи (открывается дабл-кликом по линии или по подписи).
+  const [editingLabel, setEditingLabel] = useState(false);
+  const labelEditCommittedRef = useRef(false);
 
   const waypoints = useMemo(() => data?.waypoints ?? [], [data?.waypoints]);
   const label = data?.label ?? '';
   const labelPosition = clamp01(data?.labelPosition ?? DEFAULT_LABEL_POSITION);
   const editable = data?.editable ?? true;
   const showHandles = Boolean(selected && editable);
+
+  // Стиль линии: цвет из курируемой палитры (конкретное значение темы) и пунктир.
+  const { resolvedTheme } = useTheme();
+  const strokeColor = resolveEdgeColor(data?.color, resolvedTheme);
+  const lineStyle = useMemo(
+    () => ({
+      ...style,
+      ...(strokeColor ? { stroke: strokeColor } : {}),
+      ...(data?.lineStyle === 'dashed' ? { strokeDasharray: '7 5' } : {}),
+    }),
+    [style, strokeColor, data?.lineStyle],
+  );
 
   // Авто-привязка («магнит»): конец с auto-флагом сам выбирает сторону по взаимному
   // положению блоков; зафиксированный конец берёт координаты хэндла из пропсов.
@@ -346,6 +371,59 @@ export function LabeledEdge({
       ]);
     };
 
+  // Дабл-клик по линии: подпись переезжает в точку клика и открывается инлайн-редактор.
+  // Снимок один на всё редактирование — undo откатывает и позицию, и текст разом.
+  const handlePathDoubleClick = (event: ReactMouseEvent<SVGPathElement>) => {
+    if (!editable) return;
+    const position = projectPointerToPath(event.clientX, event.clientY);
+    if (position === null) return;
+    event.stopPropagation();
+    takeSnapshot();
+    setEdges((edges) =>
+      edges.map((edge) =>
+        edge.id === id
+          ? { ...edge, data: { ...edge.data, labelPosition: position } }
+          : edge,
+      ),
+    );
+    labelEditCommittedRef.current = false;
+    setEditingLabel(true);
+  };
+
+  // Дабл-клик по подписи — редактирование на месте (позиция не меняется).
+  const handleLabelDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!editable) return;
+    event.stopPropagation();
+    takeSnapshot();
+    labelEditCommittedRef.current = false;
+    setEditingLabel(true);
+  };
+
+  // Enter/blur фиксируют подпись (пустая строка удаляет её), Esc — отмена без записи.
+  const commitLabelEdit = (value: string) => {
+    if (labelEditCommittedRef.current) return;
+    labelEditCommittedRef.current = true;
+    setEditingLabel(false);
+    const trimmed = value.trim();
+    setEdges((edges) =>
+      edges.map((edge) =>
+        edge.id === id
+          ? { ...edge, data: { ...edge.data, label: trimmed || undefined } }
+          : edge,
+      ),
+    );
+  };
+
+  const handleLabelInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      commitLabelEdit(event.currentTarget.value);
+    }
+    if (event.key === 'Escape') {
+      labelEditCommittedRef.current = true;
+      setEditingLabel(false);
+    }
+  };
+
   return (
     <>
       <BaseEdge
@@ -353,9 +431,20 @@ export function LabeledEdge({
         path={edgePath}
         markerStart={markerStart}
         markerEnd={markerEnd}
-        style={style}
+        style={lineStyle}
       />
       <path ref={measureRef} d={edgePath} fill="none" stroke="none" />
+      {/* Широкий невидимый путь: ловит дабл-клик по линии для инлайн-подписи. */}
+      {editable ? (
+        <path
+          d={edgePath}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={16}
+          style={{ pointerEvents: 'stroke' }}
+          onDoubleClick={handlePathDoubleClick}
+        />
+      ) : null}
 
       {showHandles ? (
         <EdgeLabelRenderer>
@@ -422,7 +511,7 @@ export function LabeledEdge({
         </EdgeLabelRenderer>
       ) : null}
 
-      {label && labelXY ? (
+      {label && labelXY && !editingLabel ? (
         <EdgeLabelRenderer>
           <div
             className={cn(
@@ -437,9 +526,29 @@ export function LabeledEdge({
             onPointerDown={editable ? handleLabelPointerDown : undefined}
             onPointerMove={editable ? handleLabelPointerMove : undefined}
             onPointerUp={editable ? handleLabelPointerUp : undefined}
+            onDoubleClick={editable ? handleLabelDoubleClick : undefined}
           >
             {label}
           </div>
+        </EdgeLabelRenderer>
+      ) : null}
+
+      {/* Инлайн-редактор подписи в точке подписи на линии. */}
+      {editingLabel && labelXY ? (
+        <EdgeLabelRenderer>
+          <input
+            autoFocus
+            defaultValue={label}
+            aria-label={t('editor.arrowLabel')}
+            className="bg-background text-foreground ring-primary nodrag nopan absolute w-32 rounded-md border px-1.5 py-0.5 text-xs ring-1 outline-none"
+            style={{
+              transform: `translate(-50%, -50%) translate(${labelXY.x}px, ${labelXY.y}px)`,
+              pointerEvents: 'all',
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={handleLabelInputKeyDown}
+            onBlur={(event) => commitLabelEdit(event.currentTarget.value)}
+          />
         </EdgeLabelRenderer>
       ) : null}
     </>

@@ -221,6 +221,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 - Связь рисует кастомный edge `components/LabeledEdge`: линия (`BaseEdge`) и подпись (`EdgeLabelRenderer`) — отдельные сущности, подпись больше не привязана к центру линии.
 - Позиция подписи хранится во фронте как `edge.data.labelPosition` (0..1 вдоль пути), drag проецирует курсор на ближайшую точку линии.
+- **Инлайн-редактирование** (2026-07-06, редизайн UX связей): дабл-клик по линии (широкий невидимый interaction-path поверх `BaseEdge`) переносит подпись в точку клика и открывает инлайн-инпут прямо на линии; дабл-клик по существующей подписи редактирует её на месте. Enter/blur сохраняют (пустая строка удаляет подпись), Esc отменяет; всё редактирование — один шаг undo-истории. Поле в Properties остаётся вторым способом. В read-only дабл-клик не работает.
 - В read-only режиме (`VIEWER`) подпись не перетаскивается: `edge.data.editable=false` отключает drag-хендлеры.
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
 - `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO.
@@ -252,6 +253,20 @@ Rail-панель редактора: слева от aside есть тонки�
 - Панель свойств (правый aside) рендерится только когда выбран блок или связь; без выбора она скрыта.
 - `LabeledEdge` рисует и `markerStart`, и `markerEnd` на `BaseEdge`.
 - При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
+
+## Стиль линии связи (пунктир и цвет)
+
+Принятое решение (2026-07-06, редизайн UX связей):
+
+> У связи есть стиль линии: **solid/dashed** и **цвет** из небольшой курируемой палитры. Маркеры красятся в цвет линии. Атрибуты сохраняются на backend.
+
+Детали:
+
+- Хранение в каноне — токены в `edge.data`: `lineStyle` (`'dashed'`; solid = отсутствие ключа) и `color` (ключ из `presets/edgeColors.ts`; отсутствие = дефолтный цвет линии темы React Flow).
+- Палитра `EDGE_COLORS` — data-модуль по образцу `stickyColors`: 5 цветов, для каждого конкретные oklch-значения под light/dark (согласованы с акцентом темы, hue 250). Токен резолвится в цвет через `resolveEdgeColor(color, resolvedTheme)`.
+- Линию красит `LabeledEdge` (`stroke`/`strokeDasharray` на `BaseEdge`). Маркеры React Flow требуют конкретный цвет строкой (CSS-переменная в fill маркера ненадёжна), поэтому в `EditorPage` есть производный слой рендера: `withEdgeMarkerColors` подкрашивает `markerStart`/`markerEnd` цветом текущей темы перед передачей связей в canvas — канон в `editorStore` хранит только токен.
+- В Properties связи: селект **Line** (Solid/Dashed) и свотчи **Color** (первый свотч — дефолт темы).
+- При сохранении токены уходят в `DiagramEdge.metadata.lineStyle`/`color` (пишутся только отличия от дефолта); старые связи без ключей выглядят как раньше. См. [backend.md](backend.md).
 
 ## Точки перегиба связи (waypoints)
 

@@ -387,6 +387,17 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
+  // Точечный патч data выбранной связи (стиль линии, цвет) — дискретное действие.
+  const patchSelectedEdgeData = (patch: Partial<CanvasEdgeData>) => {
+    if (!selectedEdgeId) return;
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === selectedEdgeId ? { ...edge, data: { ...edge.data, ...patch } } : edge,
+      ),
+    );
+  };
+
   // Меняет местами начало и конец связи: узлы, стороны привязки, auto-флаги и маркеры.
   const swapEdgeDirection = (edgeId: string) => {
     takeSnapshot();
@@ -578,6 +589,7 @@ export function useBoardActions(editable: boolean) {
     beginPropertyEdit,
     endPropertyEdit,
     patchSelectedEdge,
+    patchSelectedEdgeData,
     swapEdgeDirection,
     swapSelectedEdgeDirection,
     setSelectedEdgeAutoAttach,

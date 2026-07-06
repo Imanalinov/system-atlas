@@ -128,6 +128,13 @@ export type CanvasEdgePoint = {
   y: number;
 };
 
+// Стиль линии связи; solid — дефолт, хранится только 'dashed'.
+export type EdgeLineStyle = 'solid' | 'dashed';
+
+// Ключ цвета линии из курируемой палитры (см. presets/edgeColors.ts);
+// отсутствие ключа — дефолтный цвет линии из темы React Flow.
+export type EdgeColor = 'blue' | 'green' | 'amber' | 'red' | 'violet';
+
 export type CanvasEdgeData = {
   label?: string;
   // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
@@ -138,6 +145,9 @@ export type CanvasEdgeData = {
   targetAuto?: boolean;
   // Точки перегиба (углы) линии: при наличии связь рисуется ломаной через них.
   waypoints?: CanvasEdgePoint[];
+  // Стиль линии: пунктир и цвет из курируемой палитры (отсутствие = дефолты темы).
+  lineStyle?: EdgeLineStyle;
+  color?: EdgeColor;
   // Необязательный шаг progressive flow: связь входит во flow только при наличии flowOrder.
   flowOrder?: number;
   flowTitle?: string;

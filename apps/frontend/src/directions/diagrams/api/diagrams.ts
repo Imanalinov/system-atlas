@@ -7,11 +7,13 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   DiagramDetail,
+  EdgeColor,
   EditorDiagram,
   ShapeKind,
   StickyColor,
 } from '../types/editor';
 import { STICKY_COLOR_KEYS } from '../presets/stickyColors';
+import { EDGE_COLOR_KEYS } from '../presets/edgeColors';
 import { DEFAULT_SHAPE_KIND, SHAPE_KINDS } from '../presets/shapes';
 import {
   DEFAULT_MARKER_END,
@@ -186,6 +188,11 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       sourceAuto: edge.metadata?.sourceAuto === true ? true : undefined,
       targetAuto: edge.metadata?.targetAuto === true ? true : undefined,
       waypoints: toWaypoints(edge.metadata?.waypoints),
+      // Стиль линии: хранится только отличие от дефолта (пунктир, цвет из палитры).
+      lineStyle: edge.metadata?.lineStyle === 'dashed' ? 'dashed' : undefined,
+      color: EDGE_COLOR_KEYS.includes(edge.metadata?.color as EdgeColor)
+        ? (edge.metadata?.color as EdgeColor)
+        : undefined,
       flowOrder:
         typeof edge.metadata?.flowOrder === 'number' ? edge.metadata.flowOrder : undefined,
       flowTitle:
@@ -224,6 +231,13 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   }
   if (edge.data?.targetAuto) {
     metadata.targetAuto = true;
+  }
+  // Стиль линии пишем только при отличии от дефолта.
+  if (edge.data?.lineStyle === 'dashed') {
+    metadata.lineStyle = 'dashed';
+  }
+  if (edge.data?.color) {
+    metadata.color = edge.data.color;
   }
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };

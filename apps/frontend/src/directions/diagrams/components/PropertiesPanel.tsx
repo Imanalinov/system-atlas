@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select';
+import { useTheme } from '@/shared/ui/theme-provider';
 import { BlockFieldsForm } from './BlockFieldsForm';
 import { DEFAULT_TEXT_FONT_SIZE } from './TextNode';
 import {
@@ -21,6 +22,7 @@ import {
   STICKY_COLORS,
   STICKY_COLOR_KEYS,
 } from '../presets/stickyColors';
+import { EDGE_COLOR_KEYS, resolveEdgeColor } from '../presets/edgeColors';
 import {
   EDGE_MARKER_KINDS,
   kindToMarker,
@@ -29,6 +31,7 @@ import {
 } from '../utils/edgeMarkers';
 import type { BlockPreset } from '../types/presets';
 import type {
+  CanvasEdgeData,
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasNodeData,
@@ -51,6 +54,7 @@ type PropertiesPanelProps = {
   onUpdateStickyNode: (patch: Partial<CanvasStickyData>) => void;
   onUpdateEdgeLabel: (label: string) => void;
   onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
+  onPatchEdgeData: (patch: Partial<CanvasEdgeData>) => void;
   onSwapEdgeDirection: () => void;
   onSetEdgeAutoAttach: (enabled: boolean) => void;
   onBeginEdit: (key: string) => void;
@@ -71,12 +75,15 @@ export function PropertiesPanel({
   onUpdateStickyNode,
   onUpdateEdgeLabel,
   onPatchEdge,
+  onPatchEdgeData,
   onSwapEdgeDirection,
   onSetEdgeAutoAttach,
   onBeginEdit,
   onEndEdit,
 }: PropertiesPanelProps) {
   const { t } = useTranslation('diagrams');
+  // Свотчи цвета линии показываются конкретным цветом текущей темы.
+  const { resolvedTheme } = useTheme();
 
   if (!selectedNode && !selectedEdge && !isGroupSelection) {
     return null;
@@ -267,6 +274,59 @@ export function PropertiesPanel({
                 <SelectItem value="fixed">{t('editor.attachmentFixed')}</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Стиль линии: сплошная/пунктир и цвет из курируемой палитры. */}
+          <div className="grid gap-2">
+            <Label>{t('editor.lineStyle')}</Label>
+            <Select
+              value={selectedEdge.data?.lineStyle ?? 'solid'}
+              onValueChange={(value) =>
+                onPatchEdgeData({
+                  lineStyle: value === 'dashed' ? 'dashed' : undefined,
+                })
+              }
+              disabled={!editable}
+            >
+              <SelectTrigger className="w-full" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="solid">{t('editor.lineSolid')}</SelectItem>
+                <SelectItem value="dashed">{t('editor.lineDashed')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid gap-2">
+            <Label>{t('editor.lineColor')}</Label>
+            <div className="flex flex-wrap gap-2">
+              {/* Первый свотч — дефолтный цвет линии из темы (токен отсутствует). */}
+              {[undefined, ...EDGE_COLOR_KEYS].map((color) => {
+                const active = selectedEdge.data?.color === color;
+
+                return (
+                  <button
+                    key={color ?? 'default'}
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => onPatchEdgeData({ color })}
+                    aria-label={color ?? 'default'}
+                    aria-pressed={active}
+                    className={cn(
+                      'size-7 rounded-md border transition-transform',
+                      !color && 'bg-muted-foreground/40',
+                      active ? 'ring-primary scale-110 ring-2' : 'hover:scale-105',
+                    )}
+                    style={
+                      color
+                        ? { backgroundColor: resolveEdgeColor(color, resolvedTheme) }
+                        : undefined
+                    }
+                  />
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">

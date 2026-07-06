@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { useTheme } from '@/shared/ui/theme-provider';
 import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
 import { canCreateProject } from '@/shared/types/roles';
 import { diagramsKeys } from '../api/queryKeys';
@@ -43,6 +44,7 @@ import { useEditorData } from '../hooks/useEditorData';
 import { useEditorHotkeys } from '../hooks/useEditorHotkeys';
 import { useEditorSave } from '../hooks/useEditorSave';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { withEdgeMarkerColors } from '../presets/edgeColors';
 import { EditableProvider } from '../presets/editableContext';
 import { PresetsProvider } from '../presets/presetsContext';
 import { useEditorStore } from '../store/editorStore';
@@ -117,6 +119,14 @@ export function EditorPage() {
   const presetsMap = useMemo(
     () => new Map(presets.map((preset) => [preset.id, preset])),
     [presets],
+  );
+
+  // Производный слой рендера: канон хранит токен цвета, маркерам React Flow нужен
+  // конкретный цвет текущей темы — подкрашиваем связи перед передачей в canvas.
+  const { resolvedTheme } = useTheme();
+  const themedEdges = useMemo(
+    () => board.edges.map((edge) => withEdgeMarkerColors(edge, resolvedTheme)),
+    [board.edges, resolvedTheme],
   );
 
   const selectedBlockNode =
@@ -381,7 +391,7 @@ export function EditorPage() {
             <div className="relative flex min-w-0 flex-1">
               <AtlasCanvas
                 nodes={board.nodes}
-                edges={board.edges}
+                edges={themedEdges}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
@@ -450,6 +460,7 @@ export function EditorPage() {
               onUpdateStickyNode={board.updateSelectedStickyNode}
               onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
               onPatchEdge={board.patchSelectedEdge}
+              onPatchEdgeData={board.patchSelectedEdgeData}
               onSwapEdgeDirection={board.swapSelectedEdgeDirection}
               onSetEdgeAutoAttach={board.setSelectedEdgeAutoAttach}
               onBeginEdit={board.beginPropertyEdit}
