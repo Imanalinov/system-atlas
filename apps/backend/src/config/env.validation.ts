@@ -1,0 +1,80 @@
+// Отвечает за схему и валидацию переменных окружения backend при старте приложения.
+import { plainToInstance, Transform } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
+
+export enum NodeEnvironment {
+  Development = 'development',
+  Production = 'production',
+  Test = 'test',
+}
+
+export enum LogLevel {
+  Trace = 'trace',
+  Debug = 'debug',
+  Info = 'info',
+  Warn = 'warn',
+  Error = 'error',
+  Fatal = 'fatal',
+}
+
+export class EnvironmentVariables {
+  @IsOptional()
+  @IsEnum(NodeEnvironment)
+  NODE_ENV: NodeEnvironment = NodeEnvironment.Development;
+
+  @IsOptional()
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  PORT: number = 8000;
+
+  @IsString()
+  @MinLength(1)
+  DATABASE_URL: string;
+
+  @IsString()
+  @MinLength(16, {
+    message: 'JWT_SECRET must be at least 16 characters long',
+  })
+  JWT_SECRET: string;
+
+  // Список разрешённых CORS origins через запятую; формат проверяется в main.ts.
+  @IsOptional()
+  @IsString()
+  CORS_ORIGIN?: string;
+
+  @IsOptional()
+  @IsEnum(LogLevel)
+  LOG_LEVEL?: LogLevel;
+}
+
+// Единая точка отказа: приложение не стартует с неполной/некорректной конфигурацией.
+export function validateEnv(config: Record<string, unknown>) {
+  const validated = plainToInstance(EnvironmentVariables, config, {
+    enableImplicitConversion: false,
+    exposeDefaultValues: true,
+  });
+  const errors = validateSync(validated, {
+    whitelist: true,
+    forbidUnknownValues: false,
+  });
+
+  if (errors.length > 0) {
+    const details = errors
+      .map((error) => Object.values(error.constraints ?? {}).join('; '))
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+
+  return validated;
+}

@@ -1,9 +1,11 @@
 // Отвечает за сборку корневого backend модуля.
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/logging/all-exceptions.filter';
 import { LoggingModule } from './common/logging/logging.module';
+import { validateEnv } from './config/env.validation';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './core/projects/projects.module';
 import { WorkspaceInvitationsModule } from './core/workspace-invitations/workspace-invitations.module';
@@ -14,6 +16,12 @@ import { HealthController } from './health.controller';
 
 @Module({
   imports: [
+    // Глобальная конфигурация: единая точка чтения и валидации переменных окружения.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: validateEnv,
+    }),
     LoggingModule,
     ThrottlerModule.forRoot([
       {

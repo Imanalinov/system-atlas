@@ -24,8 +24,10 @@ import {
   ApiUnauthorizedResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
+import { EnvironmentVariables, NodeEnvironment } from '../config/env.validation';
 import { AuthService } from './auth.service';
 import {
   AuthSuccessResponseDto,
@@ -69,8 +71,16 @@ type CookieRequest = Request & {
 export class AuthController {
   private readonly refreshTokenCookieName = 'refreshToken';
   private readonly refreshTokenCookiePath = '/api/v1/auth';
+  private readonly useSecureCookies: boolean;
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    configService: ConfigService<EnvironmentVariables, true>,
+  ) {
+    this.useSecureCookies =
+      configService.get('NODE_ENV', { infer: true }) ===
+      NodeEnvironment.Production;
+  }
 
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -225,7 +235,7 @@ export class AuthController {
   ) {
     response.cookie(this.refreshTokenCookieName, refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: this.useSecureCookies,
       sameSite: 'lax',
       path: this.refreshTokenCookiePath,
       maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
@@ -235,7 +245,7 @@ export class AuthController {
   private clearRefreshCookie(response: Response) {
     response.clearCookie(this.refreshTokenCookieName, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: this.useSecureCookies,
       sameSite: 'lax',
       path: this.refreshTokenCookiePath,
     });

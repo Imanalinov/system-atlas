@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as cookieParser from 'cookie-parser';
@@ -11,18 +12,9 @@ import {
   createJsonBodyParser,
   createUrlencodedBodyParser,
 } from './common/http/body-parsers';
+import { EnvironmentVariables } from './config/env.validation';
 
-const DEFAULT_PORT = 8000;
-
-function getPort() {
-  const port = Number.parseInt(process.env.PORT ?? '', 10);
-
-  return Number.isNaN(port) ? DEFAULT_PORT : port;
-}
-
-function getCorsOrigin() {
-  const configuredOrigins = process.env.CORS_ORIGIN;
-
+function getCorsOrigin(configuredOrigins: string | undefined) {
   if (!configuredOrigins) {
     return false;
   }
@@ -100,10 +92,13 @@ async function bootstrap() {
   // Системные логи Nest и логи приложения идут через pino (структурированный JSON).
   app.useLogger(app.get(Logger));
 
+  const configService =
+    app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
+
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 
   app.enableCors({
-    origin: getCorsOrigin(),
+    origin: getCorsOrigin(configService.get('CORS_ORIGIN', { infer: true })),
     credentials: true,
   });
 
@@ -120,12 +115,12 @@ async function bootstrap() {
   );
 
   app.setGlobalPrefix('api/v1', {
-    exclude: ['health'],
+    exclude: ['health', 'health/ready'],
   });
 
   setupSwagger(app);
 
-  await app.listen(getPort());
+  await app.listen(configService.get('PORT', { infer: true }));
 }
 
 void bootstrap();

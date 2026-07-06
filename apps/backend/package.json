@@ -23,6 +23,7 @@
   "type": "commonjs",
   "dependencies": {
     "@nestjs/common": "^11.1.27",
+    "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.1.27",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
@@ -36,6 +37,7 @@
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
+    "express": "^4.22.2",
     "lodash": "^4.18.1",
     "nestjs-pino": "^4.6.1",
     "passport": "^0.7.0",
