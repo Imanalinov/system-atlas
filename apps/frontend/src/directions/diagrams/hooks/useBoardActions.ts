@@ -18,6 +18,7 @@ import {
   DEFAULT_SOURCE_SIDE,
   DEFAULT_TARGET_SIDE,
 } from '../utils/edgeMarkers';
+import { closestSideToPoint, type FlowPoint } from '../utils/floatingEdge';
 import type { BlockPreset } from '../types/presets';
 import type {
   CanvasEdgeData,
@@ -70,15 +71,43 @@ export function useBoardActions(editable: boolean) {
             // Стабильный UUID: backend сохраняет id связи как есть (без ремапа).
             id: crypto.randomUUID(),
             type: 'labeled',
-            data: { label: t('editor.defaultEdgeLabel'), labelPosition: 0.5, editable: true },
+            // Новая связь без подписи: текст добавляется дабл-кликом по линии или в Properties.
+            data: { labelPosition: 0.5, editable: true },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
           current,
         ),
       );
     },
-    [setEdges, takeSnapshot, t],
+    [setEdges, takeSnapshot],
   );
+
+  // Дроп протяжки на тело блока (мимо хэндла): связь на ближайшую к точке дропа сторону.
+  const connectNodesAt = (
+    sourceId: string,
+    sourceHandle: string | null,
+    targetId: string,
+    dropPoint: FlowPoint,
+  ) => {
+    const target = nodes.find((node) => node.id === targetId);
+    const targetHandle = target
+      ? closestSideToPoint(
+          {
+            x: target.position.x,
+            y: target.position.y,
+            width: target.measured?.width ?? target.width ?? 0,
+            height: target.measured?.height ?? target.height ?? 0,
+          },
+          dropPoint,
+        )
+      : DEFAULT_TARGET_SIDE;
+    onConnect({
+      source: sourceId,
+      sourceHandle,
+      target: targetId,
+      targetHandle,
+    });
+  };
 
   // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
   const onReconnect = useCallback(
@@ -461,6 +490,7 @@ export function useBoardActions(editable: boolean) {
     selectedNode,
     selectedEdge,
     onConnect,
+    connectNodesAt,
     onReconnect,
     onSelectionChange,
     addBlock,

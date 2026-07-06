@@ -1,7 +1,12 @@
 // Отвечает за единый экран диаграммы: композиция canvas, панелей и хуков редактора.
 // Логика вынесена в hooks/ (данные, save, действия доски, хоткеи, guard) и components/.
 
-import { ConnectionMode, MarkerType, type ReactFlowInstance } from '@xyflow/react';
+import {
+  ConnectionMode,
+  MarkerType,
+  type FinalConnectionState,
+  type ReactFlowInstance,
+} from '@xyflow/react';
 import {
   useMemo,
   useRef,
@@ -61,6 +66,8 @@ export function EditorPage() {
   const rfInstance = useRef<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
   // Уже вызвали blocker.proceed() — не дать закрытию диалога вызвать ещё и reset().
   const blockerProceededRef = useRef(false);
+  // Реконнект конца существующей связи: onConnectEnd не должен создавать новую связь.
+  const reconnectingRef = useRef(false);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenu | null>(null);
   const [error, setError] = useState('');
@@ -149,6 +156,32 @@ export function EditorPage() {
               : loadState === 'blank'
                 ? t('editor.statusBlank')
                 : t('editor.statusReady');
+
+  // Дроп протяжки на тело блока (мимо хэндлов): создаём связь на ближайшую сторону.
+  // Штатный дроп на хэндл (isValid) обрабатывает onConnect. Реконнект пропускаем:
+  // onConnectEnd в React Flow срабатывает и для него (до onReconnectEnd).
+  const handleConnectEnd = (
+    _event: MouseEvent | TouchEvent,
+    connectionState: FinalConnectionState,
+  ) => {
+    if (!editable || reconnectingRef.current || connectionState.isValid) return;
+    const fromNodeId = connectionState.fromNode?.id;
+    const dropPoint = connectionState.to;
+    const instance = rfInstance.current;
+    if (!fromNodeId || !dropPoint || !instance) return;
+
+    const targetNode = instance
+      .getIntersectingNodes({ x: dropPoint.x, y: dropPoint.y, width: 1, height: 1 })
+      .find((node) => node.id !== fromNodeId);
+    if (!targetNode) return;
+
+    board.connectNodesAt(
+      fromNodeId,
+      connectionState.fromHandle?.id ?? null,
+      targetNode.id,
+      dropPoint,
+    );
+  };
 
   const handlePaneClick = (event: ReactMouseEvent) => {
     setCanvasContextMenu(null);
@@ -354,8 +387,16 @@ export function EditorPage() {
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={board.onConnect}
+                onConnectEnd={handleConnectEnd}
                 onReconnect={editable ? board.onReconnect : undefined}
+                onReconnectStart={() => {
+                  reconnectingRef.current = true;
+                }}
+                onReconnectEnd={() => {
+                  reconnectingRef.current = false;
+                }}
                 edgesReconnectable={editable}
+                connectionRadius={40}
                 onSelectionChange={board.onSelectionChange}
                 onNodeContextMenu={openNodeContextMenu}
                 onEdgeContextMenu={openEdgeContextMenu}

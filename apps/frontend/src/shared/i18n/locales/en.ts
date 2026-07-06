@@ -199,7 +199,6 @@ export const en = {
   diagrams: {
     editor: {
       untitled: 'Untitled diagram',
-      defaultEdgeLabel: 'Next',
       titleAria: 'Diagram title',
       save: 'Save',
       undo: 'Undo',

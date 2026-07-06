@@ -201,7 +201,6 @@ export const ru: typeof en = {
   diagrams: {
     editor: {
       untitled: 'Безымянная диаграмма',
-      defaultEdgeLabel: 'Далее',
       titleAria: 'Название диаграммы',
       save: 'Сохранить',
       undo: 'Отменить',
