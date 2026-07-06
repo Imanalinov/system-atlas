@@ -132,6 +132,10 @@ export type CanvasEdgeData = {
   label?: string;
   // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
   labelPosition?: number;
+  // Авто-привязка конца («магнит»): сторона выбирается по взаимному положению блоков.
+  // false/отсутствие — конец зафиксирован на стороне из edge.sourceHandle/targetHandle.
+  sourceAuto?: boolean;
+  targetAuto?: boolean;
   // Точки перегиба (углы) линии: при наличии связь рисуется ломаной через них.
   waypoints?: CanvasEdgePoint[];
   // Необязательный шаг progressive flow: связь входит во flow только при наличии flowOrder.

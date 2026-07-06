@@ -182,6 +182,9 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         typeof edge.metadata?.labelPosition === 'number'
           ? edge.metadata.labelPosition
           : undefined,
+      // Авто-привязка концов: отсутствие ключей = фиксированные стороны (старые связи).
+      sourceAuto: edge.metadata?.sourceAuto === true ? true : undefined,
+      targetAuto: edge.metadata?.targetAuto === true ? true : undefined,
       waypoints: toWaypoints(edge.metadata?.waypoints),
       flowOrder:
         typeof edge.metadata?.flowOrder === 'number' ? edge.metadata.flowOrder : undefined,
@@ -215,6 +218,13 @@ const buildEdgeMetadata = (edge: CanvasFlowEdge): Record<string, unknown> | unde
   metadata.targetHandle = toSide(edge.targetHandle, DEFAULT_TARGET_SIDE);
   metadata.markerStart = markerToKind(edge.markerStart);
   metadata.markerEnd = markerToKind(edge.markerEnd);
+  // Auto-флаги пишем только включёнными: отсутствие ключа = фиксированная сторона.
+  if (edge.data?.sourceAuto) {
+    metadata.sourceAuto = true;
+  }
+  if (edge.data?.targetAuto) {
+    metadata.targetAuto = true;
+  }
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };
 

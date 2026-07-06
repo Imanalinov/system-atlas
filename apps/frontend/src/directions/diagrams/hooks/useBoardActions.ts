@@ -18,7 +18,12 @@ import {
   DEFAULT_SOURCE_SIDE,
   DEFAULT_TARGET_SIDE,
 } from '../utils/edgeMarkers';
-import { closestSideToPoint, type FlowPoint } from '../utils/floatingEdge';
+import {
+  autoEdgeSides,
+  closestSideToPoint,
+  nodeToRect,
+  type FlowPoint,
+} from '../utils/floatingEdge';
 import type { BlockPreset } from '../types/presets';
 import type {
   CanvasEdgeData,
@@ -72,7 +77,8 @@ export function useBoardActions(editable: boolean) {
             id: crypto.randomUUID(),
             type: 'labeled',
             // Новая связь без подписи: текст добавляется дабл-кликом по линии или в Properties.
-            data: { labelPosition: 0.5, editable: true },
+            // Оба конца в авто-привязке («магнит»); хэндлы из connection — фолбэк-якорь.
+            data: { labelPosition: 0.5, editable: true, sourceAuto: true, targetAuto: true },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
           current,
@@ -90,30 +96,46 @@ export function useBoardActions(editable: boolean) {
     dropPoint: FlowPoint,
   ) => {
     const target = nodes.find((node) => node.id === targetId);
-    const targetHandle = target
-      ? closestSideToPoint(
-          {
-            x: target.position.x,
-            y: target.position.y,
-            width: target.measured?.width ?? target.width ?? 0,
-            height: target.measured?.height ?? target.height ?? 0,
-          },
-          dropPoint,
-        )
-      : DEFAULT_TARGET_SIDE;
+    const targetRect = target ? nodeToRect(target) : null;
     onConnect({
       source: sourceId,
       sourceHandle,
       target: targetId,
-      targetHandle,
+      targetHandle: targetRect
+        ? closestSideToPoint(targetRect, dropPoint)
+        : DEFAULT_TARGET_SIDE,
     });
   };
 
   // Реконнект: перетаскивание конца связи на другой хэндл/сторону/ноду без удаления связи.
+  // Перетащенный конец фиксируется на выбранной стороне (auto-флаг снимается);
+  // id связи сохраняем — backend и undo-история опираются на стабильные id.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
+      const sourceMoved =
+        oldEdge.source !== newConnection.source ||
+        (oldEdge.sourceHandle ?? null) !== (newConnection.sourceHandle ?? null);
+      const targetMoved =
+        oldEdge.target !== newConnection.target ||
+        (oldEdge.targetHandle ?? null) !== (newConnection.targetHandle ?? null);
+
       takeSnapshot();
-      setEdges((current) => reconnectEdge(oldEdge as CanvasFlowEdge, newConnection, current));
+      setEdges((current) =>
+        reconnectEdge(oldEdge as CanvasFlowEdge, newConnection, current, {
+          shouldReplaceId: false,
+        }).map((edge) =>
+          edge.id === oldEdge.id
+            ? {
+                ...edge,
+                data: {
+                  ...edge.data,
+                  ...(sourceMoved ? { sourceAuto: false } : {}),
+                  ...(targetMoved ? { targetAuto: false } : {}),
+                },
+              }
+            : edge,
+        ),
+      );
     },
     [setEdges, takeSnapshot],
   );
@@ -365,7 +387,7 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
-  // Меняет местами начало и конец связи: узлы, стороны привязки и маркеры.
+  // Меняет местами начало и конец связи: узлы, стороны привязки, auto-флаги и маркеры.
   const swapEdgeDirection = (edgeId: string) => {
     takeSnapshot();
     setEdges((current) =>
@@ -379,6 +401,11 @@ export function useBoardActions(editable: boolean) {
               targetHandle: edge.sourceHandle ?? DEFAULT_SOURCE_SIDE,
               markerStart: edge.markerEnd,
               markerEnd: edge.markerStart,
+              data: {
+                ...edge.data,
+                sourceAuto: edge.data?.targetAuto,
+                targetAuto: edge.data?.sourceAuto,
+              },
             }
           : edge,
       ),
@@ -388,6 +415,48 @@ export function useBoardActions(editable: boolean) {
   const swapSelectedEdgeDirection = () => {
     if (!selectedEdgeId) return;
     swapEdgeDirection(selectedEdgeId);
+  };
+
+  // Тогл авто-привязки выбранной связи: включение делает оба конца «магнитными»,
+  // выключение фиксирует текущие вычисленные стороны в sourceHandle/targetHandle.
+  const setSelectedEdgeAutoAttach = (enabled: boolean) => {
+    if (!selectedEdge) return;
+    takeSnapshot();
+
+    if (enabled) {
+      setEdges((current) =>
+        current.map((edge) =>
+          edge.id === selectedEdge.id
+            ? { ...edge, data: { ...edge.data, sourceAuto: true, targetAuto: true } }
+            : edge,
+        ),
+      );
+      return;
+    }
+
+    const sourceNode = nodes.find((node) => node.id === selectedEdge.source);
+    const targetNode = nodes.find((node) => node.id === selectedEdge.target);
+    const sourceRect = sourceNode ? nodeToRect(sourceNode) : null;
+    const targetRect = targetNode ? nodeToRect(targetNode) : null;
+    const sides =
+      sourceRect && targetRect
+        ? autoEdgeSides(sourceRect, targetRect, selectedEdge.data?.waypoints ?? [])
+        : null;
+
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === selectedEdge.id
+          ? {
+              ...edge,
+              sourceHandle:
+                edge.data?.sourceAuto && sides ? sides.source : edge.sourceHandle,
+              targetHandle:
+                edge.data?.targetAuto && sides ? sides.target : edge.targetHandle,
+              data: { ...edge.data, sourceAuto: false, targetAuto: false },
+            }
+          : edge,
+      ),
+    );
   };
 
   // Flow — необязательный упорядоченный слой поверх существующих связей.
@@ -511,6 +580,7 @@ export function useBoardActions(editable: boolean) {
     patchSelectedEdge,
     swapEdgeDirection,
     swapSelectedEdgeDirection,
+    setSelectedEdgeAutoAttach,
     selectFlowEdge,
     addFlowStep,
     patchFlowStep,

@@ -1,4 +1,5 @@
-// Отвечает за геометрию «плавающей» привязки связи: выбор ближайшей стороны блока к точке.
+// Отвечает за геометрию «плавающей» привязки связи: выбор ближайшей стороны блока,
+// центры сторон и авто-стороны концов связи (FigJam-подобный «магнит»).
 
 import type { EdgeSide } from './edgeMarkers';
 
@@ -14,6 +15,44 @@ export type FlowPoint = {
   y: number;
 };
 
+// Минимальная проекция ноды доски для расчёта прямоугольника (store и internal-нода React Flow).
+type NodeLike = {
+  position: FlowPoint;
+  measured?: { width?: number; height?: number };
+  width?: number;
+  height?: number;
+};
+
+// Прямоугольник ноды в координатах полотна; null, пока нода не измерена.
+export const nodeToRect = (node: NodeLike): NodeRect | null => {
+  const width = node.measured?.width ?? node.width;
+  const height = node.measured?.height ?? node.height;
+  if (typeof width !== 'number' || typeof height !== 'number') {
+    return null;
+  }
+  return { x: node.position.x, y: node.position.y, width, height };
+};
+
+export const rectCenter = (rect: NodeRect): FlowPoint => ({
+  x: rect.x + rect.width / 2,
+  y: rect.y + rect.height / 2,
+});
+
+// Центр стороны прямоугольника — точка, где живёт хэндл этой стороны.
+export const sideCenter = (rect: NodeRect, side: EdgeSide): FlowPoint => {
+  switch (side) {
+    case 'top':
+      return { x: rect.x + rect.width / 2, y: rect.y };
+    case 'bottom':
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height };
+    case 'left':
+      return { x: rect.x, y: rect.y + rect.height / 2 };
+    case 'right':
+    default:
+      return { x: rect.x + rect.width, y: rect.y + rect.height / 2 };
+  }
+};
+
 // Ближайшая сторона прямоугольника ноды к точке полотна: сравниваем смещения точки
 // от центра, нормированные полуразмерами блока (иначе у широких блоков всегда бы
 // побеждали left/right).
@@ -25,3 +64,17 @@ export const closestSideToPoint = (rect: NodeRect, point: FlowPoint): EdgeSide =
   }
   return dy >= 0 ? 'bottom' : 'top';
 };
+
+// Авто-стороны концов связи: каждый конец тянется к соседней точке пути —
+// первому/последнему waypoint, а без точек перегиба — к центру противоположной ноды.
+export const autoEdgeSides = (
+  sourceRect: NodeRect,
+  targetRect: NodeRect,
+  waypoints: FlowPoint[] = [],
+): { source: EdgeSide; target: EdgeSide } => ({
+  source: closestSideToPoint(sourceRect, waypoints[0] ?? rectCenter(targetRect)),
+  target: closestSideToPoint(
+    targetRect,
+    waypoints[waypoints.length - 1] ?? rectCenter(sourceRect),
+  ),
+});

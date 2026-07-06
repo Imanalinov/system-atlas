@@ -451,6 +451,7 @@ export function EditorPage() {
               onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
               onPatchEdge={board.patchSelectedEdge}
               onSwapEdgeDirection={board.swapSelectedEdgeDirection}
+              onSetEdgeAutoAttach={board.setSelectedEdgeAutoAttach}
               onBeginEdit={board.beginPropertyEdit}
               onEndEdit={board.endPropertyEdit}
             />

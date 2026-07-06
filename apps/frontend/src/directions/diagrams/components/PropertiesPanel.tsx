@@ -52,6 +52,7 @@ type PropertiesPanelProps = {
   onUpdateEdgeLabel: (label: string) => void;
   onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
   onSwapEdgeDirection: () => void;
+  onSetEdgeAutoAttach: (enabled: boolean) => void;
   onBeginEdit: (key: string) => void;
   onEndEdit: () => void;
 };
@@ -71,6 +72,7 @@ export function PropertiesPanel({
   onUpdateEdgeLabel,
   onPatchEdge,
   onSwapEdgeDirection,
+  onSetEdgeAutoAttach,
   onBeginEdit,
   onEndEdit,
 }: PropertiesPanelProps) {
@@ -243,6 +245,28 @@ export function PropertiesPanel({
               }}
               disabled={!editable}
             />
+          </div>
+
+          {/* Привязка сторон: авто («магнит», следует за блоками) или фиксированные стороны. */}
+          <div className="grid gap-2">
+            <Label>{t('editor.attachment')}</Label>
+            <Select
+              value={
+                selectedEdge.data?.sourceAuto && selectedEdge.data?.targetAuto
+                  ? 'auto'
+                  : 'fixed'
+              }
+              onValueChange={(value) => onSetEdgeAutoAttach(value === 'auto')}
+              disabled={!editable}
+            >
+              <SelectTrigger className="w-full" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">{t('editor.attachmentAuto')}</SelectItem>
+                <SelectItem value="fixed">{t('editor.attachmentFixed')}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-2">

@@ -4,6 +4,7 @@ import {
   BaseEdge,
   EdgeLabelRenderer,
   getSmoothStepPath,
+  useInternalNode,
   useReactFlow,
   type EdgeProps,
 } from '@xyflow/react';
@@ -13,6 +14,8 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasEdgePoint, CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 import { useEditorStore } from '../store/editorStore';
+import { sideToPosition } from '../utils/edgeMarkers';
+import { autoEdgeSides, sideCenter, type NodeRect } from '../utils/floatingEdge';
 
 // Сдвиг точки от драга, после которого pointerup трактуется как перемещение, а не клик-фокус.
 const WAYPOINT_CLICK_SLOP = 3;
@@ -31,8 +34,29 @@ const midpoint = (a: CanvasEdgePoint, b: CanvasEdgePoint): CanvasEdgePoint => ({
 const toPolyline = (points: CanvasEdgePoint[]): string =>
   points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x},${point.y}`).join(' ');
 
+// Прямоугольник internal-ноды React Flow в координатах полотна (null до измерения).
+const internalNodeRect = (
+  node: ReturnType<typeof useInternalNode> | undefined,
+): NodeRect | null => {
+  if (
+    !node ||
+    typeof node.measured?.width !== 'number' ||
+    typeof node.measured?.height !== 'number'
+  ) {
+    return null;
+  }
+  return {
+    x: node.internals.positionAbsolute.x,
+    y: node.internals.positionAbsolute.y,
+    width: node.measured.width,
+    height: node.measured.height,
+  };
+};
+
 export function LabeledEdge({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -68,31 +92,50 @@ export function LabeledEdge({
   const editable = data?.editable ?? true;
   const showHandles = Boolean(selected && editable);
 
+  // Авто-привязка («магнит»): конец с auto-флагом сам выбирает сторону по взаимному
+  // положению блоков; зафиксированный конец берёт координаты хэндла из пропсов.
+  const sourceNode = useInternalNode(source);
+  const targetNode = useInternalNode(target);
+  const sourceRect = internalNodeRect(sourceNode);
+  const targetRect = internalNodeRect(targetNode);
+  const autoSides =
+    (data?.sourceAuto || data?.targetAuto) && sourceRect && targetRect
+      ? autoEdgeSides(sourceRect, targetRect, waypoints)
+      : null;
+  const start =
+    autoSides && data?.sourceAuto && sourceRect
+      ? { ...sideCenter(sourceRect, autoSides.source), position: sideToPosition(autoSides.source) }
+      : { x: sourceX, y: sourceY, position: sourcePosition };
+  const end =
+    autoSides && data?.targetAuto && targetRect
+      ? { ...sideCenter(targetRect, autoSides.target), position: sideToPosition(autoSides.target) }
+      : { x: targetX, y: targetY, position: targetPosition };
+
   // Без точек перегиба — привычный smoothstep; с точками — ломаная через них.
   const edgePath = useMemo(() => {
     if (waypoints.length > 0) {
       return toPolyline([
-        { x: sourceX, y: sourceY },
+        { x: start.x, y: start.y },
         ...waypoints,
-        { x: targetX, y: targetY },
+        { x: end.x, y: end.y },
       ]);
     }
     const [path] = getSmoothStepPath({
-      sourceX,
-      sourceY,
-      sourcePosition,
-      targetX,
-      targetY,
-      targetPosition,
+      sourceX: start.x,
+      sourceY: start.y,
+      sourcePosition: start.position,
+      targetX: end.x,
+      targetY: end.y,
+      targetPosition: end.position,
     });
     return path;
-  }, [waypoints, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition]);
+  }, [waypoints, start.x, start.y, start.position, end.x, end.y, end.position]);
 
   // Точки пути для ручек редактирования: source, точки перегиба, target.
   const points: CanvasEdgePoint[] = [
-    { x: sourceX, y: sourceY },
+    { x: start.x, y: start.y },
     ...waypoints,
-    { x: targetX, y: targetY },
+    { x: end.x, y: end.y },
   ];
 
   // Фокус точки имеет смысл только при показанных ручках и валидном индексе.
