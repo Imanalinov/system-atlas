@@ -16,7 +16,7 @@ export type FlowPoint = {
 };
 
 // Минимальная проекция ноды доски для расчёта прямоугольника (store и internal-нода React Flow).
-type NodeLike = {
+export type NodeLike = {
   position: FlowPoint;
   measured?: { width?: number; height?: number };
   width?: number;
@@ -37,6 +37,23 @@ export const rectCenter = (rect: NodeRect): FlowPoint => ({
   x: rect.x + rect.width / 2,
   y: rect.y + rect.height / 2,
 });
+
+export const rectContainsPoint = (rect: NodeRect, point: FlowPoint): boolean =>
+  point.x >= rect.x &&
+  point.x <= rect.x + rect.width &&
+  point.y >= rect.y &&
+  point.y <= rect.y + rect.height;
+
+export const findNodeAtPoint = <TNode extends NodeLike & { id: string }>(
+  nodes: TNode[],
+  point: FlowPoint,
+  excludeNodeId?: string,
+): TNode | undefined =>
+  nodes.find((node) => {
+    if (node.id === excludeNodeId) return false;
+    const rect = nodeToRect(node);
+    return rect ? rectContainsPoint(rect, point) : false;
+  });
 
 // Центр стороны прямоугольника — точка, где живёт хэндл этой стороны.
 export const sideCenter = (rect: NodeRect, side: EdgeSide): FlowPoint => {

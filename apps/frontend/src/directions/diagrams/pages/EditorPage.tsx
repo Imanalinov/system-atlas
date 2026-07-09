@@ -49,6 +49,7 @@ import { EditableProvider } from '../presets/editableContext';
 import { PresetsProvider } from '../presets/presetsContext';
 import { useEditorStore } from '../store/editorStore';
 import { isInputLikeTarget } from '../utils/dom';
+import { findNodeAtPoint, type FlowPoint } from '../utils/floatingEdge';
 import type { CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 
 const nodeTypes = {
@@ -58,6 +59,14 @@ const nodeTypes = {
   shapeNode: ShapeNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
+
+const viewportPointToFlow = (
+  point: FlowPoint,
+  viewport: { x: number; y: number; zoom: number },
+): FlowPoint => ({
+  x: (point.x - viewport.x) / viewport.zoom,
+  y: (point.y - viewport.y) / viewport.zoom,
+});
 
 export function EditorPage() {
   const { t } = useTranslation('diagrams');
@@ -176,13 +185,17 @@ export function EditorPage() {
   ) => {
     if (!editable || reconnectingRef.current || connectionState.isValid) return;
     const fromNodeId = connectionState.fromNode?.id;
-    const dropPoint = connectionState.to;
+    const viewportDropPoint = connectionState.pointer ?? connectionState.to;
     const instance = rfInstance.current;
-    if (!fromNodeId || !dropPoint || !instance) return;
+    if (!fromNodeId || !viewportDropPoint || !instance) return;
 
-    const targetNode = instance
-      .getIntersectingNodes({ x: dropPoint.x, y: dropPoint.y, width: 1, height: 1 })
-      .find((node) => node.id !== fromNodeId);
+    const dropPoint = viewportPointToFlow(viewportDropPoint, instance.getViewport());
+    const targetNodeFromState =
+      connectionState.toNode?.id && connectionState.toNode.id !== fromNodeId
+        ? board.nodes.find((node) => node.id === connectionState.toNode?.id)
+        : undefined;
+    const targetNode =
+      targetNodeFromState ?? findNodeAtPoint(board.nodes, dropPoint, fromNodeId);
     if (!targetNode) return;
 
     board.connectNodesAt(

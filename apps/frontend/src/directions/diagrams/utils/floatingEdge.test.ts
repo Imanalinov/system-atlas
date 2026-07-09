@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
   autoEdgeSides,
   closestSideToPoint,
+  findNodeAtPoint,
   nodeToRect,
   rectCenter,
+  rectContainsPoint,
   sideCenter,
   type NodeRect,
 } from './floatingEdge';
@@ -52,6 +54,32 @@ describe('sideCenter / rectCenter', () => {
     expect(sideCenter(rect, 'bottom')).toEqual({ x: 200, y: 200 });
     expect(sideCenter(rect, 'left')).toEqual({ x: 100, y: 150 });
     expect(sideCenter(rect, 'right')).toEqual({ x: 300, y: 150 });
+  });
+});
+
+describe('rectContainsPoint / findNodeAtPoint', () => {
+  it('определяет попадание точки в прямоугольник', () => {
+    expect(rectContainsPoint(rect, { x: 100, y: 150 })).toBe(true);
+    expect(rectContainsPoint(rect, { x: 300, y: 200 })).toBe(true);
+    expect(rectContainsPoint(rect, { x: 99, y: 150 })).toBe(false);
+  });
+
+  it('находит target-ноду под точкой и пропускает source-ноду', () => {
+    const nodes = [
+      {
+        id: 'source',
+        position: { x: 0, y: 0 },
+        measured: { width: 120, height: 80 },
+      },
+      {
+        id: 'target',
+        position: { x: 200, y: 100 },
+        measured: { width: 160, height: 90 },
+      },
+    ];
+
+    expect(findNodeAtPoint(nodes, { x: 220, y: 120 }, 'source')?.id).toBe('target');
+    expect(findNodeAtPoint(nodes, { x: 20, y: 20 }, 'source')).toBeUndefined();
   });
 });
 
