@@ -137,6 +137,9 @@ export type EdgeColor = 'blue' | 'green' | 'amber' | 'red' | 'violet';
 
 export type CanvasEdgeData = {
   label?: string;
+  // Одноразовый UI-флаг: новая связь сразу открывает инлайн-ввод подписи.
+  // В backend metadata не сохраняется.
+  startLabelEditing?: boolean;
   // Позиция подписи вдоль линии: 0 — у source, 1 — у target, по умолчанию 0.5.
   labelPosition?: number;
   // Авто-привязка конца («магнит»): сторона выбирается по взаимному положению блоков.

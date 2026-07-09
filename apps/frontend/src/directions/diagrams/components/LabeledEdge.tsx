@@ -17,7 +17,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent,
 } from 'react';
-import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/ui/theme-provider';
@@ -92,7 +91,7 @@ export function LabeledEdge({
   // Стартовая точка указателя и факт сдвига — чтобы отличить клик-фокус от перетаскивания точки.
   const waypointPointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const waypointMovedRef = useRef(false);
-  // Индекс точки перегиба в фокусе (показывает меню удаления; null — нет выбранной точки).
+  // Индекс точки перегиба в фокусе (Delete/Backspace удаляет её; null — нет выбора).
   const [focusedWaypoint, setFocusedWaypoint] = useState<number | null>(null);
   const [labelXY, setLabelXY] = useState<{ x: number; y: number } | null>(null);
   // Инлайн-редактор подписи (открывается дабл-кликом по линии или по подписи).
@@ -179,6 +178,28 @@ export function LabeledEdge({
       setFocusedWaypoint(null);
     }
   }, [showHandles]);
+
+  // Новая связь один раз открывает ввод подписи, затем UI-флаг удаляется из канона.
+  useEffect(() => {
+    if (!editable || !data?.startLabelEditing) {
+      return;
+    }
+    labelEditCommittedRef.current = false;
+    setEditingLabel(true);
+    setEdges((edges) =>
+      edges.map((edge) =>
+        edge.id === id
+          ? {
+              ...edge,
+              data: {
+                ...edge.data,
+                startLabelEditing: undefined,
+              },
+            }
+          : edge,
+      ),
+    );
+  }, [data?.startLabelEditing, editable, id, setEdges]);
 
   // Delete/Backspace при точке в фокусе удаляет её с линии. Перехват в capture-фазе, чтобы
   // опередить глобальный delete React Flow (иначе удалится вся связь).
@@ -296,8 +317,12 @@ export function LabeledEdge({
 
   // Перетаскивание точки перегиба по индексу; клик без сдвига — фокус (показ меню удаления).
   const handleWaypointPointerDown =
-    (index: number) => (event: PointerEvent<HTMLDivElement>) => {
+    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
       event.stopPropagation();
+      event.currentTarget.focus();
       event.currentTarget.setPointerCapture(event.pointerId);
       draggingWaypointRef.current = index;
       waypointSnapshotTakenRef.current = false;
@@ -307,7 +332,7 @@ export function LabeledEdge({
       setFocusedWaypoint(null);
     };
 
-  const handleWaypointPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const handleWaypointPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const index = draggingWaypointRef.current;
     if (index === null) {
       return;
@@ -341,7 +366,10 @@ export function LabeledEdge({
   };
 
   const handleWaypointPointerUp =
-    (index: number) => (event: PointerEvent<HTMLDivElement>) => {
+    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
       event.currentTarget.releasePointerCapture(event.pointerId);
       if (draggingWaypointRef.current === index && !waypointMovedRef.current) {
         setFocusedWaypoint(index);
@@ -354,14 +382,18 @@ export function LabeledEdge({
 
   // Двойной клик по точке перегиба удаляет угол.
   const handleWaypointDoubleClick =
-    (index: number) => (event: PointerEvent<HTMLDivElement>) => {
+    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
       event.stopPropagation();
       deleteWaypoint(index);
     };
 
-  // Клик по «+» на середине сегмента добавляет точку перегиба в этот сегмент.
+  // Только обычный левый клик по «+» добавляет точку; contextmenu не меняет геометрию.
   const handleAddWaypoint =
-    (segmentIndex: number, at: CanvasEdgePoint) => (event: PointerEvent<HTMLElement>) => {
+    (segmentIndex: number, at: CanvasEdgePoint) =>
+    (event: ReactMouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
       takeSnapshot();
       updateWaypoints((current) => [
@@ -455,12 +487,12 @@ export function LabeledEdge({
               <button
                 key={`add-${segmentIndex}`}
                 type="button"
-                className="border-primary text-primary bg-background hover:bg-primary hover:text-primary-foreground nodrag nopan absolute flex size-4 items-center justify-center rounded-full border text-[10px] leading-none transition-colors"
+                className="border-primary text-primary bg-background hover:bg-primary hover:text-primary-foreground nodrag nopan absolute flex size-3.5 items-center justify-center rounded-full border text-[9px] leading-none transition-colors"
                 style={{
                   transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)`,
                   pointerEvents: 'all',
                 }}
-                onPointerDown={handleAddWaypoint(segmentIndex, mid)}
+                onClick={handleAddWaypoint(segmentIndex, mid)}
               >
                 +
               </button>
@@ -469,8 +501,10 @@ export function LabeledEdge({
 
           {/* Точки перегиба: drag — перемещение, клик — фокус (меню), double-click — удаление. */}
           {waypoints.map((point, index) => (
-            <div
+            <button
               key={`wp-${index}`}
+              type="button"
+              aria-label={t('editor.edgePoint')}
               className={cn(
                 'border-primary bg-background nodrag nopan absolute size-2.5 cursor-move rounded-full border',
                 focusedWaypoint === index && 'bg-primary ring-primary/40 ring-2',
@@ -483,31 +517,10 @@ export function LabeledEdge({
               onPointerMove={handleWaypointPointerMove}
               onPointerUp={handleWaypointPointerUp(index)}
               onDoubleClick={handleWaypointDoubleClick(index)}
+              onFocus={() => setFocusedWaypoint(index)}
             />
           ))}
 
-          {/* Меню точки в фокусе: удалить её с линии. */}
-          {focusedWaypoint !== null && waypoints[focusedWaypoint] ? (
-            <div
-              className="bg-background nodrag nopan absolute overflow-hidden rounded-md border shadow-md"
-              style={{
-                transform: `translate(-50%, -150%) translate(${waypoints[focusedWaypoint].x}px, ${waypoints[focusedWaypoint].y}px)`,
-                pointerEvents: 'all',
-              }}
-            >
-              <button
-                type="button"
-                className="text-destructive hover:bg-destructive/10 flex items-center gap-1.5 px-2 py-1 text-xs"
-                onPointerDown={(event) => {
-                  event.stopPropagation();
-                  deleteWaypoint(focusedWaypoint);
-                }}
-              >
-                <Trash2 className="size-3.5" />
-                {t('editor.deletePoint')}
-              </button>
-            </div>
-          ) : null}
         </EdgeLabelRenderer>
       ) : null}
 

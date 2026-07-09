@@ -68,24 +68,36 @@ export function useBoardActions(editable: boolean) {
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      const edgeId = crypto.randomUUID();
       takeSnapshot();
+      setNodes((current) =>
+        current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+      );
       setEdges((current) =>
         addEdge<CanvasFlowEdge>(
           {
             ...connection,
             // Стабильный UUID: backend сохраняет id связи как есть (без ремапа).
-            id: crypto.randomUUID(),
+            id: edgeId,
             type: 'labeled',
-            // Новая связь без подписи: текст добавляется дабл-кликом по линии или в Properties.
-            // Оба конца в авто-привязке («магнит»); хэндлы из connection — фолбэк-якорь.
-            data: { labelPosition: 0.5, editable: true, sourceAuto: true, targetAuto: true },
+            selected: true,
+            // Новая связь сразу предлагает подпись. Оба конца остаются в авто-привязке
+            // («магнит»); хэндлы из connection — только фолбэк-якорь.
+            data: {
+              labelPosition: 0.5,
+              editable: true,
+              sourceAuto: true,
+              targetAuto: true,
+              startLabelEditing: true,
+            },
             markerEnd: { type: MarkerType.ArrowClosed },
           },
-          current,
+          current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
         ),
       );
+      setSelection([], [edgeId]);
     },
-    [setEdges, takeSnapshot],
+    [setEdges, setNodes, setSelection, takeSnapshot],
   );
 
   // Дроп протяжки на тело блока (мимо хэндла): связь на ближайшую к точке дропа сторону.

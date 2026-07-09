@@ -254,28 +254,6 @@ export function PropertiesPanel({
             />
           </div>
 
-          {/* Привязка сторон: авто («магнит», следует за блоками) или фиксированные стороны. */}
-          <div className="grid gap-2">
-            <Label>{t('editor.attachment')}</Label>
-            <Select
-              value={
-                selectedEdge.data?.sourceAuto && selectedEdge.data?.targetAuto
-                  ? 'auto'
-                  : 'fixed'
-              }
-              onValueChange={(value) => onSetEdgeAutoAttach(value === 'auto')}
-              disabled={!editable}
-            >
-              <SelectTrigger className="w-full" size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">{t('editor.attachmentAuto')}</SelectItem>
-                <SelectItem value="fixed">{t('editor.attachmentFixed')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
           {/* Стиль линии: сплошная/пунктир и цвет из курируемой палитры. */}
           <div className="grid gap-2">
             <Label>{t('editor.lineStyle')}</Label>
@@ -329,65 +307,95 @@ export function PropertiesPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="grid gap-2">
-              <Label>{t('editor.markerStart')}</Label>
-              <Select
-                value={markerToKind(selectedEdge.markerStart)}
-                onValueChange={(value) =>
-                  onPatchEdge({ markerStart: kindToMarker(value as EdgeMarkerKind) })
-                }
-                disabled={!editable}
-              >
-                <SelectTrigger className="w-full" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EDGE_MARKER_KINDS.map((kind) => (
-                    <SelectItem key={kind} value={kind}>
-                      {markerLabel(kind)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label>{t('editor.markerEnd')}</Label>
-              <Select
-                value={markerToKind(selectedEdge.markerEnd)}
-                onValueChange={(value) =>
-                  onPatchEdge({ markerEnd: kindToMarker(value as EdgeMarkerKind) })
-                }
-                disabled={!editable}
-              >
-                <SelectTrigger className="w-full" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EDGE_MARKER_KINDS.map((kind) => (
-                    <SelectItem key={kind} value={kind}>
-                      {markerLabel(kind)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
           {editable ? (
-            <>
-              <p className="text-muted-foreground text-xs">{t('editor.reconnectHint')}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                onClick={onSwapEdgeDirection}
-              >
-                <ArrowLeftRight />
-                {t('editor.swapDirection')}
-              </Button>
-            </>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={onSwapEdgeDirection}
+            >
+              <ArrowLeftRight />
+              {t('editor.swapDirection')}
+            </Button>
           ) : null}
+
+          {/* Редко используемая геометрия и маркеры не конкурируют с базовыми действиями. */}
+          <details className="group rounded-md border">
+            <summary className="text-muted-foreground hover:text-foreground cursor-pointer px-3 py-2 text-xs font-medium">
+              {t('editor.advancedConnection')}
+            </summary>
+            <div className="grid gap-4 border-t p-3">
+              <div className="grid gap-2">
+                <Label>{t('editor.attachment')}</Label>
+                <Select
+                  value={
+                    selectedEdge.data?.sourceAuto && selectedEdge.data?.targetAuto
+                      ? 'auto'
+                      : 'fixed'
+                  }
+                  onValueChange={(value) => onSetEdgeAutoAttach(value === 'auto')}
+                  disabled={!editable}
+                >
+                  <SelectTrigger className="w-full" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t('editor.attachmentAuto')}</SelectItem>
+                    <SelectItem value="fixed">{t('editor.attachmentFixed')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
+                  <Label>{t('editor.markerStart')}</Label>
+                  <Select
+                    value={markerToKind(selectedEdge.markerStart)}
+                    onValueChange={(value) =>
+                      onPatchEdge({ markerStart: kindToMarker(value as EdgeMarkerKind) })
+                    }
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_MARKER_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {markerLabel(kind)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>{t('editor.markerEnd')}</Label>
+                  <Select
+                    value={markerToKind(selectedEdge.markerEnd)}
+                    onValueChange={(value) =>
+                      onPatchEdge({ markerEnd: kindToMarker(value as EdgeMarkerKind) })
+                    }
+                    disabled={!editable}
+                  >
+                    <SelectTrigger className="w-full" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EDGE_MARKER_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {markerLabel(kind)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {editable ? (
+                <p className="text-muted-foreground text-xs">{t('editor.reconnectHint')}</p>
+              ) : null}
+            </div>
+          </details>
         </div>
       ) : null}
     </aside>
