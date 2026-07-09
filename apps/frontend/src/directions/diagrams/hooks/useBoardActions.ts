@@ -25,6 +25,7 @@ import {
   nodeToRect,
   type FlowPoint,
 } from '../utils/floatingEdge';
+import { newElementId } from '../utils/id';
 import type { BlockPreset } from '../types/presets';
 import type {
   CanvasEdgeData,
@@ -69,7 +70,7 @@ export function useBoardActions(editable: boolean) {
 
   const onConnect = useCallback(
     (connection: Connection) => {
-      const edgeId = crypto.randomUUID();
+      const edgeId = newElementId();
       takeSnapshot();
       setNodes((current) =>
         current.map((node) => (node.selected ? { ...node, selected: false } : node)),
@@ -166,7 +167,7 @@ export function useBoardActions(editable: boolean) {
   const addBlock = (preset: BlockPreset) => {
     const newNode: CanvasFlowNode = {
       // Стабильный UUID: backend сохраняет id узла как есть (без ремапа).
-      id: crypto.randomUUID(),
+      id: newElementId(),
       type: 'diagramNode',
       position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
       data: {
@@ -187,7 +188,7 @@ export function useBoardActions(editable: boolean) {
   ): CanvasFlowNode => {
     if (tool === 'sticky') {
       return {
-        id: crypto.randomUUID(),
+        id: newElementId(),
         type: 'stickyNode',
         position,
         width: STICKY_DEFAULT_SIZE,
@@ -197,7 +198,7 @@ export function useBoardActions(editable: boolean) {
       };
     }
     return {
-      id: crypto.randomUUID(),
+      id: newElementId(),
       type: 'textNode',
       position,
       data: { text: '' },
@@ -332,7 +333,7 @@ export function useBoardActions(editable: boolean) {
     const node = nodes.find((item) => item.id === nodeId);
     if (!node) return;
 
-    const duplicatedId = crypto.randomUUID();
+    const duplicatedId = newElementId();
     const duplicated = cloneNode(node, duplicatedId);
     takeSnapshot();
     setNodes((current) => [

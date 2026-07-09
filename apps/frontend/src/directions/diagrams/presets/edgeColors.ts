@@ -23,12 +23,22 @@ export const resolveEdgeColor = (
   theme: ThemeName,
 ): string | undefined => (color ? EDGE_COLORS[color][theme] : undefined);
 
-// Маркер с цветом линии; color: undefined снимает ранее подкрашенный цвет.
+// Маркер с цветом линии; без цвета ключ color убирается целиком: ключ со значением
+// undefined затирает дефолтный цвет маркера React Flow — стрелка становится невидимой.
 const colorizeMarker = (
   marker: CanvasFlowEdge['markerStart'],
   color: string | undefined,
-): CanvasFlowEdge['markerStart'] =>
-  marker && typeof marker === 'object' ? { ...marker, color } : marker;
+): CanvasFlowEdge['markerStart'] => {
+  if (!marker || typeof marker !== 'object') {
+    return marker;
+  }
+  if (color) {
+    return { ...marker, color };
+  }
+  const uncolored = { ...marker };
+  delete uncolored.color;
+  return uncolored;
+};
 
 // Производный слой рендера: канон хранит токен в edge.data.color, а перед передачей
 // в React Flow маркеры подкрашиваются конкретным цветом текущей темы.
