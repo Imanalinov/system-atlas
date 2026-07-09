@@ -3,7 +3,6 @@
 
 import {
   ConnectionMode,
-  MarkerType,
   type FinalConnectionState,
   type ReactFlowInstance,
 } from '@xyflow/react';
@@ -49,7 +48,7 @@ import { EditableProvider } from '../presets/editableContext';
 import { PresetsProvider } from '../presets/presetsContext';
 import { useEditorStore } from '../store/editorStore';
 import { isInputLikeTarget } from '../utils/dom';
-import { findNodeAtPoint, type FlowPoint } from '../utils/floatingEdge';
+import { DEFAULT_MARKER_END, kindToMarker } from '../utils/edgeMarkers';
 import type { CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 
 const nodeTypes = {
@@ -60,13 +59,21 @@ const nodeTypes = {
 };
 const edgeTypes = { labeled: LabeledEdge };
 
-const viewportPointToFlow = (
-  point: FlowPoint,
-  viewport: { x: number; y: number; zoom: number },
-): FlowPoint => ({
-  x: (point.x - viewport.x) / viewport.zoom,
-  y: (point.y - viewport.y) / viewport.zoom,
-});
+const getClientPoint = (event: MouseEvent | TouchEvent) => {
+  if ('changedTouches' in event) {
+    const touch = event.changedTouches[0];
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  return { x: event.clientX, y: event.clientY };
+};
+
+const getNodeIdAtClientPoint = (point: { x: number; y: number }, sourceNodeId: string) => {
+  const element = document.elementFromPoint(point.x, point.y);
+  const nodeElement = element?.closest<HTMLElement>('.react-flow__node');
+  const nodeId = nodeElement?.dataset.id;
+  return nodeId && nodeId !== sourceNodeId ? nodeId : null;
+};
 
 export function EditorPage() {
   const { t } = useTranslation('diagrams');
@@ -180,28 +187,23 @@ export function EditorPage() {
   // Штатный дроп на хэндл (isValid) обрабатывает onConnect. Реконнект пропускаем:
   // onConnectEnd в React Flow срабатывает и для него (до onReconnectEnd).
   const handleConnectEnd = (
-    _event: MouseEvent | TouchEvent,
+    event: MouseEvent | TouchEvent,
     connectionState: FinalConnectionState,
   ) => {
     if (!editable || reconnectingRef.current || connectionState.isValid) return;
     const fromNodeId = connectionState.fromNode?.id;
-    const viewportDropPoint = connectionState.pointer ?? connectionState.to;
     const instance = rfInstance.current;
-    if (!fromNodeId || !viewportDropPoint || !instance) return;
+    const clientPoint = getClientPoint(event);
+    if (!fromNodeId || !clientPoint || !instance) return;
 
-    const dropPoint = viewportPointToFlow(viewportDropPoint, instance.getViewport());
-    const targetNodeFromState =
-      connectionState.toNode?.id && connectionState.toNode.id !== fromNodeId
-        ? board.nodes.find((node) => node.id === connectionState.toNode?.id)
-        : undefined;
-    const targetNode =
-      targetNodeFromState ?? findNodeAtPoint(board.nodes, dropPoint, fromNodeId);
-    if (!targetNode) return;
+    const targetNodeId = getNodeIdAtClientPoint(clientPoint, fromNodeId);
+    if (!targetNodeId) return;
 
+    const dropPoint = instance.screenToFlowPosition(clientPoint);
     board.connectNodesAt(
       fromNodeId,
       connectionState.fromHandle?.id ?? null,
-      targetNode.id,
+      targetNodeId,
       dropPoint,
     );
   };
@@ -433,7 +435,7 @@ export function EditorPage() {
                 fitViewOptions={{ padding: 0.18 }}
                 defaultEdgeOptions={{
                   type: 'labeled',
-                  markerEnd: { type: MarkerType.ArrowClosed },
+                  markerEnd: kindToMarker(DEFAULT_MARKER_END),
                 }}
                 {...toolCanvasProps}
               >

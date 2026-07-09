@@ -3,7 +3,6 @@
 
 import {
   addEdge,
-  MarkerType,
   reconnectEdge,
   type Connection,
   type Edge,
@@ -15,8 +14,10 @@ import { STICKY_DEFAULT_SIZE } from '../components/StickyNode';
 import { DEFAULT_STICKY_COLOR } from '../presets/stickyColors';
 import { useEditorStore } from '../store/editorStore';
 import {
+  DEFAULT_MARKER_END,
   DEFAULT_SOURCE_SIDE,
   DEFAULT_TARGET_SIDE,
+  kindToMarker,
 } from '../utils/edgeMarkers';
 import {
   autoEdgeSides,
@@ -90,7 +91,7 @@ export function useBoardActions(editable: boolean) {
               targetAuto: true,
               startLabelEditing: true,
             },
-            markerEnd: { type: MarkerType.ArrowClosed },
+            markerEnd: kindToMarker(DEFAULT_MARKER_END),
           },
           current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
         ),
