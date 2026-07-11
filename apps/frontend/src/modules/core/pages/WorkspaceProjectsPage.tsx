@@ -3,7 +3,7 @@
 import { Lock, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
@@ -18,6 +18,10 @@ import {
 } from '@/shared/ui/context-menu';
 import { RenameDialog } from '@/shared/ui/RenameDialog';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
+import {
+  NewDiagramDialog,
+  type NewDiagramTemplateKey,
+} from '@/directions/diagrams/components/NewDiagramDialog';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
 import { getProjectTypeMeta } from '../projectTypeMeta';
@@ -28,6 +32,7 @@ export function WorkspaceProjectsPage() {
   const { t } = useTranslation(['core', 'common']);
   const { workspaceId = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Форматирует время последнего изменения проекта в относительный читаемый вид (локализованный).
   const formatUpdatedAt = (value?: string) => {
@@ -48,6 +53,7 @@ export function WorkspaceProjectsPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
   // Контекст-меню по карточке проекта: переименование и удаление.
@@ -80,6 +86,14 @@ export function WorkspaceProjectsPage() {
   useEffect(() => {
     if (workspaceId) load();
   }, [load, workspaceId]);
+
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    setIsCreateDialogOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Подтягиваем обложку (превью первой диаграммы) и счётчик диаграмм каждого проекта,
   // отдельно от основной загрузки, не блокируя список.
@@ -114,7 +128,7 @@ export function WorkspaceProjectsPage() {
   }, [projects]);
 
   // Быстрый старт: создаёт проект + диаграмму и сразу открывает редактор (без формы).
-  const createDiagramProject = async () => {
+  const createDiagramProject = async (templateKey?: NewDiagramTemplateKey) => {
     if (!workspace) return;
 
     setError('');
@@ -125,7 +139,8 @@ export function WorkspaceProjectsPage() {
         type: 'DIAGRAM',
       });
       const diagram = await mainApi.createDiagram(project.id, {
-        name: 'Untitled 1',
+        name: templateKey ? 'Card payment flow' : 'Untitled 1',
+        templateKey,
       });
       navigate(`/diagrams/editor/${diagram.id}`);
     } catch (caught) {
@@ -163,7 +178,11 @@ export function WorkspaceProjectsPage() {
         }
         action={
           canCreate ? (
-            <Button type="button" onClick={createDiagramProject} disabled={isCreating || isLoading}>
+            <Button
+              type="button"
+              onClick={() => setIsCreateDialogOpen(true)}
+              disabled={isCreating || isLoading}
+            >
               <Plus />
               {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
             </Button>
@@ -194,7 +213,11 @@ export function WorkspaceProjectsPage() {
             </p>
           </div>
           {canCreate ? (
-            <Button type="button" onClick={createDiagramProject} disabled={isCreating}>
+            <Button
+              type="button"
+              onClick={() => setIsCreateDialogOpen(true)}
+              disabled={isCreating}
+            >
               <Plus />
               {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
             </Button>
@@ -312,6 +335,13 @@ export function WorkspaceProjectsPage() {
           }}
         />
       ) : null}
+
+      <NewDiagramDialog
+        open={isCreateDialogOpen}
+        pending={isCreating}
+        onOpenChange={setIsCreateDialogOpen}
+        onCreate={createDiagramProject}
+      />
 
       {renameProject ? (
         <RenameDialog

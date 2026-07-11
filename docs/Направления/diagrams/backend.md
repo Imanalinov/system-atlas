@@ -342,6 +342,13 @@ Frontend-гейты используются только для UX и не сч
 - `GET /public/diagrams/:publicId` не требует auth, но возвращает только `PUBLISHED` диаграмму и только allowlist-контент canvas. `projectId`, workspace/project metadata, preview и служебные timestamps нод/связей в public response не попадают.
 - CSP/frame policy настроена на слое, который отдаёт frontend HTML: production `apps/frontend/nginx.conf` и dev `Caddyfile`. Весь app запрещено встраивать; исключение — public route `/p/*`. API не управляет frame-политикой HTML.
 
+## System diagram templates
+
+- Системные шаблоны живут в `directions/diagrams/templates/diagram-templates.ts` и версионируются; frontend не передаёт контент шаблона.
+- `POST /projects/:projectId/diagrams` принимает optional `templateKey`; DTO ограничивает его текущим каталогом на HTTP boundary.
+- Первый template — `payment-flow`, version `1`. Он создаёт diagram, nodes, edges и layout в одной Prisma transaction; созданные nodes ссылаются на системные Payments presets.
+- `DiagramCanvasLayout.metadata` фиксирует `templateKey` и `templateVersion`; созданная диаграмма дальше живёт как обычный независимый контент и не меняется при выходе новой версии template.
+
 ## Cron Tasks
 
 - Документировать каждую согласованную scheduled backend task в этом разделе перед реализацией.

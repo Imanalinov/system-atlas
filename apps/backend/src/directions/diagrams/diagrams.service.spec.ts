@@ -48,6 +48,7 @@ describe('DiagramsService', () => {
     Pick<
       DiagramsRepository,
       | 'create'
+      | 'createFromTemplate'
       | 'findManyForProject'
       | 'findByIdForUser'
       | 'findAccessById'
@@ -84,6 +85,7 @@ describe('DiagramsService', () => {
   beforeEach(() => {
     repository = {
       create: jest.fn(),
+      createFromTemplate: jest.fn(),
       findManyForProject: jest.fn(),
       findByIdForUser: jest.fn(),
       findAccessById: jest.fn(),
@@ -130,6 +132,44 @@ describe('DiagramsService', () => {
       name: 'System Map',
       description: 'MVP map',
     });
+    expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+  });
+
+  it('creates a versioned payment flow from the system template', async () => {
+    const diagram = { id: 'diagram-id', name: 'Card payment flow' };
+    repository.createFromTemplate.mockResolvedValue(diagram as never);
+
+    await expect(
+      service.create(
+        'project-id',
+        {
+          name: ' Card payment flow ',
+          templateKey: 'payment-flow',
+        },
+        'user-id',
+      ),
+    ).resolves.toEqual(diagram);
+
+    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createFromTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: 'project-id',
+        name: 'Card payment flow',
+        template: expect.objectContaining({
+          key: 'payment-flow',
+          version: 1,
+          nodes: expect.arrayContaining([
+            expect.objectContaining({ title: 'Payment API' }),
+            expect.objectContaining({ title: '3DS / ACS' }),
+            expect.objectContaining({ title: 'Webhook endpoint' }),
+          ]),
+          edges: expect.arrayContaining([
+            expect.objectContaining({ label: 'POST /payments' }),
+            expect.objectContaining({ label: 'Payment failed' }),
+          ]),
+        }),
+      }),
+    );
     expect(projectsService.touch).toHaveBeenCalledWith('project-id');
   });
 

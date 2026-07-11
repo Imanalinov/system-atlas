@@ -418,6 +418,8 @@ UX создания diagram project должен быть похож на быс
 
 Уточнение (UX-проход редизайна #7, 2026-06-24): пока продукт один (`diagrams`), отдельная секция-лаунчер «Products» карточками убрана — проекты сделаны героем страницы. Секцию-лаунчер вернём, когда появится второе направление.
 
+Уточнение 2026-07-12: primary-action `New diagram` сначала открывает `directions/diagrams/components/NewDiagramDialog.tsx` с двумя вариантами — `Card payment flow` и `Blank canvas`. После выбора frontend по-прежнему создаёт project и сразу переходит в его первую diagram; для шаблона в create diagram request уходит только `templateKey: 'payment-flow'`. Команда `New diagram` из палитры ведёт на тот же выбор на workspace projects page.
+
 ## Командная палитра (⌘K)
 
 Принятое решение:

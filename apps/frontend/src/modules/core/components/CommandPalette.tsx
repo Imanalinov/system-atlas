@@ -89,13 +89,7 @@ export function CommandPalette({
   const createDiagram = async () => {
     if (!selectedWorkspace) return;
     close();
-    try {
-      const project = await mainApi.createProject(selectedWorkspace.id, { type: 'DIAGRAM' });
-      const diagram = await mainApi.createDiagram(project.id, { name: 'Untitled 1' });
-      navigate(`/diagrams/editor/${diagram.id}`);
-    } catch {
-      // Игнорируем: повторную попытку пользователь сделает с главной.
-    }
+    navigate(`/main/workspaces/${selectedWorkspace.id}/projects?new=1`);
   };
 
   const items = useMemo<CommandItem[]>(() => {

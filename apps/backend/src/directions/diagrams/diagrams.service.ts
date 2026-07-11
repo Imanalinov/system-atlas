@@ -13,6 +13,7 @@ import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
+import { getDiagramTemplate } from './templates/diagram-templates';
 
 @Injectable()
 export class DiagramsService {
@@ -29,11 +30,23 @@ export class DiagramsService {
   ) {
     await this.projectsService.assertAction(projectId, userId, 'editDiagrams');
 
-    const diagram = await this.diagramsRepository.create({
-      projectId,
-      name: createDiagramDto.name.trim(),
-      description: createDiagramDto.description?.trim(),
-    });
+    const name = createDiagramDto.name.trim();
+    const description = createDiagramDto.description?.trim();
+    const template = createDiagramDto.templateKey
+      ? getDiagramTemplate(createDiagramDto.templateKey)
+      : undefined;
+    const diagram = template
+      ? await this.diagramsRepository.createFromTemplate({
+          projectId,
+          name,
+          description: description ?? template.description,
+          template,
+        })
+      : await this.diagramsRepository.create({
+          projectId,
+          name,
+          description,
+        });
 
     // Создание диаграммы — активность в проекте: освежаем дату последнего обновления.
     await this.projectsService.touch(projectId);
@@ -100,7 +113,10 @@ export class DiagramsService {
   async rename(diagramId: string, name: string, userId: string) {
     const access = await this.assertEditAccess(diagramId, userId);
 
-    const renamed = await this.diagramsRepository.rename(diagramId, name.trim());
+    const renamed = await this.diagramsRepository.rename(
+      diagramId,
+      name.trim(),
+    );
 
     await this.projectsService.touch(access.projectId);
 

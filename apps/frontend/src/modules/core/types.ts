@@ -63,6 +63,7 @@ export type CreateProjectPayload = {
 export type CreateDiagramPayload = {
   name: string;
   description?: string;
+  templateKey?: 'payment-flow';
 };
 
 export type CreateInvitationPayload = {
