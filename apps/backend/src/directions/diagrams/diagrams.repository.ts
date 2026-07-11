@@ -2,7 +2,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { DiagramTemplate } from './templates/diagram-templates';
 
 type ReplaceNodeInput = {
   id: string;
@@ -50,73 +49,6 @@ export class DiagramsRepository {
   create(data: { projectId: string; name: string; description?: string }) {
     return this.prisma.diagram.create({
       data,
-    });
-  }
-
-  createFromTemplate(data: {
-    projectId: string;
-    name: string;
-    description?: string;
-    template: DiagramTemplate;
-  }) {
-    return this.prisma.$transaction(async (tx) => {
-      const diagram = await tx.diagram.create({
-        data: {
-          projectId: data.projectId,
-          name: data.name,
-          description: data.description,
-        },
-      });
-      const nodeIds = new Map<string, string>();
-
-      for (const node of data.template.nodes) {
-        const created = await tx.diagramNode.create({
-          data: {
-            diagramId: diagram.id,
-            presetId: node.presetId,
-            type: node.type,
-            title: node.title,
-            description: node.description,
-            positionX: node.positionX,
-            positionY: node.positionY,
-            metadata: toJson(node.metadata),
-          },
-          select: { id: true },
-        });
-        nodeIds.set(node.key, created.id);
-      }
-
-      for (const edge of data.template.edges) {
-        const sourceNodeId = nodeIds.get(edge.source);
-        const targetNodeId = nodeIds.get(edge.target);
-        if (!sourceNodeId || !targetNodeId) {
-          throw new Error(
-            `Invalid diagram template edge: ${edge.source} -> ${edge.target}`,
-          );
-        }
-        await tx.diagramEdge.create({
-          data: {
-            diagramId: diagram.id,
-            sourceNodeId,
-            targetNodeId,
-            label: edge.label,
-            metadata: toJson(edge.metadata),
-          },
-        });
-      }
-
-      await tx.diagramCanvasLayout.create({
-        data: {
-          diagramId: diagram.id,
-          ...data.template.layout,
-          metadata: {
-            templateKey: data.template.key,
-            templateVersion: data.template.version,
-          },
-        },
-      });
-
-      return diagram;
     });
   }
 

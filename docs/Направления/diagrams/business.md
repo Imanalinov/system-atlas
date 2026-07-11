@@ -102,7 +102,9 @@
 
 Первым шаблоном выбираем самый популярный платежный сценарий: one-stage card payment / immediate capture flow с optional 3DS и webhook status update.
 
-Реализация 2026-07-12: шаблон хранится на backend под стабильным key `payment-flow` и version `1`. Он создаёт Client, Merchant backend, Payment API, Bank / card network, optional 3DS / ACS, Webhook endpoint, happy path, webhook update и минимальную failed-payment ветку. Перед созданием первого diagram project пользователь выбирает этот шаблон или пустой canvas.
+Реализация 2026-07-12: шаблон хранится на backend под стабильным key `payment-flow`. Текущая version `2` разносит встречные request/response связи по отдельным дорожкам и оставляет между блоками место для подписей. Он создаёт Client, Merchant backend, Payment API, Bank / card network, optional 3DS / ACS, Webhook endpoint, happy path, webhook update и минимальную failed-payment ветку.
+
+Уточнение решения 2026-07-12: создание diagram project снова сразу открывает пустую диаграмму. `Card payment flow` показывается как system pattern в Blocks panel редактора. Клик вставляет в текущий canvas независимую копию всех nodes и edges. Это не Figma-like live component: у вставленной группы нет связи с master, updates и overrides.
 
 ---
 

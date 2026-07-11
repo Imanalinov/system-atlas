@@ -106,12 +106,27 @@ export function EditorPage() {
     projectDiagrams,
     presets,
     categories,
+    patterns,
+    patternsLoaded,
+    patternsError,
     presetsLoaded,
     presetsError,
   } = useEditorData(diagramId);
 
   // Канон доски и производные выбора + все действия над контентом.
   const board = useBoardActions(editable);
+
+  const addPatternAtViewportCenter = (pattern: (typeof patterns)[number]) => {
+    const instance = rfInstance.current;
+    const canvas = document.querySelector<HTMLElement>('.react-flow');
+    if (!instance || !canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    const center = instance.screenToFlowPosition({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    });
+    board.addPattern(pattern, center);
+  };
 
   const { save, saving, savedOnce } = useEditorSave({
     diagramId,
@@ -399,9 +414,13 @@ export function EditorPage() {
                     workspaceId={workspaceId}
                     presets={presets}
                     categories={categories}
+                    patterns={patterns}
+                    patternsLoaded={patternsLoaded}
+                    patternsError={patternsError}
                     loaded={presetsLoaded}
                     loadError={presetsError}
                     onAddBlock={board.addBlock}
+                    onAddPattern={addPatternAtViewportCenter}
                     onError={setError}
                   />
                 ) : undefined,

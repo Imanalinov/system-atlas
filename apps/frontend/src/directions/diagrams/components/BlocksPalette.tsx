@@ -2,7 +2,7 @@
 // избранное (optimistic-тогл через кэш TanStack Query) и добавление блока на доску.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Star } from 'lucide-react';
+import { LayoutTemplate, Search, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -13,6 +13,7 @@ import { addBlockPresetFavorite, removeBlockPresetFavorite } from '../api/blockP
 import { diagramsKeys } from '../api/queryKeys';
 import { resolveBlockIcon } from '../presets/icons';
 import type { BlockPreset, BlockPresetCategory } from '../types/presets';
+import type { DiagramPattern } from '../types/patterns';
 
 type BlocksPaletteProps = {
   workspaceId?: string;
@@ -20,7 +21,11 @@ type BlocksPaletteProps = {
   categories: BlockPresetCategory[];
   loaded: boolean;
   loadError: string;
+  patterns: DiagramPattern[];
+  patternsLoaded: boolean;
+  patternsError: string;
   onAddBlock: (preset: BlockPreset) => void;
+  onAddPattern: (pattern: DiagramPattern) => void;
   onError: (message: string) => void;
 };
 
@@ -30,7 +35,11 @@ export function BlocksPalette({
   categories,
   loaded,
   loadError,
+  patterns,
+  patternsLoaded,
+  patternsError,
   onAddBlock,
+  onAddPattern,
   onError,
 }: BlocksPaletteProps) {
   const { t } = useTranslation('diagrams');
@@ -91,12 +100,22 @@ export function BlocksPalette({
       : result;
   }, [categories, presets, search, t]);
 
+  const visiblePatterns = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return patterns.filter(
+      (pattern) =>
+        !query ||
+        pattern.name.toLowerCase().includes(query) ||
+        pattern.description.toLowerCase().includes(query),
+    );
+  }, [patterns, search]);
+
   return (
     <>
       <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
         {t('editor.blocks')}
       </p>
-      {loaded && !loadError && presets.length > 0 ? (
+      {(patterns.length > 0 || presets.length > 0) && !loadError ? (
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
           <Input
@@ -105,6 +124,46 @@ export function BlocksPalette({
             placeholder={t('editor.searchBlocks')}
             className="h-8 pl-8 text-sm"
           />
+        </div>
+      ) : null}
+
+      {!patternsLoaded ? (
+        <p className="text-muted-foreground px-1 text-xs">{t('editor.loadingPatterns')}</p>
+      ) : patternsError ? (
+        <p className="text-destructive px-1 text-xs">{patternsError}</p>
+      ) : visiblePatterns.length > 0 ? (
+        <div className="grid gap-1.5">
+          <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
+            {t('editor.patterns')}
+          </p>
+          {visiblePatterns.map((pattern) => (
+            <button
+              key={pattern.key}
+              type="button"
+              onClick={() => onAddPattern(pattern)}
+              className="hover:border-primary hover:bg-primary/5 focus-visible:ring-ring overflow-hidden rounded-lg border text-left transition-colors outline-none focus-visible:ring-2"
+            >
+              <span className="bg-muted/40 relative flex h-20 items-center justify-center border-b">
+                <svg viewBox="0 0 180 58" className="h-14 w-full" aria-hidden="true">
+                  <path d="M26 29H63M83 29H120M140 29V12M140 29V46" className="stroke-muted-foreground/50" fill="none" />
+                  <rect x="6" y="20" width="20" height="18" rx="4" className="fill-primary/20 stroke-primary" />
+                  <rect x="63" y="20" width="20" height="18" rx="4" className="fill-primary/20 stroke-primary" />
+                  <rect x="120" y="20" width="20" height="18" rx="4" className="fill-primary/20 stroke-primary" />
+                  <rect x="140" y="3" width="20" height="18" rx="4" className="fill-violet-500/20 stroke-violet-500" />
+                  <rect x="140" y="37" width="20" height="18" rx="4" className="fill-amber-500/20 stroke-amber-500" />
+                </svg>
+                <span className="bg-background/85 text-muted-foreground absolute right-1.5 bottom-1.5 flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px]">
+                  <LayoutTemplate className="size-3" />v{pattern.version}
+                </span>
+              </span>
+              <span className="grid gap-0.5 p-2.5">
+                <strong className="text-sm font-medium">{pattern.name}</strong>
+                <span className="text-muted-foreground line-clamp-2 text-xs">
+                  {pattern.description}
+                </span>
+              </span>
+            </button>
+          ))}
         </div>
       ) : null}
 

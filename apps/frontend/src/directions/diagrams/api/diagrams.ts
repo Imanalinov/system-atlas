@@ -33,10 +33,12 @@ import {
 const LEGACY_STORAGE_PREFIX = 'system-atlas:diagram:';
 
 // Удаляет чувствительные локальные копии, оставшиеся от прежнего offline-fallback.
-for (let index = localStorage.length - 1; index >= 0; index -= 1) {
-  const key = localStorage.key(index);
-  if (key?.startsWith(LEGACY_STORAGE_PREFIX)) {
-    localStorage.removeItem(key);
+if (typeof localStorage !== 'undefined') {
+  for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+    const key = localStorage.key(index);
+    if (key?.startsWith(LEGACY_STORAGE_PREFIX)) {
+      localStorage.removeItem(key);
+    }
   }
 }
 

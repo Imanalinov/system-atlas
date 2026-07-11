@@ -5,6 +5,7 @@ export type DiagramTemplateKey = (typeof DIAGRAM_TEMPLATE_KEYS)[number];
 
 export type DiagramTemplate = {
   key: DiagramTemplateKey;
+  name: string;
   version: number;
   description: string;
   nodes: Array<{
@@ -49,7 +50,8 @@ const edgeMetadata = (extra: Record<string, unknown> = {}) => ({
 
 const paymentFlowTemplate: DiagramTemplate = {
   key: 'payment-flow',
-  version: 1,
+  name: 'Card payment flow',
+  version: 2,
   description:
     'One-stage card payment with immediate capture, optional 3DS, webhook update and a minimal failure path.',
   nodes: [
@@ -69,7 +71,7 @@ const paymentFlowTemplate: DiagramTemplate = {
       type: 'merchant-backend',
       title: 'Merchant backend',
       description: 'Creates and tracks the payment',
-      positionX: 280,
+      positionX: 320,
       positionY: 180,
       metadata: { fields: { environment: 'Production' } },
     },
@@ -79,7 +81,7 @@ const paymentFlowTemplate: DiagramTemplate = {
       type: 'payment-gateway',
       title: 'Payment API',
       description: 'Authorizes and captures',
-      positionX: 580,
+      positionX: 760,
       positionY: 180,
       metadata: { fields: { provider: 'Payment platform' } },
     },
@@ -89,7 +91,7 @@ const paymentFlowTemplate: DiagramTemplate = {
       type: 'threeds-acs',
       title: '3DS / ACS',
       description: 'Optional cardholder challenge',
-      positionX: 870,
+      positionX: 1200,
       positionY: 20,
     },
     {
@@ -98,8 +100,8 @@ const paymentFlowTemplate: DiagramTemplate = {
       type: 'bank-psp',
       title: 'Bank / card network',
       description: 'Approves or declines',
-      positionX: 870,
-      positionY: 260,
+      positionX: 1200,
+      positionY: 300,
       metadata: { fields: { provider: 'Acquiring bank' } },
     },
     {
@@ -108,8 +110,8 @@ const paymentFlowTemplate: DiagramTemplate = {
       type: 'webhook-endpoint',
       title: 'Webhook endpoint',
       description: 'Receives the final status',
-      positionX: 580,
-      positionY: 470,
+      positionX: 760,
+      positionY: 540,
       metadata: {
         fields: {
           url: 'https://merchant.example/webhooks/payments',
@@ -160,6 +162,11 @@ const paymentFlowTemplate: DiagramTemplate = {
       metadata: edgeMetadata({
         sourceHandle: 'left',
         targetHandle: 'right',
+        labelPosition: 0.36,
+        waypoints: [
+          { x: 1120, y: 430 },
+          { x: 1060, y: 430 },
+        ],
         flowOrder: 3,
         flowTitle: 'Receive approval',
       }),
@@ -171,6 +178,11 @@ const paymentFlowTemplate: DiagramTemplate = {
       metadata: edgeMetadata({
         sourceHandle: 'left',
         targetHandle: 'right',
+        labelPosition: 0.55,
+        waypoints: [
+          { x: 690, y: 350 },
+          { x: 610, y: 350 },
+        ],
         flowOrder: 4,
         flowTitle: 'Return payment result',
       }),
@@ -207,8 +219,8 @@ const paymentFlowTemplate: DiagramTemplate = {
         lineStyle: 'dashed',
         color: 'red',
         waypoints: [
-          { x: 950, y: 410 },
-          { x: 360, y: 410 },
+          { x: 1300, y: 500 },
+          { x: 440, y: 500 },
         ],
       }),
     },
@@ -224,5 +236,4 @@ const templates = new Map<DiagramTemplateKey, DiagramTemplate>([
   [paymentFlowTemplate.key, paymentFlowTemplate],
 ]);
 
-export const getDiagramTemplate = (key: DiagramTemplateKey) =>
-  templates.get(key);
+export const listDiagramTemplates = () => [...templates.values()];

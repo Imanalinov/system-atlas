@@ -418,7 +418,9 @@ UX создания diagram project должен быть похож на быс
 
 Уточнение (UX-проход редизайна #7, 2026-06-24): пока продукт один (`diagrams`), отдельная секция-лаунчер «Products» карточками убрана — проекты сделаны героем страницы. Секцию-лаунчер вернём, когда появится второе направление.
 
-Уточнение 2026-07-12: primary-action `New diagram` сначала открывает `directions/diagrams/components/NewDiagramDialog.tsx` с двумя вариантами — `Card payment flow` и `Blank canvas`. После выбора frontend по-прежнему создаёт project и сразу переходит в его первую diagram; для шаблона в create diagram request уходит только `templateKey: 'payment-flow'`. Команда `New diagram` из палитры ведёт на тот же выбор на workspace projects page.
+Уточнение 2026-07-12: primary-action `New diagram` и командная палитра снова без промежуточного диалога создают project + пустую diagram и сразу открывают editor.
+
+System patterns показываются отдельной секцией сверху Blocks panel, как упрощённый аналог Figma Assets. Карточка показывает preview, name, description и version. По клику `api/patterns.ts` генерирует новые UUID, переносит nodes и edge waypoints в центр текущего viewport через React Flow `screenToFlowPosition`, а `useBoardActions.addPattern` вставляет группу одним undo-шагом и сразу выделяет все nodes. После вставки это обычные независимые canvas elements без live-связи с pattern.
 
 ## Командная палитра (⌘K)
 

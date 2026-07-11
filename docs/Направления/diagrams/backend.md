@@ -342,12 +342,12 @@ Frontend-гейты используются только для UX и не сч
 - `GET /public/diagrams/:publicId` не требует auth, но возвращает только `PUBLISHED` диаграмму и только allowlist-контент canvas. `projectId`, workspace/project metadata, preview и служебные timestamps нод/связей в public response не попадают.
 - CSP/frame policy настроена на слое, который отдаёт frontend HTML: production `apps/frontend/nginx.conf` и dev `Caddyfile`. Весь app запрещено встраивать; исключение — public route `/p/*`. API не управляет frame-политикой HTML.
 
-## System diagram templates
+## System diagram patterns
 
-- Системные шаблоны живут в `directions/diagrams/templates/diagram-templates.ts` и версионируются; frontend не передаёт контент шаблона.
-- `POST /projects/:projectId/diagrams` принимает optional `templateKey`; DTO ограничивает его текущим каталогом на HTTP boundary.
-- Первый template — `payment-flow`, version `1`. Он создаёт diagram, nodes, edges и layout в одной Prisma transaction; созданные nodes ссылаются на системные Payments presets.
-- `DiagramCanvasLayout.metadata` фиксирует `templateKey` и `templateVersion`; созданная диаграмма дальше живёт как обычный независимый контент и не меняется при выходе новой версии template.
+- Системные patterns живут в `directions/diagrams/templates/diagram-templates.ts` и версионируются. `GET /diagram-patterns` отдаёт authenticated editor read-only каталог с nodes, edges и visual metadata.
+- `POST /projects/:projectId/diagrams` снова создаёт только пустую диаграмму и не принимает `templateKey`.
+- Первый pattern — `payment-flow`, текущая version `2`. Version `2` увеличивает интервалы и выносит обратные связи на waypoints, чтобы подписи не перекрывали блоки.
+- Backend не вставляет pattern в diagram и не хранит master-instance связь. Frontend создаёт новые UUID, а обычный save сохраняет результат как независимые nodes/edges.
 
 ## Cron Tasks
 

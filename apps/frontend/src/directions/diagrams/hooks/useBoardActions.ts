@@ -11,6 +11,7 @@ import {
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { STICKY_DEFAULT_SIZE } from '../components/StickyNode';
+import { instantiateDiagramPattern } from '../api/patterns';
 import { DEFAULT_STICKY_COLOR } from '../presets/stickyColors';
 import { useEditorStore } from '../store/editorStore';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../utils/floatingEdge';
 import { newElementId } from '../utils/id';
 import type { BlockPreset } from '../types/presets';
+import type { DiagramPattern } from '../types/patterns';
 import type {
   CanvasEdgeData,
   CanvasFlowEdge,
@@ -179,6 +181,24 @@ export function useBoardActions(editable: boolean) {
     };
     takeSnapshot();
     setNodes((current) => [...current, newNode]);
+  };
+
+  // Pattern вставляется как независимая группа: один undo-шаг, новые UUID
+  // и групповое выделение всех вставленных nodes.
+  const addPattern = (pattern: DiagramPattern, center: { x: number; y: number }) => {
+    const instance = instantiateDiagramPattern(pattern, center);
+    const insertedNodeIds = instance.nodes.map((node) => node.id);
+
+    takeSnapshot();
+    setNodes((current) => [
+      ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+      ...instance.nodes,
+    ]);
+    setEdges((current) => [
+      ...current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+      ...instance.edges,
+    ]);
+    setSelection(insertedNodeIds, []);
   };
 
   // В режиме text/sticky клик по пустому холсту ставит элемент в точке клика.
@@ -588,6 +608,7 @@ export function useBoardActions(editable: boolean) {
     onReconnect,
     onSelectionChange,
     addBlock,
+    addPattern,
     placeNodeAt,
     updateSelectedNode,
     updateSelectedNodeField,

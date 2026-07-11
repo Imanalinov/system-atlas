@@ -1,6 +1,7 @@
 // Отвечает за ключи TanStack Query, используемые редактором diagrams (единая точка инвалидации).
 
 export const diagramsKeys = {
+  patterns: ['diagrams', 'patterns'] as const,
   // Полный контент диаграммы для редактора (кэш выключен — канон живёт в editorStore).
   detail: (diagramId: string) => ['diagrams', 'detail', diagramId] as const,
   // Список диаграмм проекта для панели Diagrams.

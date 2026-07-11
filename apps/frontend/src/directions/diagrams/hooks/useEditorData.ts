@@ -9,6 +9,7 @@ import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, type WorkspaceRole } from '@/shared/types/roles';
 import { getBlockPresetCategories, getBlockPresets } from '../api/blockPresets';
 import { getDiagram } from '../api/diagrams';
+import { getDiagramPatterns } from '../api/patterns';
 import { diagramsKeys } from '../api/queryKeys';
 import { createBlankDiagram } from '../data/blankDiagram';
 import { useEditorStore } from '../store/editorStore';
@@ -48,6 +49,11 @@ export function useEditorData(diagramId: string | undefined) {
     enabled: Boolean(diagramId),
     staleTime: 0,
     gcTime: 0,
+  });
+
+  const patternsQuery = useQuery({
+    queryKey: diagramsKeys.patterns,
+    queryFn: getDiagramPatterns,
   });
 
   const projectId = diagramQuery.data?.projectId;
@@ -175,6 +181,9 @@ export function useEditorData(diagramId: string | undefined) {
     projectDiagrams: diagramsListQuery.data ?? [],
     presets: presetsQuery.data ?? [],
     categories: categoriesQuery.data ?? [],
+    patterns: patternsQuery.data ?? [],
+    patternsLoaded: patternsQuery.isSuccess || patternsQuery.isError,
+    patternsError: patternsQuery.isError ? getFriendlyErrorMessage(patternsQuery.error) : '',
     presetsLoaded: loadState !== 'loading' && (workspaceId ? presetsSettled : true),
     presetsError: presetsQuery.isError ? getFriendlyErrorMessage(presetsQuery.error) : '',
   };

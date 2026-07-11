@@ -48,7 +48,6 @@ describe('DiagramsService', () => {
     Pick<
       DiagramsRepository,
       | 'create'
-      | 'createFromTemplate'
       | 'findManyForProject'
       | 'findByIdForUser'
       | 'findAccessById'
@@ -85,7 +84,6 @@ describe('DiagramsService', () => {
   beforeEach(() => {
     repository = {
       create: jest.fn(),
-      createFromTemplate: jest.fn(),
       findManyForProject: jest.fn(),
       findByIdForUser: jest.fn(),
       findAccessById: jest.fn(),
@@ -135,42 +133,25 @@ describe('DiagramsService', () => {
     expect(projectsService.touch).toHaveBeenCalledWith('project-id');
   });
 
-  it('creates a versioned payment flow from the system template', async () => {
-    const diagram = { id: 'diagram-id', name: 'Card payment flow' };
-    repository.createFromTemplate.mockResolvedValue(diagram as never);
-
-    await expect(
-      service.create(
-        'project-id',
-        {
-          name: ' Card payment flow ',
-          templateKey: 'payment-flow',
-        },
-        'user-id',
-      ),
-    ).resolves.toEqual(diagram);
-
-    expect(repository.create).not.toHaveBeenCalled();
-    expect(repository.createFromTemplate).toHaveBeenCalledWith(
+  it('lists the versioned payment flow pattern for editor insertion', () => {
+    expect(service.listPatterns()).toEqual([
       expect.objectContaining({
-        projectId: 'project-id',
+        key: 'payment-flow',
         name: 'Card payment flow',
-        template: expect.objectContaining({
-          key: 'payment-flow',
-          version: 1,
-          nodes: expect.arrayContaining([
-            expect.objectContaining({ title: 'Payment API' }),
-            expect.objectContaining({ title: '3DS / ACS' }),
-            expect.objectContaining({ title: 'Webhook endpoint' }),
-          ]),
-          edges: expect.arrayContaining([
-            expect.objectContaining({ label: 'POST /payments' }),
-            expect.objectContaining({ label: 'Payment failed' }),
-          ]),
-        }),
+        version: 2,
+        nodes: expect.arrayContaining([
+          expect.objectContaining({ title: 'Payment API' }),
+          expect.objectContaining({ title: '3DS / ACS' }),
+        ]),
+        edges: expect.arrayContaining([
+          expect.objectContaining({ label: 'POST /payments' }),
+          expect.objectContaining({
+            label: 'Payment result',
+            metadata: expect.objectContaining({ waypoints: expect.any(Array) }),
+          }),
+        ]),
       }),
-    );
-    expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    ]);
   });
 
   it('lists diagrams after project access check', async () => {

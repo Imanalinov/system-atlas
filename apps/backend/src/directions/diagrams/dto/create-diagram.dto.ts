@@ -1,16 +1,6 @@
 // Описывает тело запроса создания диаграммы.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
-import {
-  DIAGRAM_TEMPLATE_KEYS,
-  DiagramTemplateKey,
-} from '../templates/diagram-templates';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class CreateDiagramDto {
   @ApiProperty({ example: 'Auth Flow', minLength: 1, maxLength: 120 })
@@ -27,13 +17,4 @@ export class CreateDiagramDto {
   @IsString()
   @MaxLength(500)
   description?: string;
-
-  @ApiPropertyOptional({
-    enum: DIAGRAM_TEMPLATE_KEYS,
-    description: 'System template used to initialize nodes, edges and layout.',
-  })
-  @IsOptional()
-  @IsString()
-  @IsIn(DIAGRAM_TEMPLATE_KEYS)
-  templateKey?: DiagramTemplateKey;
 }

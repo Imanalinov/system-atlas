@@ -30,6 +30,7 @@ import { RequestUser } from '../../auth/types/request-user.type';
 import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { DiagramsService } from './diagrams.service';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
+import { DiagramPatternResponseDto } from './dto/diagram-pattern-response.dto';
 import { RenameDiagramDto } from './dto/rename-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
 import {
@@ -53,6 +54,13 @@ type AuthenticatedRequest = Request & {
 })
 export class DiagramsController {
   constructor(private readonly diagramsService: DiagramsService) {}
+
+  @Get('diagram-patterns')
+  @ApiOperation({ summary: 'List system patterns available in the editor' })
+  @ApiOkResponse({ type: [DiagramPatternResponseDto] })
+  listPatterns() {
+    return this.diagramsService.listPatterns();
+  }
 
   @Post('projects/:projectId/diagrams')
   @ApiOperation({ summary: 'Create diagram inside a project' })

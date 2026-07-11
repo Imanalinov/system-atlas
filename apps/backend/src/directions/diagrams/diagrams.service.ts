@@ -13,7 +13,7 @@ import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
-import { getDiagramTemplate } from './templates/diagram-templates';
+import { listDiagramTemplates } from './templates/diagram-templates';
 
 @Injectable()
 export class DiagramsService {
@@ -30,28 +30,27 @@ export class DiagramsService {
   ) {
     await this.projectsService.assertAction(projectId, userId, 'editDiagrams');
 
-    const name = createDiagramDto.name.trim();
-    const description = createDiagramDto.description?.trim();
-    const template = createDiagramDto.templateKey
-      ? getDiagramTemplate(createDiagramDto.templateKey)
-      : undefined;
-    const diagram = template
-      ? await this.diagramsRepository.createFromTemplate({
-          projectId,
-          name,
-          description: description ?? template.description,
-          template,
-        })
-      : await this.diagramsRepository.create({
-          projectId,
-          name,
-          description,
-        });
+    const diagram = await this.diagramsRepository.create({
+      projectId,
+      name: createDiagramDto.name.trim(),
+      description: createDiagramDto.description?.trim(),
+    });
 
     // Создание диаграммы — активность в проекте: освежаем дату последнего обновления.
     await this.projectsService.touch(projectId);
 
     return diagram;
+  }
+
+  listPatterns() {
+    return listDiagramTemplates().map((pattern) => ({
+      key: pattern.key,
+      name: pattern.name,
+      version: pattern.version,
+      description: pattern.description,
+      nodes: pattern.nodes,
+      edges: pattern.edges,
+    }));
   }
 
   async replaceContent(
