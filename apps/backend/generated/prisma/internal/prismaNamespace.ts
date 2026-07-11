@@ -1666,6 +1666,9 @@ export const DiagramScalarFieldEnum = {
   projectId: 'projectId',
   name: 'name',
   description: 'description',
+  publicationStatus: 'publicationStatus',
+  publicId: 'publicId',
+  publishedAt: 'publishedAt',
   previewImage: 'previewImage',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1916,6 +1919,20 @@ export type ListEnumProjectTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$
 
 
 /**
+ * Reference to a field of type 'DiagramPublicationStatus'
+ */
+export type EnumDiagramPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiagramPublicationStatus'>
+
+
+
+/**
+ * Reference to a field of type 'DiagramPublicationStatus[]'
+ */
+export type ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiagramPublicationStatus[]'>
+
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2143,4 +2160,3 @@ export type PrismaAction =
  * `PrismaClient` proxy available in interactive transactions.
  */
 export type TransactionClient = Omit<DefaultPrismaClient, runtime.ITXClientDenyList>
-

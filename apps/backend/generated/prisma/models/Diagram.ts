@@ -29,6 +29,9 @@ export type DiagramMinAggregateOutputType = {
   projectId: string | null
   name: string | null
   description: string | null
+  publicationStatus: $Enums.DiagramPublicationStatus | null
+  publicId: string | null
+  publishedAt: Date | null
   previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -39,6 +42,9 @@ export type DiagramMaxAggregateOutputType = {
   projectId: string | null
   name: string | null
   description: string | null
+  publicationStatus: $Enums.DiagramPublicationStatus | null
+  publicId: string | null
+  publishedAt: Date | null
   previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +55,9 @@ export type DiagramCountAggregateOutputType = {
   projectId: number
   name: number
   description: number
+  publicationStatus: number
+  publicId: number
+  publishedAt: number
   previewImage: number
   createdAt: number
   updatedAt: number
@@ -61,6 +70,9 @@ export type DiagramMinAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  publicationStatus?: true
+  publicId?: true
+  publishedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -71,6 +83,9 @@ export type DiagramMaxAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  publicationStatus?: true
+  publicId?: true
+  publishedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +96,9 @@ export type DiagramCountAggregateInputType = {
   projectId?: true
   name?: true
   description?: true
+  publicationStatus?: true
+  publicId?: true
+  publishedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -164,6 +182,9 @@ export type DiagramGroupByOutputType = {
   projectId: string
   name: string
   description: string | null
+  publicationStatus: $Enums.DiagramPublicationStatus
+  publicId: string | null
+  publishedAt: Date | null
   previewImage: string | null
   createdAt: Date
   updatedAt: Date
@@ -195,6 +216,9 @@ export type DiagramWhereInput = {
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -209,6 +233,9 @@ export type DiagramOrderByWithRelationInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  publicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -220,12 +247,15 @@ export type DiagramOrderByWithRelationInput = {
 
 export type DiagramWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  publicId?: string
   AND?: Prisma.DiagramWhereInput | Prisma.DiagramWhereInput[]
   OR?: Prisma.DiagramWhereInput[]
   NOT?: Prisma.DiagramWhereInput | Prisma.DiagramWhereInput[]
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
+  publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -233,13 +263,16 @@ export type DiagramWhereUniqueInput = Prisma.AtLeast<{
   nodes?: Prisma.DiagramNodeListRelationFilter
   edges?: Prisma.DiagramEdgeListRelationFilter
   layout?: Prisma.XOR<Prisma.DiagramCanvasLayoutNullableScalarRelationFilter, Prisma.DiagramCanvasLayoutWhereInput> | null
-}, "id">
+}, "id" | "publicId">
 
 export type DiagramOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  publicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -256,6 +289,9 @@ export type DiagramScalarWhereWithAggregatesInput = {
   projectId?: Prisma.UuidWithAggregatesFilter<"Diagram"> | string
   name?: Prisma.StringWithAggregatesFilter<"Diagram"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusWithAggregatesFilter<"Diagram"> | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
+  publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
@@ -265,6 +301,9 @@ export type DiagramCreateInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -279,6 +318,9 @@ export type DiagramUncheckedCreateInput = {
   projectId: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -291,6 +333,9 @@ export type DiagramUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -305,6 +350,9 @@ export type DiagramUncheckedUpdateInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -318,6 +366,9 @@ export type DiagramCreateManyInput = {
   projectId: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -327,6 +378,9 @@ export type DiagramUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -337,6 +391,9 @@ export type DiagramUncheckedUpdateManyInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -357,6 +414,9 @@ export type DiagramCountOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -367,6 +427,9 @@ export type DiagramMaxOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -377,6 +440,9 @@ export type DiagramMinOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -429,6 +495,10 @@ export type DiagramUncheckedUpdateManyWithoutProjectNestedInput = {
   deleteMany?: Prisma.DiagramScalarWhereInput | Prisma.DiagramScalarWhereInput[]
 }
 
+export type EnumDiagramPublicationStatusFieldUpdateOperationsInput = {
+  set?: $Enums.DiagramPublicationStatus
+}
+
 export type DiagramCreateNestedOneWithoutNodesInput = {
   create?: Prisma.XOR<Prisma.DiagramCreateWithoutNodesInput, Prisma.DiagramUncheckedCreateWithoutNodesInput>
   connectOrCreate?: Prisma.DiagramCreateOrConnectWithoutNodesInput
@@ -475,6 +545,9 @@ export type DiagramCreateWithoutProjectInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -487,6 +560,9 @@ export type DiagramUncheckedCreateWithoutProjectInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -529,6 +605,9 @@ export type DiagramScalarWhereInput = {
   projectId?: Prisma.UuidFilter<"Diagram"> | string
   name?: Prisma.StringFilter<"Diagram"> | string
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.StringNullableFilter<"Diagram"> | string | null
+  publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -538,6 +617,9 @@ export type DiagramCreateWithoutNodesInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -551,6 +633,9 @@ export type DiagramUncheckedCreateWithoutNodesInput = {
   projectId: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -578,6 +663,9 @@ export type DiagramUpdateWithoutNodesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -591,6 +679,9 @@ export type DiagramUncheckedUpdateWithoutNodesInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -602,6 +693,9 @@ export type DiagramCreateWithoutEdgesInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -615,6 +709,9 @@ export type DiagramUncheckedCreateWithoutEdgesInput = {
   projectId: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -642,6 +739,9 @@ export type DiagramUpdateWithoutEdgesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -655,6 +755,9 @@ export type DiagramUncheckedUpdateWithoutEdgesInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -666,6 +769,9 @@ export type DiagramCreateWithoutLayoutInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -679,6 +785,9 @@ export type DiagramUncheckedCreateWithoutLayoutInput = {
   projectId: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -706,6 +815,9 @@ export type DiagramUpdateWithoutLayoutInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -719,6 +831,9 @@ export type DiagramUncheckedUpdateWithoutLayoutInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -730,6 +845,9 @@ export type DiagramCreateManyProjectInput = {
   id?: string
   name: string
   description?: string | null
+  publicationStatus?: $Enums.DiagramPublicationStatus
+  publicId?: string | null
+  publishedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -739,6 +857,9 @@ export type DiagramUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -751,6 +872,9 @@ export type DiagramUncheckedUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -763,6 +887,9 @@ export type DiagramUncheckedUpdateManyWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -813,6 +940,9 @@ export type DiagramSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   projectId?: boolean
   name?: boolean
   description?: boolean
+  publicationStatus?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -828,6 +958,9 @@ export type DiagramSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   projectId?: boolean
   name?: boolean
   description?: boolean
+  publicationStatus?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -839,6 +972,9 @@ export type DiagramSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   projectId?: boolean
   name?: boolean
   description?: boolean
+  publicationStatus?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -850,12 +986,15 @@ export type DiagramSelectScalar = {
   projectId?: boolean
   name?: boolean
   description?: boolean
+  publicationStatus?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "previewImage" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
+export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "publicationStatus" | "publicId" | "publishedAt" | "previewImage" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
 export type DiagramInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   nodes?: boolean | Prisma.Diagram$nodesArgs<ExtArgs>
@@ -883,6 +1022,9 @@ export type $DiagramPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     projectId: string
     name: string
     description: string | null
+    publicationStatus: $Enums.DiagramPublicationStatus
+    publicId: string | null
+    publishedAt: Date | null
     previewImage: string | null
     createdAt: Date
     updatedAt: Date
@@ -1317,6 +1459,9 @@ export interface DiagramFieldRefs {
   readonly projectId: Prisma.FieldRef<"Diagram", 'String'>
   readonly name: Prisma.FieldRef<"Diagram", 'String'>
   readonly description: Prisma.FieldRef<"Diagram", 'String'>
+  readonly publicationStatus: Prisma.FieldRef<"Diagram", 'DiagramPublicationStatus'>
+  readonly publicId: Prisma.FieldRef<"Diagram", 'String'>
+  readonly publishedAt: Prisma.FieldRef<"Diagram", 'DateTime'>
   readonly previewImage: Prisma.FieldRef<"Diagram", 'String'>
   readonly createdAt: Prisma.FieldRef<"Diagram", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Diagram", 'DateTime'>

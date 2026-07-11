@@ -14,7 +14,10 @@ import { createBlankDiagram } from '../data/blankDiagram';
 import { useEditorStore } from '../store/editorStore';
 import type { EditorDiagram } from '../types/editor';
 
-export type DiagramMeta = Pick<EditorDiagram, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>;
+export type DiagramMeta = Pick<
+  EditorDiagram,
+  'id' | 'projectId' | 'createdAt' | 'updatedAt' | 'publicationStatus' | 'publicId' | 'publishedAt'
+>;
 
 export type AccessMeta = {
   workspaceName?: string;
@@ -127,10 +130,16 @@ export function useEditorData(diagramId: string | undefined) {
       projectId: diagram.projectId,
       createdAt: diagram.createdAt,
       updatedAt: diagram.updatedAt,
+      publicationStatus: diagram.publicationStatus,
+      publicId: diagram.publicId,
+      publishedAt: diagram.publishedAt,
     });
     replaceBoard(
       diagram.nodes,
-      diagram.edges.map((edge) => ({ ...edge, data: { ...edge.data, editable: canEdit } })),
+      diagram.edges.map((edge) => ({
+        ...edge,
+        data: { ...edge.data, editable: canEdit },
+      })),
     );
     setLoadState('ready');
   }, [

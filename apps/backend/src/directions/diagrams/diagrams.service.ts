@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { canPerform } from '../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../core/projects/projects.service';
 import { BlockPresetsService } from './block-presets/block-presets.service';
@@ -114,6 +115,60 @@ export class DiagramsService {
     await this.projectsService.touch(access.projectId);
   }
 
+  async publish(diagramId: string, userId: string) {
+    const access = await this.assertEditAccess(diagramId, userId);
+    if (access.publicationStatus === 'PUBLISHED' && access.publicId) {
+      return {
+        publicationStatus: access.publicationStatus,
+        publicId: access.publicId,
+        publishedAt: access.publishedAt,
+      };
+    }
+    const publication = await this.diagramsRepository.publish(
+      diagramId,
+      this.createPublicId(),
+    );
+    await this.projectsService.touch(access.projectId);
+    return publication;
+  }
+
+  async rotatePublicId(diagramId: string, userId: string) {
+    const access = await this.assertEditAccess(diagramId, userId);
+    const publication = await this.diagramsRepository.publish(
+      diagramId,
+      this.createPublicId(),
+    );
+    await this.projectsService.touch(access.projectId);
+    return publication;
+  }
+
+  async unpublish(diagramId: string, userId: string) {
+    const access = await this.assertEditAccess(diagramId, userId);
+    const publication = await this.diagramsRepository.unpublish(diagramId);
+    await this.projectsService.touch(access.projectId);
+    return publication;
+  }
+
+  async findPublished(publicId: string) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(publicId)) {
+      throw new NotFoundException('Published diagram not found');
+    }
+
+    const diagram =
+      await this.diagramsRepository.findPublishedByPublicId(publicId);
+    if (!diagram) {
+      throw new NotFoundException('Published diagram not found');
+    }
+    return {
+      ...diagram,
+      nodes: diagram.nodes.map(({ preset, ...node }) => ({
+        ...node,
+        presetIcon: preset?.icon ?? null,
+        presetAccent: preset?.accent ?? null,
+      })),
+    };
+  }
+
   async findManyForProject(projectId: string, userId: string) {
     await this.projectsService.assertAccess(projectId, userId);
 
@@ -146,6 +201,10 @@ export class DiagramsService {
     }
 
     return access;
+  }
+
+  private createPublicId() {
+    return randomBytes(32).toString('base64url');
   }
 
   // Целостность payload: дубли id и рёбра на несуществующие узлы — ошибка клиента,

@@ -33,6 +33,7 @@ import { EditorHeader } from '../components/EditorHeader';
 import { FlowPanel } from '../components/FlowPanel';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { PropertiesPanel } from '../components/PropertiesPanel';
+import { PublishDialog } from '../components/PublishDialog';
 import { SelectionBounds } from '../components/SelectionBounds';
 import { ShapeNode } from '../components/ShapeNode';
 import { StickyNode } from '../components/StickyNode';
@@ -87,6 +88,7 @@ export function EditorPage() {
   // Реконнект конца существующей связи: onConnectEnd не должен создавать новую связь.
   const reconnectingRef = useRef(false);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenu | null>(null);
   const [error, setError] = useState('');
 
@@ -309,7 +311,24 @@ export function EditorPage() {
         onSave={save}
         showProjectSettings={Boolean(project && canCreateProject(access.role))}
         onOpenProjectSettings={() => setIsProjectSettingsOpen(true)}
+        canPublish={Boolean(editable && diagramMeta.id)}
+        published={diagramMeta.publicationStatus === 'PUBLISHED'}
+        onOpenPublish={() => setIsPublishOpen(true)}
       />
+
+      {diagramMeta.id ? (
+        <PublishDialog
+          diagramId={diagramMeta.id}
+          publication={{
+            publicationStatus: diagramMeta.publicationStatus ?? 'DRAFT',
+            publicId: diagramMeta.publicId ?? null,
+            publishedAt: diagramMeta.publishedAt ?? null,
+          }}
+          open={isPublishOpen}
+          onOpenChange={setIsPublishOpen}
+          onPublicationChange={(publication) => setDiagramMeta({ ...diagramMeta, ...publication })}
+        />
+      ) : null}
 
       {project ? (
         <ProjectSettingsDialog

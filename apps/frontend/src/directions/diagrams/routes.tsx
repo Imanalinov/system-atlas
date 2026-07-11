@@ -14,15 +14,21 @@ export const diagramsRoutes: RouteObject = {
   children: [
     {
       // Layout направления — собственный ReactFlowProvider (в lazy-чанке вместе с React Flow).
-      lazy: async () => ({ Component: (await import('./DiagramsShell')).DiagramsShell }),
+      lazy: async () => ({
+        Component: (await import('./DiagramsShell')).DiagramsShell,
+      }),
       children: [
         {
           path: 'editor',
-          lazy: async () => ({ Component: (await import('./pages/EditorPage')).EditorPage }),
+          lazy: async () => ({
+            Component: (await import('./pages/EditorPage')).EditorPage,
+          }),
         },
         {
           path: 'editor/:diagramId',
-          lazy: async () => ({ Component: (await import('./pages/EditorPage')).EditorPage }),
+          lazy: async () => ({
+            Component: (await import('./pages/EditorPage')).EditorPage,
+          }),
         },
         {
           path: ':diagramId',
@@ -31,6 +37,21 @@ export const diagramsRoutes: RouteObject = {
           }),
         },
       ],
+    },
+  ],
+};
+
+export const publicDiagramRoute: RouteObject = {
+  path: 'p',
+  lazy: async () => ({
+    Component: (await import('./DiagramsShell')).DiagramsShell,
+  }),
+  children: [
+    {
+      path: ':publicId',
+      lazy: async () => ({
+        Component: (await import('./pages/PublicDiagramPage')).PublicDiagramPage,
+      }),
     },
   ],
 };

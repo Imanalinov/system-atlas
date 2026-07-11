@@ -55,8 +55,7 @@ export const en = {
       renameTitle: 'Rename workspace',
       delete: 'Delete workspace',
       deleteTitle: 'Delete workspace?',
-      deleteDescription:
-        'All projects and diagrams of "{{name}}" will be permanently deleted.',
+      deleteDescription: 'All projects and diagrams of "{{name}}" will be permanently deleted.',
       deleteConfirm: 'Delete',
       lastWorkspaceHint: 'The last workspace cannot be deleted',
     },
@@ -95,8 +94,7 @@ export const en = {
       delete: 'Delete project',
       renameTitle: 'Rename project',
       deleteTitle: 'Delete project',
-      deleteDescription:
-        'Deleting a project is irreversible: its diagrams are deleted with it.',
+      deleteDescription: 'Deleting a project is irreversible: its diagrams are deleted with it.',
       deleting: 'Deleting...',
     },
     projectSettings: {
@@ -107,8 +105,7 @@ export const en = {
       descriptionPlaceholder: 'Optional description',
       nameRequired: 'Project name cannot be empty',
       dangerZone: 'Danger zone',
-      deleteWarning:
-        'Deleting a project is irreversible: its diagrams are deleted with it.',
+      deleteWarning: 'Deleting a project is irreversible: its diagrams are deleted with it.',
       delete: 'Delete project',
       confirmDelete: 'Confirm delete',
       deleting: 'Deleting...',
@@ -213,8 +210,7 @@ export const en = {
       statusUnsaved: 'Unsaved changes',
       saveRequiresProject: 'Create the diagram inside a project before saving.',
       unsavedTitle: 'Unsaved changes',
-      unsavedDescription:
-        'This diagram has unsaved changes. If you leave now, they will be lost.',
+      unsavedDescription: 'This diagram has unsaved changes. If you leave now, they will be lost.',
       unsavedLeave: 'Leave without saving',
       collapsePanel: 'Collapse panel',
       expandPanel: 'Expand panel',
@@ -291,6 +287,23 @@ export const en = {
     fields: {
       enabled: 'Enabled',
       selectPlaceholder: 'Select value',
+    },
+    publication: {
+      title: 'Publish diagram',
+      publish: 'Publish',
+      publishing: 'Publishing...',
+      published: 'Published',
+      draftWarning:
+        'Publishing makes this diagram available to anyone with the link. Check it for sensitive information first.',
+      publishedDescription:
+        'Anyone with the public link can view the current saved version of this diagram.',
+      publicLink: 'Public link',
+      embedCode: 'Embed code',
+      copy: 'Copy',
+      copied: 'Copied',
+      open: 'Open public view',
+      rotate: 'Rotate link',
+      unpublish: 'Unpublish',
     },
     presets: {
       eyebrow: 'Workspace settings',

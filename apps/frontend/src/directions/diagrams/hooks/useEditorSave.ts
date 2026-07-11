@@ -76,13 +76,18 @@ export function useEditorSave({
         projectId: saved.projectId ?? diagramMeta.projectId,
         createdAt: saved.createdAt,
         updatedAt: saved.updatedAt,
+        publicationStatus: saved.publicationStatus,
+        publicId: saved.publicId,
+        publishedAt: saved.publishedAt,
       });
       setTitle(saved.title);
       useEditorStore.getState().markSaved();
       setSavedOnce(true);
 
       if (diagramMeta.projectId) {
-        queryClient.invalidateQueries({ queryKey: diagramsKeys.list(diagramMeta.projectId) });
+        queryClient.invalidateQueries({
+          queryKey: diagramsKeys.list(diagramMeta.projectId),
+        });
       }
 
       // Preview снимаем после ответа сервера, вне критического пути save (аудит, п.24).
@@ -97,7 +102,18 @@ export function useEditorSave({
     } catch (caught) {
       onError(getFriendlyErrorMessage(caught));
     }
-  }, [diagramId, diagramMeta, mutateAsync, navigate, onError, queryClient, setDiagramMeta, setTitle, t, title]);
+  }, [
+    diagramId,
+    diagramMeta,
+    mutateAsync,
+    navigate,
+    onError,
+    queryClient,
+    setDiagramMeta,
+    setTitle,
+    t,
+    title,
+  ]);
 
   return {
     save,

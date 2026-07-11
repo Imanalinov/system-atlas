@@ -7,8 +7,10 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   DiagramDetail,
+  DiagramPublication,
   EdgeColor,
   EditorDiagram,
+  PublicDiagramDetail,
   ShapeKind,
   StickyColor,
 } from '../types/editor';
@@ -95,6 +97,9 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   previewImage: detail.previewImage ?? undefined,
   createdAt: detail.createdAt,
   updatedAt: detail.updatedAt,
+  publicationStatus: detail.publicationStatus,
+  publicId: detail.publicId,
+  publishedAt: detail.publishedAt,
   nodes: detail.nodes.map((node) => {
     // Текст-нода (kind='text') — отдельный nodeType; специфика лежит в metadata (#18 шаг 4).
     if (node.metadata?.kind === 'text') {
@@ -107,8 +112,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           text: typeof node.metadata?.text === 'string' ? node.metadata.text : node.title,
           fontSize:
             typeof node.metadata?.fontSize === 'number' ? node.metadata.fontSize : undefined,
-          align:
-            align === 'left' || align === 'center' || align === 'right' ? align : undefined,
+          align: align === 'left' || align === 'center' || align === 'right' ? align : undefined,
         },
       };
     }
@@ -181,9 +185,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     data: {
       label: edge.label ?? undefined,
       labelPosition:
-        typeof edge.metadata?.labelPosition === 'number'
-          ? edge.metadata.labelPosition
-          : undefined,
+        typeof edge.metadata?.labelPosition === 'number' ? edge.metadata.labelPosition : undefined,
       // Авто-привязка концов: отсутствие ключей = фиксированные стороны (старые связи).
       sourceAuto: edge.metadata?.sourceAuto === true ? true : undefined,
       targetAuto: edge.metadata?.targetAuto === true ? true : undefined,
@@ -193,10 +195,8 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       color: EDGE_COLOR_KEYS.includes(edge.metadata?.color as EdgeColor)
         ? (edge.metadata?.color as EdgeColor)
         : undefined,
-      flowOrder:
-        typeof edge.metadata?.flowOrder === 'number' ? edge.metadata.flowOrder : undefined,
-      flowTitle:
-        typeof edge.metadata?.flowTitle === 'string' ? edge.metadata.flowTitle : undefined,
+      flowOrder: typeof edge.metadata?.flowOrder === 'number' ? edge.metadata.flowOrder : undefined,
+      flowTitle: typeof edge.metadata?.flowTitle === 'string' ? edge.metadata.flowTitle : undefined,
       flowDescription:
         typeof edge.metadata?.flowDescription === 'string'
           ? edge.metadata.flowDescription
@@ -359,3 +359,63 @@ export async function saveDiagram(
   });
   return fromDetail(detail);
 }
+
+export const publishDiagram = (diagramId: string) =>
+  apiRequest<DiagramPublication>(`/diagrams/${diagramId}/publication`, {
+    method: 'POST',
+  });
+
+export const rotateDiagramPublicId = (diagramId: string) =>
+  apiRequest<DiagramPublication>(`/diagrams/${diagramId}/publication/rotate`, {
+    method: 'POST',
+  });
+
+export const unpublishDiagram = (diagramId: string) =>
+  apiRequest<DiagramPublication>(`/diagrams/${diagramId}/publication`, {
+    method: 'DELETE',
+  });
+
+export const getPublishedDiagram = (publicId: string) =>
+  apiRequest<PublicDiagramDetail>(`/public/diagrams/${encodeURIComponent(publicId)}`, {
+    skipAuth: true,
+  });
+
+export const fromPublicDetail = (detail: PublicDiagramDetail) => {
+  const diagram = fromDetail({
+    id: '',
+    projectId: '',
+    name: detail.name,
+    publicationStatus: 'PUBLISHED',
+    createdAt: '',
+    updatedAt: '',
+    nodes: detail.nodes.map((node) => ({
+      ...node,
+      diagramId: '',
+      createdAt: '',
+      updatedAt: '',
+    })),
+    edges: detail.edges.map((edge) => ({
+      ...edge,
+      diagramId: '',
+      createdAt: '',
+      updatedAt: '',
+    })),
+  });
+
+  return {
+    ...diagram,
+    nodes: diagram.nodes.map((node, index) => {
+      const publicNode = detail.nodes[index];
+      return node.type === 'diagramNode'
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              presetIcon: publicNode?.presetIcon ?? undefined,
+              presetAccent: publicNode?.presetAccent ?? undefined,
+            },
+          }
+        : node;
+    }),
+  };
+};

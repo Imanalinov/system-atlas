@@ -38,6 +38,14 @@ export const ProjectType = {
 export type ProjectType = (typeof ProjectType)[keyof typeof ProjectType]
 
 
+export const DiagramPublicationStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED'
+} as const
+
+export type DiagramPublicationStatus = (typeof DiagramPublicationStatus)[keyof typeof DiagramPublicationStatus]
+
+
 export const BlockFieldType = {
   TEXT: 'TEXT',
   LONG_TEXT: 'LONG_TEXT',

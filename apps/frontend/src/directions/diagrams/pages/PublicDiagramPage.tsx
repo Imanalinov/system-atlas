@@ -1,0 +1,94 @@
+// Отвечает за публичный view-only рендер опубликованной диаграммы без workspace-данных и editor controls.
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Hexagon } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
+import { getPublishedDiagram, fromPublicDetail } from '../api/diagrams';
+import { DiagramNode } from '../components/DiagramNode';
+import { LabeledEdge } from '../components/LabeledEdge';
+import { ShapeNode } from '../components/ShapeNode';
+import { StickyNode } from '../components/StickyNode';
+import { TextNode } from '../components/TextNode';
+import { withEdgeMarkerColors } from '../presets/edgeColors';
+import { EditableProvider } from '../presets/editableContext';
+import { PresetsProvider } from '../presets/presetsContext';
+import { useTheme } from '@/shared/ui/theme-provider';
+
+const nodeTypes = {
+  diagramNode: DiagramNode,
+  textNode: TextNode,
+  stickyNode: StickyNode,
+  shapeNode: ShapeNode,
+};
+const edgeTypes = { labeled: LabeledEdge };
+
+export function PublicDiagramPage() {
+  const { publicId = '' } = useParams();
+  const { resolvedTheme } = useTheme();
+  const query = useQuery({
+    queryKey: ['public-diagram', publicId],
+    queryFn: () => getPublishedDiagram(publicId),
+    enabled: Boolean(publicId),
+    retry: false,
+  });
+  const diagram = useMemo(() => (query.data ? fromPublicDetail(query.data) : null), [query.data]);
+  const edges = useMemo(
+    () =>
+      (diagram?.edges ?? []).map((edge) =>
+        withEdgeMarkerColors({ ...edge, data: { ...edge.data, editable: false } }, resolvedTheme),
+      ),
+    [diagram?.edges, resolvedTheme],
+  );
+
+  if (query.isPending) {
+    return <main className="grid h-screen place-items-center text-sm">Loading diagram…</main>;
+  }
+
+  if (query.isError || !diagram) {
+    return (
+      <main className="grid h-screen place-items-center px-6 text-center">
+        <div>
+          <h1 className="text-xl font-semibold">Diagram unavailable</h1>
+          <p className="text-muted-foreground mt-2 text-sm">
+            This link is invalid or the diagram is no longer published.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <EditableProvider value={false}>
+      <PresetsProvider value={new Map()}>
+        <main className="bg-background flex h-screen flex-col">
+          <header className="flex items-center gap-3 border-b px-4 py-3">
+            <h1 className="truncate text-sm font-semibold">{diagram.title}</h1>
+          </header>
+          <AtlasCanvas
+            nodes={diagram.nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            elementsSelectable={false}
+            selectionOnDrag={false}
+            fitView
+            fitViewOptions={{ padding: 0.18 }}
+            showMiniMap={false}
+          />
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="bg-background/90 text-foreground absolute right-3 bottom-3 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium shadow-sm"
+          >
+            <Hexagon className="size-3.5" />
+            System Atlas
+          </a>
+        </main>
+      </PresetsProvider>
+    </EditableProvider>
+  );
+}

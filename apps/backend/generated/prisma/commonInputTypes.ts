@@ -280,6 +280,23 @@ export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
 }
 
+export type EnumDiagramPublicationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DiagramPublicationStatus | Prisma.EnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel> | $Enums.DiagramPublicationStatus
+}
+
+export type EnumDiagramPublicationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DiagramPublicationStatus | Prisma.EnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDiagramPublicationStatusWithAggregatesFilter<$PrismaModel> | $Enums.DiagramPublicationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel>
+}
+
 export type FloatFilter<$PrismaModel = never> = {
   equals?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   in?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel>
@@ -648,6 +665,23 @@ export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumDiagramPublicationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DiagramPublicationStatus | Prisma.EnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel> | $Enums.DiagramPublicationStatus
+}
+
+export type NestedEnumDiagramPublicationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DiagramPublicationStatus | Prisma.EnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DiagramPublicationStatus[] | Prisma.ListEnumDiagramPublicationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDiagramPublicationStatusWithAggregatesFilter<$PrismaModel> | $Enums.DiagramPublicationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDiagramPublicationStatusFilter<$PrismaModel>
 }
 
 export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {

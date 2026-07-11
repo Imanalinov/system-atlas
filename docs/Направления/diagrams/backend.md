@@ -332,6 +332,16 @@ Frontend-гейты используются только для UX и не сч
 
 Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed, guest drafts, хранению чувствительных данных и auditability ключевых действий.
 
+## Diagram publishing
+
+- `Diagram` хранит `publicationStatus: DRAFT | PUBLISHED`, nullable unique `publicId` и `publishedAt`; новая диаграмма всегда `DRAFT`. Миграция — `20260711120000_diagram_publication`.
+- `POST /diagrams/:diagramId/publication` — явно публикует диаграмму; повторный publish идемпотентен и не меняет ссылку.
+- `POST /diagrams/:diagramId/publication/rotate` — выдаёт новый 256-bit base64url `publicId`, старая ссылка перестаёт работать.
+- `DELETE /diagrams/:diagramId/publication` — переводит диаграмму в `DRAFT` и удаляет public identifier.
+- Все три мутации требуют auth и `editDiagrams`; не-участник получает `404`, роль без права — `403`.
+- `GET /public/diagrams/:publicId` не требует auth, но возвращает только `PUBLISHED` диаграмму и только allowlist-контент canvas. `projectId`, workspace/project metadata, preview и служебные timestamps нод/связей в public response не попадают.
+- CSP/frame policy для production embed остаётся открытым launch-пунктом в [launch-plan.md](launch-plan.md).
+
 ## Cron Tasks
 
 - Документировать каждую согласованную scheduled backend task в этом разделе перед реализацией.

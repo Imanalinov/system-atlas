@@ -34,6 +34,7 @@ import { RenameDiagramDto } from './dto/rename-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
 import {
   DiagramDetailResponseDto,
+  DiagramPublicationResponseDto,
   DiagramResponseDto,
 } from './dto/diagram-response.dto';
 
@@ -92,7 +93,8 @@ export class DiagramsController {
   @ApiOperation({ summary: 'Replace diagram content (nodes, edges, layout)' })
   @ApiOkResponse({ type: DiagramDetailResponseDto })
   @ApiConflictResponse({
-    description: 'Diagram was modified concurrently (expectedUpdatedAt mismatch)',
+    description:
+      'Diagram was modified concurrently (expectedUpdatedAt mismatch)',
   })
   replaceContent(
     @UuidV7Param('diagramId') diagramId: string,
@@ -130,5 +132,37 @@ export class DiagramsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.remove(diagramId, request.user.id);
+  }
+
+  @Post('diagrams/:diagramId/publication')
+  @ApiOperation({ summary: 'Publish diagram and issue a public id' })
+  @ApiOkResponse({ type: DiagramPublicationResponseDto })
+  publish(
+    @UuidV7Param('diagramId') diagramId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.publish(diagramId, request.user.id);
+  }
+
+  @Post('diagrams/:diagramId/publication/rotate')
+  @ApiOperation({
+    summary: 'Rotate public id and invalidate the previous link',
+  })
+  @ApiOkResponse({ type: DiagramPublicationResponseDto })
+  rotatePublicId(
+    @UuidV7Param('diagramId') diagramId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.rotatePublicId(diagramId, request.user.id);
+  }
+
+  @Delete('diagrams/:diagramId/publication')
+  @ApiOperation({ summary: 'Unpublish diagram and invalidate its public link' })
+  @ApiOkResponse({ type: DiagramPublicationResponseDto })
+  unpublish(
+    @UuidV7Param('diagramId') diagramId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.unpublish(diagramId, request.user.id);
   }
 }

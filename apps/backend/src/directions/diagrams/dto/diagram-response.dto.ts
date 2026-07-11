@@ -17,8 +17,18 @@ export class DiagramResponseDto {
   })
   description?: string | null;
 
+  @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
+  publicationStatus: 'DRAFT' | 'PUBLISHED';
+
+  @ApiPropertyOptional({ nullable: true })
+  publicId?: string | null;
+
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  publishedAt?: Date | null;
+
   @ApiPropertyOptional({
-    description: 'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
+    description:
+      'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
     nullable: true,
   })
   previewImage?: string | null;
@@ -143,4 +153,86 @@ export class DiagramDetailResponseDto extends DiagramResponseDto {
 
   @ApiProperty({ type: [DiagramEdgeResponseDto] })
   edges: DiagramEdgeResponseDto[];
+}
+
+export class DiagramPublicationResponseDto {
+  @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
+  publicationStatus: 'DRAFT' | 'PUBLISHED';
+
+  @ApiPropertyOptional({ nullable: true })
+  publicId: string | null;
+
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  publishedAt: Date | null;
+}
+
+export class PublicDiagramNodeResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  presetId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  presetIcon?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  presetAccent?: string | null;
+
+  @ApiProperty()
+  type: string;
+
+  @ApiProperty()
+  title: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  description?: string | null;
+
+  @ApiProperty()
+  positionX: number;
+
+  @ApiProperty()
+  positionY: number;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  metadata?: Record<string, unknown> | null;
+}
+
+export class PublicDiagramEdgeResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid' })
+  sourceNodeId: string;
+
+  @ApiProperty({ format: 'uuid' })
+  targetNodeId: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  label?: string | null;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  metadata?: Record<string, unknown> | null;
+}
+
+export class PublicDiagramResponseDto {
+  @ApiProperty()
+  name: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  description?: string | null;
+
+  @ApiProperty({ type: [PublicDiagramNodeResponseDto] })
+  nodes: PublicDiagramNodeResponseDto[];
+
+  @ApiProperty({ type: [PublicDiagramEdgeResponseDto] })
+  edges: PublicDiagramEdgeResponseDto[];
 }

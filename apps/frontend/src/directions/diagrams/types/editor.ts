@@ -3,21 +3,10 @@
 import type { Edge, Node } from '@xyflow/react';
 
 // Каноничная генеричная таксономия типов блоков (вместо payment-видов).
-export type DiagramNodeKind =
-  | 'service'
-  | 'database'
-  | 'external'
-  | 'component'
-  | 'queue'
-  | 'actor';
+export type DiagramNodeKind = 'service' | 'database' | 'external' | 'component' | 'queue' | 'actor';
 
 // Инструмент редактора-доски (см. backlog #18): connector остаётся handle-based без отдельного режима.
-export type EditorTool =
-  | 'select'
-  | 'hand'
-  | 'text'
-  | 'sticky'
-  | 'connector';
+export type EditorTool = 'select' | 'hand' | 'text' | 'sticky' | 'connector';
 
 export type DiagramCanvasLayout = {
   id: string;
@@ -60,6 +49,9 @@ export type DiagramDetail = {
   projectId: string;
   name: string;
   description?: string | null;
+  publicationStatus: 'DRAFT' | 'PUBLISHED';
+  publicId?: string | null;
+  publishedAt?: string | null;
   previewImage?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -71,6 +63,9 @@ export type DiagramDetail = {
 export type CanvasNodeData = Record<string, unknown> & {
   // Ссылка на пресет блока; иконка/акцент/поля резолвятся из пресета live по presetId.
   presetId?: string;
+  // Public view получает только safe visual snapshot без приватной схемы пресета.
+  presetIcon?: string;
+  presetAccent?: string;
   // Ключ пресета (denormalized) — фолбэк, если пресет не найден.
   type: string;
   title: string;
@@ -116,11 +111,7 @@ export type CanvasShapeData = Record<string, unknown> & {
 export type CanvasShapeNode = Node<CanvasShapeData, 'shapeNode'>;
 
 // Каноничная нода доски — дискриминированное объединение по nodeType.
-export type CanvasFlowNode =
-  | CanvasBlockNode
-  | CanvasTextNode
-  | CanvasStickyNode
-  | CanvasShapeNode;
+export type CanvasFlowNode = CanvasBlockNode | CanvasTextNode | CanvasStickyNode | CanvasShapeNode;
 
 // Точка перегиба связи в координатах полотна (flow coordinates).
 export type CanvasEdgePoint = {
@@ -175,4 +166,28 @@ export type EditorDiagram = {
   previewImage?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  publicationStatus?: 'DRAFT' | 'PUBLISHED';
+  publicId?: string | null;
+  publishedAt?: string | null;
+};
+
+export type DiagramPublication = {
+  publicationStatus: 'DRAFT' | 'PUBLISHED';
+  publicId: string | null;
+  publishedAt: string | null;
+};
+
+export type PublicDiagramDetail = {
+  name: string;
+  description?: string | null;
+  nodes: Array<
+    Pick<
+      DiagramNode,
+      'id' | 'presetId' | 'type' | 'title' | 'description' | 'positionX' | 'positionY' | 'metadata'
+    > & {
+      presetIcon?: string | null;
+      presetAccent?: string | null;
+    }
+  >;
+  edges: Array<Pick<DiagramEdge, 'id' | 'sourceNodeId' | 'targetNodeId' | 'label' | 'metadata'>>;
 };

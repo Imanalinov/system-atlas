@@ -19,8 +19,8 @@ export function DiagramNode({ id, data, selected }: NodeProps<CanvasBlockNode>) 
   const { t } = useTranslation('diagrams');
   // Иконка и акцент берутся из пресета (live по presetId), с фолбэком на дефолт.
   const preset = usePreset(data.presetId);
-  const Icon = resolveBlockIcon(preset?.icon);
-  const accent = resolveBlockAccent(preset?.accent);
+  const Icon = resolveBlockIcon(preset?.icon ?? data.presetIcon);
+  const accent = resolveBlockAccent(preset?.accent ?? data.presetAccent);
   const editable = useCanvasEditable();
   // Активная протяжка связи: хэндлы видны на всех блоках как цели для дропа.
   const connection = useConnection();

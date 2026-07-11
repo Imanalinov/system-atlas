@@ -1,6 +1,6 @@
 // Отвечает за шапку редактора: заголовок диаграммы, статус, undo/redo, save и настройки проекта.
 
-import { Hexagon, Lock, Redo2, Save, Settings, Undo2 } from 'lucide-react';
+import { Globe2, Hexagon, Lock, Redo2, Save, Settings, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '@/shared/ui/button';
@@ -20,6 +20,9 @@ type EditorHeaderProps = {
   onSave: () => void;
   showProjectSettings: boolean;
   onOpenProjectSettings: () => void;
+  canPublish: boolean;
+  published: boolean;
+  onOpenPublish: () => void;
 };
 
 export function EditorHeader({
@@ -33,6 +36,9 @@ export function EditorHeader({
   onSave,
   showProjectSettings,
   onOpenProjectSettings,
+  canPublish,
+  published,
+  onOpenPublish,
 }: EditorHeaderProps) {
   const { t } = useTranslation('diagrams');
   const undo = useEditorStore((state) => state.undo);
@@ -117,6 +123,12 @@ export function EditorHeader({
             onClick={onOpenProjectSettings}
           >
             <Settings />
+          </Button>
+        ) : null}
+        {canPublish ? (
+          <Button variant={published ? 'secondary' : 'default'} size="sm" onClick={onOpenPublish}>
+            <Globe2 />
+            {published ? t('publication.published') : t('publication.publish')}
           </Button>
         ) : null}
         <ThemeToggle />

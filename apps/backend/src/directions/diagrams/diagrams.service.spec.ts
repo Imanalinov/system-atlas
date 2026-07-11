@@ -52,6 +52,9 @@ describe('DiagramsService', () => {
       | 'findByIdForUser'
       | 'findAccessById'
       | 'replaceContent'
+      | 'publish'
+      | 'unpublish'
+      | 'findPublishedByPublicId'
     >
   >;
   let projectsService: jest.Mocked<
@@ -70,6 +73,9 @@ describe('DiagramsService', () => {
             updatedAt: new Date('2026-07-01T10:00:00.000Z'),
             workspaceId: 'workspace-id',
             role,
+            publicationStatus: 'DRAFT',
+            publicId: null,
+            publishedAt: null,
           } as never)
         : null,
     );
@@ -82,6 +88,9 @@ describe('DiagramsService', () => {
       findByIdForUser: jest.fn(),
       findAccessById: jest.fn(),
       replaceContent: jest.fn(),
+      publish: jest.fn(),
+      unpublish: jest.fn(),
+      findPublishedByPublicId: jest.fn(),
     };
     projectsService = {
       assertAccess: jest.fn(),
@@ -241,6 +250,64 @@ describe('DiagramsService', () => {
       await expect(
         service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('publication', () => {
+    it('publishes after edit access and returns a random public id', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+      repository.publish.mockResolvedValue({
+        publicationStatus: 'PUBLISHED',
+        publicId: 'published-id',
+        publishedAt: new Date(),
+      } as never);
+
+      const result = await service.publish('diagram-id', 'user-id');
+
+      expect(result.publicationStatus).toBe('PUBLISHED');
+      expect(result.publicId).toBe('published-id');
+      expect(repository.publish).toHaveBeenCalledWith(
+        'diagram-id',
+        expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      );
+      expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    });
+
+    it('unpublishes and invalidates the public id', async () => {
+      mockAccess(WorkspaceRole.ADMIN);
+      repository.unpublish.mockResolvedValue({
+        publicationStatus: 'DRAFT',
+        publicId: null,
+        publishedAt: null,
+      } as never);
+
+      await expect(service.unpublish('diagram-id', 'user-id')).resolves.toEqual(
+        expect.objectContaining({ publicationStatus: 'DRAFT', publicId: null }),
+      );
+      expect(repository.unpublish).toHaveBeenCalledWith('diagram-id');
+    });
+
+    it('returns only an actually published diagram for a valid public id', async () => {
+      const publicId = 'a'.repeat(43);
+      repository.findPublishedByPublicId.mockResolvedValue({
+        name: 'Flow',
+        nodes: [],
+        edges: [],
+      } as never);
+
+      await expect(service.findPublished(publicId)).resolves.toEqual({
+        name: 'Flow',
+        nodes: [],
+        edges: [],
+      });
+      expect(repository.findPublishedByPublicId).toHaveBeenCalledWith(publicId);
+    });
+
+    it('hides malformed public ids', async () => {
+      await expect(service.findPublished('short')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.findPublishedByPublicId).not.toHaveBeenCalled();
     });
   });
 });

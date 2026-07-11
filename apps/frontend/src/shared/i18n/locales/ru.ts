@@ -57,8 +57,7 @@ export const ru: typeof en = {
       renameTitle: 'Переименовать workspace',
       delete: 'Удалить workspace',
       deleteTitle: 'Удалить workspace?',
-      deleteDescription:
-        'Все проекты и диаграммы workspace «{{name}}» будут удалены безвозвратно.',
+      deleteDescription: 'Все проекты и диаграммы workspace «{{name}}» будут удалены безвозвратно.',
       deleteConfirm: 'Удалить',
       lastWorkspaceHint: 'Нельзя удалить последний workspace',
     },
@@ -97,8 +96,7 @@ export const ru: typeof en = {
       delete: 'Удалить проект',
       renameTitle: 'Переименовать проект',
       deleteTitle: 'Удалить проект',
-      deleteDescription:
-        'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
+      deleteDescription: 'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
       deleting: 'Удаляем...',
     },
     projectSettings: {
@@ -109,8 +107,7 @@ export const ru: typeof en = {
       descriptionPlaceholder: 'Необязательное описание',
       nameRequired: 'Название проекта не может быть пустым',
       dangerZone: 'Опасная зона',
-      deleteWarning:
-        'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
+      deleteWarning: 'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
       delete: 'Удалить проект',
       confirmDelete: 'Подтвердить удаление',
       deleting: 'Удаляем...',
@@ -261,7 +258,8 @@ export const ru: typeof en = {
       markerNone: 'Нет',
       markerArrow: 'Стрелка',
       markerArrowClosed: 'Закрытая стрелка',
-      reconnectHint: 'Перетащите конец стрелки на другую сторону или блок — этот конец зафиксируется.',
+      reconnectHint:
+        'Перетащите конец стрелки на другую сторону или блок — этот конец зафиксируется.',
       attachment: 'Привязка',
       attachmentAuto: 'Авто (следует за блоками)',
       attachmentFixed: 'Фиксированные стороны',
@@ -292,6 +290,23 @@ export const ru: typeof en = {
     fields: {
       enabled: 'Включено',
       selectPlaceholder: 'Выберите значение',
+    },
+    publication: {
+      title: 'Публикация диаграммы',
+      publish: 'Опубликовать',
+      publishing: 'Публикуем...',
+      published: 'Опубликовано',
+      draftWarning:
+        'После публикации диаграмма будет доступна всем, у кого есть ссылка. Сначала проверьте, что в ней нет чувствительных данных.',
+      publishedDescription:
+        'Любой пользователь с публичной ссылкой может просматривать текущую сохранённую версию.',
+      publicLink: 'Публичная ссылка',
+      embedCode: 'Код для встраивания',
+      copy: 'Копировать',
+      copied: 'Скопировано',
+      open: 'Открыть публичный вид',
+      rotate: 'Заменить ссылку',
+      unpublish: 'Снять с публикации',
     },
     presets: {
       eyebrow: 'Настройки workspace',

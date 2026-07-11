@@ -142,6 +142,78 @@ export class DiagramsRepository {
     });
   }
 
+  publish(diagramId: string, publicId: string) {
+    return this.prisma.diagram.update({
+      where: { id: diagramId },
+      data: {
+        publicationStatus: 'PUBLISHED',
+        publicId,
+        publishedAt: new Date(),
+      },
+      select: {
+        publicationStatus: true,
+        publicId: true,
+        publishedAt: true,
+      },
+    });
+  }
+
+  unpublish(diagramId: string) {
+    return this.prisma.diagram.update({
+      where: { id: diagramId },
+      data: {
+        publicationStatus: 'DRAFT',
+        publicId: null,
+        publishedAt: null,
+      },
+      select: {
+        publicationStatus: true,
+        publicId: true,
+        publishedAt: true,
+      },
+    });
+  }
+
+  findPublishedByPublicId(publicId: string) {
+    return this.prisma.diagram.findFirst({
+      where: {
+        publicId,
+        publicationStatus: 'PUBLISHED',
+      },
+      select: {
+        name: true,
+        description: true,
+        nodes: {
+          select: {
+            id: true,
+            presetId: true,
+            type: true,
+            title: true,
+            description: true,
+            positionX: true,
+            positionY: true,
+            metadata: true,
+            preset: {
+              select: {
+                icon: true,
+                accent: true,
+              },
+            },
+          },
+        },
+        edges: {
+          select: {
+            id: true,
+            sourceNodeId: true,
+            targetNodeId: true,
+            label: true,
+            metadata: true,
+          },
+        },
+      },
+    });
+  }
+
   findManyForProject(projectId: string) {
     return this.prisma.diagram.findMany({
       where: { projectId },
@@ -189,6 +261,9 @@ export class DiagramsRepository {
         id: true,
         projectId: true,
         updatedAt: true,
+        publicationStatus: true,
+        publicId: true,
+        publishedAt: true,
         project: {
           select: {
             workspaceId: true,
@@ -213,6 +288,9 @@ export class DiagramsRepository {
       id: diagram.id,
       projectId: diagram.projectId,
       updatedAt: diagram.updatedAt,
+      publicationStatus: diagram.publicationStatus,
+      publicId: diagram.publicId,
+      publishedAt: diagram.publishedAt,
       workspaceId: diagram.project.workspaceId,
       role: diagram.project.workspace.members[0]?.role,
     };

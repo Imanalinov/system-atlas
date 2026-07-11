@@ -6,7 +6,7 @@ import { authRoutes } from '@/modules/auth/routes';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 import { mainRoutes } from '@/modules/core/routes';
 import { HomeRedirectPage } from '@/modules/core/pages/HomeRedirectPage';
-import { diagramsRoutes } from '@/directions/diagrams/routes';
+import { diagramsRoutes, publicDiagramRoute } from '@/directions/diagrams/routes';
 
 export const router: ReturnType<typeof createBrowserRouter> = createBrowserRouter([
   {
@@ -24,6 +24,7 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
       authRoutes,
       mainRoutes,
       diagramsRoutes,
+      publicDiagramRoute,
     ],
   },
 ]);

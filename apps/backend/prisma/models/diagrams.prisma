@@ -7,6 +7,9 @@ model Diagram {
   project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name        String
   description String?
+  publicationStatus DiagramPublicationStatus @default(DRAFT)
+  publicId           String?                  @unique
+  publishedAt       DateTime?
   // Снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта.
   previewImage String?             @db.Text
   nodes       DiagramNode[]
@@ -16,6 +19,14 @@ model Diagram {
   updatedAt   DateTime             @updatedAt
 
   @@index([projectId])
+  @@schema("diagrams")
+}
+
+/// Явный статус публикации: новая диаграмма всегда остаётся приватным draft.
+enum DiagramPublicationStatus {
+  DRAFT
+  PUBLISHED
+
   @@schema("diagrams")
 }
 

@@ -392,6 +392,16 @@ React Flow как слой рендера:
 - Палитра: избранное. Каждый элемент палитры имеет звёздочку-тогл (`Star`); избранные пресеты собираются в отдельную группу **Favorites** сверху палитры (пресет остаётся и в своём сегменте). Избранное **per-user** на backend (`isFavorite` в ответе пресетов; `addBlockPresetFavorite`/`removeBlockPresetFavorite` в `api/blockPresets.ts`, см. [backend.md](backend.md)); тогл оптимистичный, откатывается при ошибке. Звезда видна всегда у избранного и по hover у остальных.
 - Страница менеджера встроена в settings-шелл `core`: маршрут `/main/workspaces/:id/settings/block-presets` и пункт сайдбара объявлены в `modules/core` и импортируют страницу из `directions/diagrams` (единичная composition-связь в роутере, не бизнес-логика в core).
 
+## Публикация и public view
+
+- В шапке сохранённой редактируемой диаграммы есть явная кнопка `Publish`; `VIEWER` не видит publish controls.
+- `components/PublishDialog.tsx` предупреждает о пубичности, показывает public URL и iframe-сниппет, копирует их, открывает public view, ротирует ссылку и снимает диаграмму с публикации.
+- Пубичный route `/p/:publicId` живёт вне `RequireAuth`, лениво грузит React Flow и рисует тот же canvas в view-only режиме с `fitView`, без editor panels и workspace-метаданных.
+- В public view есть loading и общее unavailable-состояние для invalid/unpublished ссылки, а также Free-plan branding справа снизу.
+- Визуальный preview iframe в publish-диалоге, mobile QA и production CSP пока остаются открытыми пунктами [launch-plan.md](launch-plan.md).
+
+---
+
 ## Workspace product launcher
 
 Принятое решение:
