@@ -299,6 +299,7 @@ export const en = {
         'Anyone with the public link can view the current saved version of this diagram.',
       publicLink: 'Public link',
       embedCode: 'Embed code',
+      previewTitle: 'Published diagram preview',
       copy: 'Copy',
       copied: 'Copied',
       open: 'Open public view',

@@ -42,12 +42,12 @@ export function PublicDiagramPage() {
   );
 
   if (query.isPending) {
-    return <main className="grid h-screen place-items-center text-sm">Loading diagram…</main>;
+    return <main className="grid h-dvh place-items-center text-sm">Loading diagram…</main>;
   }
 
   if (query.isError || !diagram) {
     return (
-      <main className="grid h-screen place-items-center px-6 text-center">
+      <main className="grid h-dvh place-items-center px-6 text-center">
         <div>
           <h1 className="text-xl font-semibold">Diagram unavailable</h1>
           <p className="text-muted-foreground mt-2 text-sm">
@@ -61,8 +61,8 @@ export function PublicDiagramPage() {
   return (
     <EditableProvider value={false}>
       <PresetsProvider value={new Map()}>
-        <main className="bg-background flex h-screen flex-col">
-          <header className="flex items-center gap-3 border-b px-4 py-3">
+        <main className="bg-background flex h-dvh min-h-0 flex-col">
+          <header className="flex shrink-0 items-center gap-3 border-b px-3 py-2.5 sm:px-4 sm:py-3">
             <h1 className="truncate text-sm font-semibold">{diagram.title}</h1>
           </header>
           <AtlasCanvas
@@ -82,7 +82,7 @@ export function PublicDiagramPage() {
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="bg-background/90 text-foreground absolute right-3 bottom-3 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium shadow-sm"
+            className="bg-background/90 text-foreground absolute right-2 bottom-2 flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-medium shadow-sm sm:right-3 sm:bottom-3 sm:px-2.5 sm:text-xs"
           >
             <Hexagon className="size-3.5" />
             System Atlas

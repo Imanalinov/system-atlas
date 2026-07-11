@@ -67,10 +67,10 @@
 ### 3.3. Iframe embed
 
 - [x] Генерировать готовый iframe-сниппет.
-- [ ] Добавить copy action и preview в диалоге публикации.
+- [x] Добавить copy action и preview в диалоге публикации.
 - [x] Показывать System Atlas branding справа снизу на Free plan.
 - [x] Обновлять embed после сохранения диаграммы без замены iframe-кода.
-- [ ] Настроить CSP, включая `frame-ancestors`, и остальные security headers.
+- [x] Настроить CSP, включая `frame-ancestors`, и остальные security headers.
 
 ### 3.4. Первый payment flow шаблон
 

@@ -398,7 +398,7 @@ React Flow как слой рендера:
 - `components/PublishDialog.tsx` предупреждает о пубичности, показывает public URL и iframe-сниппет, копирует их, открывает public view, ротирует ссылку и снимает диаграмму с публикации.
 - Пубичный route `/p/:publicId` живёт вне `RequireAuth`, лениво грузит React Flow и рисует тот же canvas в view-only режиме с `fitView`, без editor panels и workspace-метаданных.
 - В public view есть loading и общее unavailable-состояние для invalid/unpublished ссылки, а также Free-plan branding справа снизу.
-- Визуальный preview iframe в publish-диалоге, mobile QA и production CSP пока остаются открытыми пунктами [launch-plan.md](launch-plan.md).
+- Publish-диалог показывает живой iframe-preview. Production nginx и dev Caddy запрещают встраивание всего app через `frame-ancestors 'none'` + `X-Frame-Options: DENY`, но для `/p/*` выдают `frame-ancestors *` без `X-Frame-Options`. Mobile QA остаётся открытым пунктом [launch-plan.md](launch-plan.md).
 
 ---
 

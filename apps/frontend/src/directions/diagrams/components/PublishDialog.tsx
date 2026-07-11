@@ -64,7 +64,7 @@ export function PublishDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t('publication.title')}</DialogTitle>
           <DialogDescription>
@@ -74,9 +74,16 @@ export function PublishDialog({
 
         {published ? (
           <div className="grid gap-4">
+            <div className="bg-muted/30 overflow-hidden rounded-lg border">
+              <iframe
+                src={publicUrl}
+                title={t('publication.previewTitle')}
+                className="h-72 w-full bg-background"
+              />
+            </div>
             <div className="grid gap-2">
               <span className="text-sm font-medium">{t('publication.publicLink')}</span>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={publicUrl} readOnly />
                 <Button type="button" variant="outline" onClick={() => copy('link', publicUrl)}>
                   <Copy />
@@ -86,7 +93,7 @@ export function PublishDialog({
             </div>
             <div className="grid gap-2">
               <span className="text-sm font-medium">{t('publication.embedCode')}</span>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={embedCode} readOnly />
                 <Button type="button" variant="outline" onClick={() => copy('embed', embedCode)}>
                   <Copy />

@@ -4,7 +4,21 @@
 }
 
 http://app.atlas.loc {
-	reverse_proxy web:5173
+	# Dev повторяет production frame policy: embed разрешён только для /p/*.
+	handle /p/* {
+		header Content-Security-Policy "frame-ancestors *"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "strict-origin-when-cross-origin"
+		reverse_proxy web:5173
+	}
+
+	handle {
+		header Content-Security-Policy "frame-ancestors 'none'"
+		header X-Frame-Options "DENY"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "strict-origin-when-cross-origin"
+		reverse_proxy web:5173
+	}
 }
 
 http://api.atlas.loc {
