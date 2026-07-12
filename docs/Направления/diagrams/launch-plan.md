@@ -122,11 +122,11 @@
 
 ### 5.2. Auth и abuse protection
 
-- [ ] Проверить TTL access token, refresh token rotation и отзыв sessions.
-- [ ] Хранить refresh token только в `httpOnly`, `Secure` cookie с корректным `SameSite`.
-- [ ] Отзывать sessions после password reset.
-- [ ] Ввести rate limits для login, registration, verification, password reset и public endpoints.
-- [ ] Не раскрывать существование account в auth-ответах.
+- [x] Проверить TTL access token, refresh token rotation и отзыв sessions.
+- [x] Хранить refresh token только в `httpOnly`, `Secure` cookie с корректным `SameSite`.
+- [x] Отзывать sessions после password reset.
+- [x] Ввести rate limits для login, registration, verification, password reset и public endpoints.
+- [x] Не раскрывать существование account в auth-ответах.
 - [ ] Подключить production email provider и проверить deliverability.
 
 ### 5.3. Web security и limits

@@ -248,6 +248,33 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('login returns the same error for missing account and invalid password', async () => {
+    usersService.findByEmail.mockResolvedValue(null);
+
+    const missingAccountError = await authService
+      .login({
+        email: 'missing@example.com',
+        password: 'password123',
+      })
+      .catch((error: unknown) => error);
+
+    usersService.findByEmail.mockResolvedValue(buildUser());
+    bcryptMock.compare.mockResolvedValue(false as never);
+
+    const invalidPasswordError = await authService
+      .login({
+        email: 'user@example.com',
+        password: 'wrong-password',
+      })
+      .catch((error: unknown) => error);
+
+    expect(missingAccountError).toBeInstanceOf(UnauthorizedException);
+    expect(invalidPasswordError).toBeInstanceOf(UnauthorizedException);
+    expect((missingAccountError as Error).message).toBe(
+      (invalidPasswordError as Error).message,
+    );
+  });
+
   it('confirmEmail verifies code and marks user email verified', async () => {
     const user = buildUser({ isEmailVerified: false });
     const verifiedUser = buildUser({ isEmailVerified: true });
@@ -310,6 +337,21 @@ describe('AuthService', () => {
       purpose: EmailVerificationPurpose.PASSWORD_RESET,
       ttlMinutes: 15,
     });
+  });
+
+  it('requestPasswordReset returns the same response for a missing account', async () => {
+    usersService.findByEmail.mockResolvedValue(null);
+
+    await expect(
+      authService.requestPasswordReset({
+        email: 'missing@example.com',
+      }),
+    ).resolves.toEqual({
+      status: 'password_reset_code_sent',
+      message: 'If the account exists, we sent a password reset code.',
+    });
+
+    expect(emailVerificationCodesService.createForUser).not.toHaveBeenCalled();
   });
 
   it('resetPassword updates password and revokes refresh sessions', async () => {
