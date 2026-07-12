@@ -1,6 +1,7 @@
 // Отвечает за схему и валидацию переменных окружения backend при старте приложения.
 import { plainToInstance, Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsOptional,
@@ -8,6 +9,7 @@ import {
   Max,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -24,6 +26,11 @@ export enum LogLevel {
   Warn = 'warn',
   Error = 'error',
   Fatal = 'fatal',
+}
+
+export enum EmailDeliveryMode {
+  Disabled = 'disabled',
+  Smtp = 'smtp',
 }
 
 export class EnvironmentVariables {
@@ -56,6 +63,62 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsEnum(LogLevel)
   LOG_LEVEL?: LogLevel;
+
+  @IsOptional()
+  @IsEnum(EmailDeliveryMode)
+  EMAIL_DELIVERY_MODE: EmailDeliveryMode = EmailDeliveryMode.Disabled;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @IsString()
+  @MinLength(1)
+  SMTP_HOST?: string;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT: number = 587;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @Transform(
+    ({ value }) => value === true || String(value).toLowerCase() === 'true',
+  )
+  @IsBoolean()
+  SMTP_SECURE: boolean = false;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @IsString()
+  @MinLength(1)
+  SMTP_USER?: string;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @IsString()
+  @MinLength(1)
+  SMTP_PASSWORD?: string;
+
+  @ValidateIf(
+    (config: EnvironmentVariables) =>
+      config.EMAIL_DELIVERY_MODE === EmailDeliveryMode.Smtp,
+  )
+  @IsString()
+  @MinLength(1)
+  EMAIL_FROM?: string;
 }
 
 // Единая точка отказа: приложение не стартует с неполной/некорректной конфигурацией.

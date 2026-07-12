@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { EmailVerificationPurpose } from '../../generated/prisma/enums';
 import { User } from '../../generated/prisma/client';
+import { EmailSenderService } from '../core/email-sender/email-sender.service';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
 import { UsersService } from '../core/users/users.service';
@@ -28,6 +29,9 @@ describe('AuthService', () => {
   };
 
   let authService: AuthService;
+  let emailSenderService: jest.Mocked<
+    Pick<EmailSenderService, 'sendVerificationCode'>
+  >;
   let usersService: jest.Mocked<
     Pick<
       UsersService,
@@ -89,6 +93,10 @@ describe('AuthService', () => {
       validateForUser: jest.fn(),
     };
 
+    emailSenderService = {
+      sendVerificationCode: jest.fn().mockResolvedValue(false),
+    };
+
     refreshSessionsService = {
       createForUser: jest.fn(),
       rotate: jest.fn(),
@@ -117,6 +125,7 @@ describe('AuthService', () => {
 
     authService = new AuthService(
       usersService as unknown as UsersService,
+      emailSenderService as unknown as EmailSenderService,
       emailVerificationCodesService as unknown as EmailVerificationCodesService,
       refreshSessionsService as unknown as RefreshSessionsService,
       jwtService as unknown as JwtService,
@@ -162,6 +171,33 @@ describe('AuthService', () => {
     expect(emailVerificationCodesService.createForUser).toHaveBeenCalledWith({
       userId: user.id,
       purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+    });
+    expect(emailSenderService.sendVerificationCode).toHaveBeenCalledWith({
+      email: user.email,
+      code: verificationCode.code,
+      expiresAt: verificationCode.expiresAt,
+      purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+    });
+  });
+
+  it('register omits plaintext code after SMTP delivery', async () => {
+    const user = buildUser({ isEmailVerified: false });
+    usersService.findByEmail.mockResolvedValue(null);
+    registrationProvisioningRepository.createUserWithPersonalWorkspace.mockResolvedValue(
+      user,
+    );
+    emailSenderService.sendVerificationCode.mockResolvedValue(true);
+
+    await expect(
+      authService.register({
+        email: user.email,
+        name: user.name,
+        password: 'password123',
+        confirmPassword: 'password123',
+      }),
+    ).resolves.toEqual({
+      status: 'verification_sent',
+      message: 'We sent a confirmation code.',
     });
   });
 
@@ -336,6 +372,12 @@ describe('AuthService', () => {
       userId: user.id,
       purpose: EmailVerificationPurpose.PASSWORD_RESET,
       ttlMinutes: 15,
+    });
+    expect(emailSenderService.sendVerificationCode).toHaveBeenCalledWith({
+      email: user.email,
+      code: verificationCode.code,
+      expiresAt: verificationCode.expiresAt,
+      purpose: EmailVerificationPurpose.PASSWORD_RESET,
     });
   });
 

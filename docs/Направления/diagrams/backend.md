@@ -296,11 +296,25 @@ Security contract tests покрывают все роли каждого дей
 - Auth success response: `{ accessToken: string, refreshTokenExpiresAt: Date, user: PublicUser }`; refresh token хранится только в `httpOnly` cookie и не возвращается в JSON.
 - `password_reset_code_sent`: `{ status: 'password_reset_code_sent', message: string, verificationCode?: { code: string, expiresAt: Date } }`.
 - `password_reset_completed`: `{ status: 'password_reset_completed', message: string }`.
+- Опциональный `verificationCode` возвращается только при `EMAIL_DELIVERY_MODE=disabled` как local-development fallback. После успешной SMTP-отправки plaintext code в JSON отсутствует.
+
+## Email delivery
+
+Принятое промежуточное техническое решение (2026-07-12):
+
+> Для локальной разработки auth-письма отправляются через универсальный SMTP-адаптер на Nodemailer. Gmail подключается по `smtp.gmail.com:587` через STARTTLS и отдельный Google App Password; обычный пароль аккаунта не используется. Для production нужен отдельный transactional email provider.
+
+- `EmailSenderModule` находится в `CoreModule` и не содержит Gmail-специфичной бизнес-логики.
+- `EMAIL_DELIVERY_MODE=disabled` не создаёт transport и сохраняет plaintext-code fallback для разработки без почты.
+- `EMAIL_DELIVERY_MODE=smtp` требует `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` и `EMAIL_FROM`; конфигурация валидируется при старте.
+- При запуске SMTP transport проверяется через `verify()`. Ошибка подключения останавливает startup, чтобы приложение не заявляло об отправке неработающей почты.
+- Успешная SMTP-доставка убирает plaintext verification code из neutral auth response.
+- SMTP credentials хранятся только в локальном `.env` или secret storage и не логируются.
 
 ## Production Auth Cleanup
 
-- Убрать plaintext `verificationCode` из всех auth JSON responses перед production.
-- Реализовать `email-sender` в `CoreModule` и отправлять `ACCOUNT_CREATION` и `PASSWORD_RESET` codes по email вместо возврата в API responses.
+- Запретить `EMAIL_DELIVERY_MODE=disabled` в production и окончательно убрать plaintext `verificationCode` из auth JSON responses.
+- Подключить production transactional email provider вместо локального Gmail SMTP.
 - Продолжать хранить только hashed verification codes в PostgreSQL.
 - После удаления plaintext codes сохранить neutral responses, чтобы auth endpoints не раскрывали, существует ли email.
 
@@ -311,7 +325,8 @@ Security contract tests покрывают все роли каждого дей
 - Добавлять unit/controller tests внутри существующего backend-проекта по мере необходимости; отдельный e2e test project не входит в текущий scope.
 - Completed: CORS с `credentials: true` использует валидируемый origin allowlist без wildcard.
 - Проверить production cookie settings для реальных frontend/backend domains; cross-site deployments may require `sameSite: 'none'` and `secure: true`.
-- Реализовать `email-sender` перед production и убрать plaintext verification codes из JSON responses.
+- Completed for local development: `email-sender` отправляет `ACCOUNT_CREATION` и `PASSWORD_RESET` codes через SMTP и убирает plaintext code после успешной доставки.
+- Перед production заменить Gmail SMTP на transactional provider и удалить disabled fallback из production-контракта.
 - Recommended order: migrations, cron cleanup, CORS/cookie config, затем email sender и production cleanup.
 
 ## Auth Security

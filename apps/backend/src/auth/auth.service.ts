@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { Prisma } from '../../generated/prisma/client';
 import { EmailVerificationPurpose } from '../../generated/prisma/enums';
+import { EmailSenderService } from '../core/email-sender/email-sender.service';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
 import { PublicUser } from '../core/users/types/user-public.type';
@@ -37,6 +38,7 @@ export class AuthService {
 
   constructor(
     private readonly usersService: UsersService,
+    private readonly emailSenderService: EmailSenderService,
     private readonly emailVerificationCodesService: EmailVerificationCodesService,
     private readonly refreshSessionsService: RefreshSessionsService,
     private readonly jwtService: JwtService,
@@ -88,6 +90,7 @@ export class AuthService {
 
     const verificationCode = await this.createAccountCreationCodeForUser(
       user.id,
+      user.email,
     );
 
     return this.buildVerificationSentResponse(verificationCode);
@@ -118,6 +121,7 @@ export class AuthService {
     if (!user.isEmailVerified) {
       const verificationCode = await this.createAccountCreationCodeForUser(
         user.id,
+        user.email,
       );
 
       return this.buildEmailVerificationRequiredResponse(
@@ -170,7 +174,10 @@ export class AuthService {
     let verificationCode: VerificationCodeResponse | undefined;
 
     if (user && !user.isEmailVerified) {
-      verificationCode = await this.createAccountCreationCodeForUser(user.id);
+      verificationCode = await this.createAccountCreationCodeForUser(
+        user.id,
+        user.email,
+      );
     }
 
     return this.buildVerificationSentResponse(verificationCode);
@@ -184,13 +191,17 @@ export class AuthService {
     let verificationCode: VerificationCodeResponse | undefined;
 
     if (user) {
-      verificationCode = await this.emailVerificationCodesService.createForUser(
-        {
+      const createdCode =
+        await this.emailVerificationCodesService.createForUser({
           userId: user.id,
           purpose: EmailVerificationPurpose.PASSWORD_RESET,
           ttlMinutes: this.passwordResetCodeTtlMinutes,
-        },
-      );
+        });
+      verificationCode = await this.deliverVerificationCode({
+        email,
+        purpose: EmailVerificationPurpose.PASSWORD_RESET,
+        verificationCode: createdCode,
+      });
     }
 
     return this.buildPasswordResetCodeSentResponse(verificationCode);
@@ -315,11 +326,36 @@ export class AuthService {
     };
   }
 
-  private createAccountCreationCodeForUser(userId: string) {
-    return this.emailVerificationCodesService.createForUser({
-      userId,
+  private async createAccountCreationCodeForUser(
+    userId: string,
+    email: string,
+  ) {
+    const verificationCode =
+      await this.emailVerificationCodesService.createForUser({
+        userId,
+        purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+      });
+
+    return this.deliverVerificationCode({
+      email,
       purpose: EmailVerificationPurpose.ACCOUNT_CREATION,
+      verificationCode,
     });
+  }
+
+  private async deliverVerificationCode(params: {
+    email: string;
+    purpose: EmailVerificationPurpose;
+    verificationCode: VerificationCodeResponse;
+  }) {
+    const delivered = await this.emailSenderService.sendVerificationCode({
+      email: params.email,
+      code: params.verificationCode.code,
+      expiresAt: params.verificationCode.expiresAt,
+      purpose: params.purpose,
+    });
+
+    return delivered ? undefined : params.verificationCode;
   }
 
   private async buildAuthResponse(

@@ -129,6 +129,8 @@
 - [x] Не раскрывать существование account в auth-ответах.
 - [ ] Подключить production email provider и проверить deliverability.
 
+Локальный этап выполнен: добавлен универсальный SMTP sender для Gmail через App Password. Пункт остаётся открытым до выбора production provider, настройки домена и проверки production deliverability.
+
 ### 5.3. Web security и limits
 
 - [x] Настроить CSP отдельно для app и embed.
