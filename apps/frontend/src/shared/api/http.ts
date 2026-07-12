@@ -70,7 +70,6 @@ const requestAccessTokenRefresh = async () => {
 
   if (!response.ok) {
     authRuntime.setAccessToken(null);
-    authRuntime.onUnauthorized();
     throw new ApiError(response.status, 'Нужно войти в аккаунт');
   }
 
@@ -101,7 +100,12 @@ export async function apiRequest<T>(
   });
 
   if (response.status === 401 && !options.skipAuth && !options.skipRefresh) {
-    await refreshAccessToken();
+    try {
+      await refreshAccessToken();
+    } catch (error) {
+      authRuntime.onUnauthorized();
+      throw error;
+    }
     return apiRequest<T>(path, { ...options, skipRefresh: true });
   }
 

@@ -62,7 +62,7 @@
 - [x] Добавить `fit-to-screen` и polished static rendering.
 - [x] Не передавать editor controls и приватные workspace-данные.
 - [x] Обработать состояния loading, not found и unpublished.
-- [ ] Проверить desktop и mobile viewport.
+- [x] Проверить desktop и mobile viewport.
 
 ### 3.3. Iframe embed
 

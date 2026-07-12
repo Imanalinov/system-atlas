@@ -22,7 +22,8 @@
 - Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
 - Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
 - Frontend отвечает за editor UI, canvas, auth flow и основные пользовательские сценарии.
-- Share modal и public diagram viewer временно убраны с фронта (код и публичный роут `/d/:publicId` удалены). Продуктовый фокус публичных схем/embed при этом не меняется — см. [business.md](business.md); это техническое временное состояние, реализацию share нужно будет вернуть.
+- Share modal и public diagram viewer реализованы: публикация управляется из редактора, а отдельный публичный маршрут `/p/:publicId` показывает view-only canvas без авторизации, editor controls и приватных workspace-данных.
+- Public viewer проверен на desktop `1440×900` и mobile `390×844`: canvas занимает доступную высоту без page overflow, `fitView` удерживает содержимое в viewport, branding и canvas controls не перекрываются.
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
 
@@ -60,6 +61,8 @@
 `modules/auth/token-runtime.ts` является единственной frontend-точкой чтения и записи access token. Legacy-ключ `system-atlas:access-token` удаляется при bootstrap. После перезагрузки страницы `AuthProvider` восстанавливает сессию через `POST /auth/refresh` по `httpOnly` refresh cookie, затем загружает пользователя через `GET /auth/me`.
 
 HTTP-слой использует single-flight refresh: все параллельные ответы `401` ожидают один общий `refreshPromise`, после успешной ротации повторяют свои исходные запросы, а promise очищается в `finally`. Если refresh неуспешен, access token очищается и пользователь переводится на login. React auth context не отдаёт сам token; authenticated state определяется наличием загруженного `currentUser`.
+
+Первичный bootstrap сессии не перенаправляет гостя на login при отсутствии refresh-cookie: это позволяет открывать публичный `/p/:publicId` без авторизации. Redirect выполняется только после `401` защищённого API-запроса; доступ к защищённым страницам дополнительно контролирует `RequireAuth`.
 
 ## Локализация (i18n)
 
