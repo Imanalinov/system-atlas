@@ -219,6 +219,10 @@ export const en = {
       blocks: 'Blocks',
       patterns: 'Patterns',
       loadingPatterns: 'Loading patterns...',
+      onboardingTitle: 'Start your first diagram',
+      onboardingDescription:
+        'Insert the Card payment flow from Patterns, or build a diagram from individual blocks.',
+      dismissOnboarding: 'Dismiss getting started hint',
       flow: 'Flow',
       flowSteps_one: '{{count}} step',
       flowSteps_few: '{{count}} steps',

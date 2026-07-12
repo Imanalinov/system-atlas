@@ -222,6 +222,10 @@ export const ru: typeof en = {
       blocks: 'Блоки',
       patterns: 'Паттерны',
       loadingPatterns: 'Загрузка паттернов...',
+      onboardingTitle: 'Начните первую диаграмму',
+      onboardingDescription:
+        'Вставьте Card payment flow из Паттернов или соберите схему из отдельных блоков.',
+      dismissOnboarding: 'Закрыть подсказку',
       flow: 'Flow',
       flowSteps_one: '{{count}} шаг',
       flowSteps_few: '{{count}} шага',

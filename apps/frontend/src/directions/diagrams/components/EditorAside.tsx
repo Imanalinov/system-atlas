@@ -31,9 +31,11 @@ const readStoredCollapsed = (): boolean =>
 type EditorAsideProps = {
   // Содержимое секций: отсутствие ключа — секция недоступна (иконка в rail не показывается).
   panels: Partial<Record<EditorPanel, ReactNode>>;
+  // Ненавязчивый onboarding может один раз раскрыть нужную секцию без изменения общего default.
+  preferredPanel?: EditorPanel;
 };
 
-export function EditorAside({ panels }: EditorAsideProps) {
+export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
   const { t } = useTranslation('diagrams');
   const [activePanel, setActivePanel] = useState<EditorPanel>(readStoredPanel);
   const [collapsed, setCollapsed] = useState<boolean>(readStoredCollapsed);
@@ -46,6 +48,12 @@ export function EditorAside({ panels }: EditorAsideProps) {
   useEffect(() => {
     localStorage.setItem(ASIDE_COLLAPSED_KEY, collapsed ? '1' : '0');
   }, [collapsed]);
+
+  useEffect(() => {
+    if (!preferredPanel) return;
+    setActivePanel(preferredPanel);
+    setCollapsed(false);
+  }, [preferredPanel]);
 
   const available = PANEL_ORDER.filter((panel) => panels[panel]);
   if (available.length === 0) {

@@ -7,6 +7,7 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import {
+  useCallback,
   useMemo,
   useRef,
   useState,
@@ -59,6 +60,7 @@ const nodeTypes = {
   shapeNode: ShapeNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
+const EDITOR_ONBOARDING_KEY = 'diagrams:editor:onboarding-complete';
 
 const getClientPoint = (event: MouseEvent | TouchEvent) => {
   if ('changedTouches' in event) {
@@ -91,6 +93,9 @@ export function EditorPage() {
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenu | null>(null);
   const [error, setError] = useState('');
+  const [onboardingComplete, setOnboardingComplete] = useState(
+    () => localStorage.getItem(EDITOR_ONBOARDING_KEY) === '1',
+  );
 
   // Server-state: диаграмма, доступ, список диаграмм проекта, пресеты (TanStack Query).
   const {
@@ -115,6 +120,14 @@ export function EditorPage() {
 
   // Канон доски и производные выбора + все действия над контентом.
   const board = useBoardActions(editable);
+
+  const completeOnboarding = useCallback(() => {
+    localStorage.setItem(EDITOR_ONBOARDING_KEY, '1');
+    setOnboardingComplete(true);
+  }, []);
+
+  const showOnboarding =
+    editable && loadState === 'ready' && board.nodes.length === 0 && !onboardingComplete;
 
   const addPatternAtViewportCenter = (pattern: (typeof patterns)[number]) => {
     const instance = rfInstance.current;
@@ -392,6 +405,7 @@ export function EditorPage() {
         <EditableProvider value={editable}>
           <div className="flex min-h-0 flex-1">
             <EditorAside
+              preferredPanel={showOnboarding ? 'blocks' : undefined}
               panels={{
                 diagrams:
                   diagramMeta.projectId ? (
@@ -420,9 +434,17 @@ export function EditorPage() {
                     patternsError={patternsError}
                     loaded={presetsLoaded}
                     loadError={presetsError}
-                    onAddBlock={board.addBlock}
-                    onAddPattern={addPatternAtViewportCenter}
+                    onAddBlock={(preset) => {
+                      completeOnboarding();
+                      board.addBlock(preset);
+                    }}
+                    onAddPattern={(pattern) => {
+                      completeOnboarding();
+                      addPatternAtViewportCenter(pattern);
+                    }}
                     onError={setError}
+                    showOnboardingHint={showOnboarding}
+                    onDismissOnboardingHint={completeOnboarding}
                   />
                 ) : undefined,
                 flow: editable ? (

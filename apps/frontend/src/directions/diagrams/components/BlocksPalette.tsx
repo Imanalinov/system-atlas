@@ -2,7 +2,7 @@
 // избранное (optimistic-тогл через кэш TanStack Query) и добавление блока на доску.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LayoutTemplate, Search, Star } from 'lucide-react';
+import { LayoutTemplate, Search, Sparkles, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -27,6 +27,8 @@ type BlocksPaletteProps = {
   onAddBlock: (preset: BlockPreset) => void;
   onAddPattern: (pattern: DiagramPattern) => void;
   onError: (message: string) => void;
+  showOnboardingHint?: boolean;
+  onDismissOnboardingHint?: () => void;
 };
 
 export function BlocksPalette({
@@ -41,6 +43,8 @@ export function BlocksPalette({
   onAddBlock,
   onAddPattern,
   onError,
+  showOnboardingHint = false,
+  onDismissOnboardingHint,
 }: BlocksPaletteProps) {
   const { t } = useTranslation('diagrams');
   const queryClient = useQueryClient();
@@ -115,6 +119,24 @@ export function BlocksPalette({
       <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
         {t('editor.blocks')}
       </p>
+      {showOnboardingHint ? (
+        <div className="border-primary/30 bg-primary/5 relative grid gap-1 rounded-lg border p-3 pr-8">
+          <Sparkles className="text-primary size-4" />
+          <strong className="text-sm font-medium">{t('editor.onboardingTitle')}</strong>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {t('editor.onboardingDescription')}
+          </p>
+          <button
+            type="button"
+            onClick={onDismissOnboardingHint}
+            className="text-muted-foreground hover:text-foreground absolute top-2 right-2 rounded p-1"
+            aria-label={t('editor.dismissOnboarding')}
+            title={t('editor.dismissOnboarding')}
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
       {(patterns.length > 0 || presets.length > 0) && !loadError ? (
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
