@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -22,13 +23,21 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../auth/types/request-user.type';
 import { UuidV7Param } from '../../common/http/uuid-v7-param.decorator';
 import { DiagramsService } from './diagrams.service';
+import {
+  DIAGRAM_MAX_EDGES,
+  DIAGRAM_MAX_NODES,
+  DIAGRAM_SAVE_RATE_LIMIT,
+  DIAGRAM_SAVE_RATE_WINDOW_MS,
+} from './diagram-limits.constants';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { DiagramPatternResponseDto } from './dto/diagram-pattern-response.dto';
 import { RenameDiagramDto } from './dto/rename-diagram.dto';
@@ -98,11 +107,23 @@ export class DiagramsController {
   }
 
   @Put('diagrams/:diagramId')
+  @Throttle({
+    default: {
+      limit: DIAGRAM_SAVE_RATE_LIMIT,
+      ttl: DIAGRAM_SAVE_RATE_WINDOW_MS,
+    },
+  })
   @ApiOperation({ summary: 'Replace diagram content (nodes, edges, layout)' })
   @ApiOkResponse({ type: DiagramDetailResponseDto })
+  @ApiBadRequestResponse({
+    description: `Invalid diagram payload or more than ${DIAGRAM_MAX_NODES} nodes / ${DIAGRAM_MAX_EDGES} edges`,
+  })
   @ApiConflictResponse({
     description:
       'Diagram was modified concurrently (expectedUpdatedAt mismatch)',
+  })
+  @ApiTooManyRequestsResponse({
+    description: `More than ${DIAGRAM_SAVE_RATE_LIMIT} saves per minute from one IP`,
   })
   replaceContent(
     @UuidV7Param('diagramId') diagramId: string,

@@ -2,6 +2,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsISO8601,
   IsNumber,
@@ -17,6 +18,10 @@ import {
   DIAGRAM_PREVIEW_MAX_DATA_URL_LENGTH,
   IsDiagramPreviewImage,
 } from './diagram-preview-image.validator';
+import {
+  DIAGRAM_MAX_EDGES,
+  DIAGRAM_MAX_NODES,
+} from '../diagram-limits.constants';
 
 export class UpdateDiagramNodeDto {
   // Стабильный client-generated UUID: сохраняется в БД как есть и не меняется между save.
@@ -140,14 +145,22 @@ export class UpdateDiagramDto {
   @IsISO8601()
   expectedUpdatedAt: string;
 
-  @ApiProperty({ type: [UpdateDiagramNodeDto] })
+  @ApiProperty({
+    type: [UpdateDiagramNodeDto],
+    maxItems: DIAGRAM_MAX_NODES,
+  })
   @IsArray()
+  @ArrayMaxSize(DIAGRAM_MAX_NODES)
   @ValidateNested({ each: true })
   @Type(() => UpdateDiagramNodeDto)
   nodes: UpdateDiagramNodeDto[];
 
-  @ApiProperty({ type: [UpdateDiagramEdgeDto] })
+  @ApiProperty({
+    type: [UpdateDiagramEdgeDto],
+    maxItems: DIAGRAM_MAX_EDGES,
+  })
   @IsArray()
+  @ArrayMaxSize(DIAGRAM_MAX_EDGES)
   @ValidateNested({ each: true })
   @Type(() => UpdateDiagramEdgeDto)
   edges: UpdateDiagramEdgeDto[];
