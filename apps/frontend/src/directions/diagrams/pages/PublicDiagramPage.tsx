@@ -1,7 +1,8 @@
 // Отвечает за публичный view-only рендер опубликованной диаграммы без workspace-данных и editor controls.
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Hexagon } from 'lucide-react';
+import { FileQuestion, Hexagon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { getPublishedDiagram, fromPublicDetail } from '../api/diagrams';
@@ -24,6 +25,7 @@ const nodeTypes = {
 const edgeTypes = { labeled: LabeledEdge };
 
 export function PublicDiagramPage() {
+  const { t } = useTranslation('diagrams');
   const { publicId = '' } = useParams();
   const { resolvedTheme } = useTheme();
   const query = useQuery({
@@ -42,18 +44,36 @@ export function PublicDiagramPage() {
   );
 
   if (query.isPending) {
-    return <main className="grid h-dvh place-items-center text-sm">Loading diagram…</main>;
+    return (
+      <main className="bg-background text-muted-foreground grid h-dvh place-items-center px-6 text-center text-sm">
+        {t('publicView.loading')}
+      </main>
+    );
   }
 
   if (query.isError || !diagram) {
     return (
-      <main className="grid h-dvh place-items-center px-6 text-center">
-        <div>
-          <h1 className="text-xl font-semibold">Diagram unavailable</h1>
-          <p className="text-muted-foreground mt-2 text-sm">
-            This link is invalid or the diagram is no longer published.
-          </p>
-        </div>
+      <main className="bg-background relative grid h-dvh place-items-center px-6 text-center">
+        <section className="grid max-w-sm justify-items-center gap-3">
+          <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-xl">
+            <FileQuestion className="size-5" />
+          </span>
+          <div className="grid gap-1">
+            <h1 className="text-lg font-semibold">{t('publicView.unavailableTitle')}</h1>
+            <p className="text-muted-foreground text-sm">
+              {t('publicView.unavailableDescription')}
+            </p>
+          </div>
+        </section>
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className="bg-background/90 text-foreground absolute right-2 bottom-2 flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-medium shadow-sm sm:right-3 sm:bottom-3"
+        >
+          <Hexagon className="size-3.5" />
+          System Atlas
+        </a>
       </main>
     );
   }

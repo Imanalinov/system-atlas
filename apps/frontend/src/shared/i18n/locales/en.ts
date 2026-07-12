@@ -194,6 +194,12 @@ export const en = {
     },
   },
   diagrams: {
+    publicView: {
+      loading: 'Loading diagram...',
+      unavailableTitle: 'Diagram unavailable',
+      unavailableDescription:
+        'This link is invalid or the diagram is no longer published.',
+    },
     emptyProject: {
       title: 'No diagrams in this project',
       description: 'There is nothing to open yet.',

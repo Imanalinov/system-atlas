@@ -196,6 +196,12 @@ export const ru: typeof en = {
     },
   },
   diagrams: {
+    publicView: {
+      loading: 'Загружаем диаграмму...',
+      unavailableTitle: 'Диаграмма недоступна',
+      unavailableDescription:
+        'Ссылка недействительна или диаграмма больше не опубликована.',
+    },
     emptyProject: {
       title: 'В проекте пока нет диаграмм',
       description: 'Сейчас здесь нечего открывать.',
