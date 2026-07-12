@@ -312,14 +312,66 @@ describe('DiagramsService', () => {
       const publicId = 'a'.repeat(43);
       repository.findPublishedByPublicId.mockResolvedValue({
         name: 'Flow',
-        nodes: [],
-        edges: [],
+        description: 'Public description',
+        projectId: 'private-project-id',
+        previewImage: 'private-preview',
+        createdAt: new Date('2026-01-01'),
+        nodes: [
+          {
+            id: NODE_A,
+            diagramId: 'private-diagram-id',
+            presetId: null,
+            type: 'service',
+            title: 'API',
+            description: null,
+            positionX: 10,
+            positionY: 20,
+            metadata: { safe: true },
+            createdAt: new Date('2026-01-01'),
+            updatedAt: new Date('2026-01-02'),
+            preset: { icon: 'Server', accent: 'blue' },
+          },
+        ],
+        edges: [
+          {
+            id: EDGE_1,
+            diagramId: 'private-diagram-id',
+            sourceNodeId: NODE_A,
+            targetNodeId: NODE_B,
+            label: 'calls',
+            metadata: null,
+            createdAt: new Date('2026-01-01'),
+            updatedAt: new Date('2026-01-02'),
+          },
+        ],
       } as never);
 
       await expect(service.findPublished(publicId)).resolves.toEqual({
         name: 'Flow',
-        nodes: [],
-        edges: [],
+        description: 'Public description',
+        nodes: [
+          {
+            id: NODE_A,
+            presetId: null,
+            presetIcon: 'Server',
+            presetAccent: 'blue',
+            type: 'service',
+            title: 'API',
+            description: null,
+            positionX: 10,
+            positionY: 20,
+            metadata: { safe: true },
+          },
+        ],
+        edges: [
+          {
+            id: EDGE_1,
+            sourceNodeId: NODE_A,
+            targetNodeId: NODE_B,
+            label: 'calls',
+            metadata: null,
+          },
+        ],
       });
       expect(repository.findPublishedByPublicId).toHaveBeenCalledWith(publicId);
     });

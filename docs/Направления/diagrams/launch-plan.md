@@ -115,8 +115,8 @@
 ### 5.1. Access control и public data
 
 - [ ] Покрыть матрицу ролей тестами для каждого endpoint.
-- [ ] Возвращать из public endpoints только allowlisted fields.
-- [ ] Исключить доступ к private diagram по ID или через связанные сущности.
+- [x] Возвращать из public endpoints только allowlisted fields.
+- [x] Исключить доступ к private diagram по ID или через связанные сущности.
 - [ ] Проверить cross-workspace IDOR для workspaces, projects, diagrams, presets и invitations.
 - [ ] Считать backend единственной security boundary, не полагаться на frontend-гейты.
 

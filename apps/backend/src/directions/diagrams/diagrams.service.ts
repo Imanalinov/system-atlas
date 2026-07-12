@@ -174,12 +174,30 @@ export class DiagramsService {
     if (!diagram) {
       throw new NotFoundException('Published diagram not found');
     }
+
+    // Public API формирует собственный allowlist и не зависит только от Prisma select:
+    // случайно добавленное repository-поле не должно стать частью публичного контракта.
     return {
-      ...diagram,
-      nodes: diagram.nodes.map(({ preset, ...node }) => ({
-        ...node,
-        presetIcon: preset?.icon ?? null,
-        presetAccent: preset?.accent ?? null,
+      name: diagram.name,
+      description: diagram.description,
+      nodes: diagram.nodes.map((node) => ({
+        id: node.id,
+        presetId: node.presetId,
+        type: node.type,
+        title: node.title,
+        description: node.description,
+        positionX: node.positionX,
+        positionY: node.positionY,
+        metadata: node.metadata,
+        presetIcon: node.preset?.icon ?? null,
+        presetAccent: node.preset?.accent ?? null,
+      })),
+      edges: diagram.edges.map((edge) => ({
+        id: edge.id,
+        sourceNodeId: edge.sourceNodeId,
+        targetNodeId: edge.targetNodeId,
+        label: edge.label,
+        metadata: edge.metadata,
       })),
     };
   }
