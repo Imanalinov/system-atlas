@@ -13,6 +13,10 @@ import { BlockPresetsService } from './block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
+import {
+  toPublicEdgeMetadata,
+  toPublicNodeMetadata,
+} from './public-diagram-metadata';
 import { listDiagramTemplates } from './templates/diagram-templates';
 
 @Injectable()
@@ -188,7 +192,7 @@ export class DiagramsService {
         description: node.description,
         positionX: node.positionX,
         positionY: node.positionY,
-        metadata: node.metadata,
+        metadata: toPublicNodeMetadata(node.metadata),
         presetIcon: node.preset?.icon ?? null,
         presetAccent: node.preset?.accent ?? null,
       })),
@@ -197,7 +201,7 @@ export class DiagramsService {
         sourceNodeId: edge.sourceNodeId,
         targetNodeId: edge.targetNodeId,
         label: edge.label,
-        metadata: edge.metadata,
+        metadata: toPublicEdgeMetadata(edge.metadata),
       })),
     };
   }

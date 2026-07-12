@@ -359,6 +359,7 @@ Frontend-гейты используются только для UX и не сч
 - `DELETE /diagrams/:diagramId/publication` — переводит диаграмму в `DRAFT` и удаляет public identifier.
 - Все три мутации требуют auth и `editDiagrams`; не-участник получает `404`, роль без права — `403`.
 - `GET /public/diagrams/:publicId` не требует auth, но возвращает только `PUBLISHED` диаграмму и только allowlist-контент canvas. `projectId`, workspace/project metadata, preview и служебные timestamps нод/связей в public response не попадают.
+- Вложенный `node.metadata`/`edge.metadata` также проходит отдельный public allowlist mapper: публичны только текущие visual keys и значения `metadata.fields`; неизвестные будущие или внутренние ключи отбрасываются. Waypoints нормализуются до массива `{ x, y }`.
 - CSP/frame policy настроена на слое, который отдаёт frontend HTML: production `apps/frontend/nginx.conf` и dev `Caddyfile`. Весь app запрещено встраивать; исключение — public route `/p/*`. App и embed имеют отдельные CSP: оба запрещают сторонние scripts, objects и изменение base URI, а embed дополнительно запрещает form submissions. API не управляет frame-политикой HTML.
 
 ## System diagram patterns

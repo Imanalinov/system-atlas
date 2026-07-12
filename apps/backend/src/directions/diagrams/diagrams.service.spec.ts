@@ -361,7 +361,11 @@ describe('DiagramsService', () => {
             description: null,
             positionX: 10,
             positionY: 20,
-            metadata: { safe: true },
+            metadata: {
+              width: 240,
+              fields: { provider: 'Acquirer' },
+              internalComment: 'private',
+            },
             createdAt: new Date('2026-01-01'),
             updatedAt: new Date('2026-01-02'),
             preset: { icon: 'Server', accent: 'blue' },
@@ -374,7 +378,11 @@ describe('DiagramsService', () => {
             sourceNodeId: NODE_A,
             targetNodeId: NODE_B,
             label: 'calls',
-            metadata: null,
+            metadata: {
+              sourceHandle: 'right',
+              markerEnd: 'arrowclosed',
+              internalComment: 'private',
+            },
             createdAt: new Date('2026-01-01'),
             updatedAt: new Date('2026-01-02'),
           },
@@ -395,7 +403,10 @@ describe('DiagramsService', () => {
             description: null,
             positionX: 10,
             positionY: 20,
-            metadata: { safe: true },
+            metadata: {
+              width: 240,
+              fields: { provider: 'Acquirer' },
+            },
           },
         ],
         edges: [
@@ -404,7 +415,10 @@ describe('DiagramsService', () => {
             sourceNodeId: NODE_A,
             targetNodeId: NODE_B,
             label: 'calls',
-            metadata: null,
+            metadata: {
+              sourceHandle: 'right',
+              markerEnd: 'arrowclosed',
+            },
           },
         ],
       });
