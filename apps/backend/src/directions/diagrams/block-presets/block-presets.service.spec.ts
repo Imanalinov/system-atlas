@@ -13,10 +13,14 @@ describe('BlockPresetsService', () => {
       | 'findManyForWorkspace'
       | 'findManyForWorkspaceWithFavorites'
       | 'findByIdForWorkspace'
+      | 'findVisibleInWorkspace'
       | 'listWorkspaceKeys'
       | 'create'
       | 'update'
       | 'delete'
+      | 'addFavorite'
+      | 'removeFavorite'
+      | 'findCategoriesForWorkspace'
     >
   >;
   let workspacesService: jest.Mocked<
@@ -28,10 +32,14 @@ describe('BlockPresetsService', () => {
       findManyForWorkspace: jest.fn(),
       findManyForWorkspaceWithFavorites: jest.fn(),
       findByIdForWorkspace: jest.fn(),
+      findVisibleInWorkspace: jest.fn(),
       listWorkspaceKeys: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      addFavorite: jest.fn(),
+      removeFavorite: jest.fn(),
+      findCategoriesForWorkspace: jest.fn(),
     };
     workspacesService = {
       assertMembership: jest.fn(),
@@ -136,6 +144,48 @@ describe('BlockPresetsService', () => {
 
     expect(workspacesService.assertAction).toHaveBeenCalled();
     expect(repository.delete).toHaveBeenCalledWith('preset-id');
+  });
+
+  it('favorites only a preset visible in the checked workspace', async () => {
+    repository.findVisibleInWorkspace.mockResolvedValue({
+      id: 'preset-id',
+    } as never);
+
+    await service.addFavorite('workspace-id', 'preset-id', 'user-id');
+
+    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
+    expect(repository.findVisibleInWorkspace).toHaveBeenCalledWith(
+      'preset-id',
+      'workspace-id',
+    );
+    expect(repository.addFavorite).toHaveBeenCalledWith('user-id', 'preset-id');
+  });
+
+  it('checks workspace membership before removing a favorite', async () => {
+    await service.removeFavorite('workspace-id', 'preset-id', 'user-id');
+
+    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
+    expect(repository.removeFavorite).toHaveBeenCalledWith(
+      'user-id',
+      'preset-id',
+    );
+  });
+
+  it('checks workspace membership before listing categories', async () => {
+    repository.findCategoriesForWorkspace.mockResolvedValue([] as never);
+
+    await service.findCategoriesForWorkspace('workspace-id', 'user-id');
+
+    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
   });
 
   describe('validateNodeFields', () => {

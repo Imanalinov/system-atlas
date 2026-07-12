@@ -1,0 +1,35 @@
+// Проверяет, что все product-resource controllers защищены access-token guard.
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { ProjectsController } from '../../core/projects/projects.controller';
+import { WorkspaceInvitationsController } from '../../core/workspace-invitations/workspace-invitations.controller';
+import { WorkspacesController } from '../../core/workspaces/workspaces.controller';
+import { BlockPresetsController } from '../../directions/diagrams/block-presets/block-presets.controller';
+import { DiagramsController } from '../../directions/diagrams/diagrams.controller';
+import { PublicDiagramsController } from '../../directions/diagrams/public-diagrams.controller';
+
+describe('resource controller access boundary', () => {
+  const protectedControllers = [
+    WorkspacesController,
+    ProjectsController,
+    WorkspaceInvitationsController,
+    DiagramsController,
+    BlockPresetsController,
+  ];
+
+  it.each(protectedControllers)(
+    '%s requires JwtAuthGuard for every endpoint',
+    (controller) => {
+      const guards = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+
+      expect(guards).toContain(JwtAuthGuard);
+    },
+  );
+
+  it('keeps the allowlisted published-diagram controller public', () => {
+    const guards =
+      Reflect.getMetadata(GUARDS_METADATA, PublicDiagramsController) ?? [];
+
+    expect(guards).not.toContain(JwtAuthGuard);
+  });
+});

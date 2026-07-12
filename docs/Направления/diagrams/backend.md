@@ -169,6 +169,8 @@ PostgreSQL schemas используются как database namespaces:
 
 Не-участник workspace всегда получает `404` (существование ресурса не раскрывается), участник без права на действие — `403`. Проверки «ресурс + роль» выполняются одним запросом (`ProjectsRepository.findByIdWithRole`, `DiagramsRepository.findAccessById`).
 
+Security contract tests покрывают все роли каждого действия матрицы, membership/workspace scope repository-запросов и наличие `JwtAuthGuard` на всех resource controllers. Единственное публичное исключение — allowlisted read `GET /public/diagrams/:publicId`; auth и health endpoints имеют отдельные контракты доступа.
+
 ## Workspaces and Projects
 
 - `Workspace` - ownership и access container для collaboration.

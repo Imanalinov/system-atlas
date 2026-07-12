@@ -52,6 +52,8 @@ describe('DiagramsService', () => {
       | 'findByIdForUser'
       | 'findAccessById'
       | 'replaceContent'
+      | 'rename'
+      | 'delete'
       | 'publish'
       | 'unpublish'
       | 'findPublishedByPublicId'
@@ -88,6 +90,8 @@ describe('DiagramsService', () => {
       findByIdForUser: jest.fn(),
       findAccessById: jest.fn(),
       replaceContent: jest.fn(),
+      rename: jest.fn(),
+      delete: jest.fn(),
       publish: jest.fn(),
       unpublish: jest.fn(),
       findPublishedByPublicId: jest.fn(),
@@ -271,6 +275,37 @@ describe('DiagramsService', () => {
       await expect(
         service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('remaining editor mutations', () => {
+    it('renames after edit access check', async () => {
+      mockAccess(WorkspaceRole.MEMBER);
+      repository.rename.mockResolvedValue({ id: 'diagram-id' } as never);
+
+      await service.rename('diagram-id', ' Renamed ', 'user-id');
+
+      expect(repository.rename).toHaveBeenCalledWith('diagram-id', 'Renamed');
+      expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    });
+
+    it('deletes after edit access check', async () => {
+      mockAccess(WorkspaceRole.ADMIN);
+
+      await service.remove('diagram-id', 'user-id');
+
+      expect(repository.delete).toHaveBeenCalledWith('diagram-id');
+      expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    });
+
+    it.each([
+      ['rename', () => service.rename('diagram-id', 'Name', 'user-id')],
+      ['delete', () => service.remove('diagram-id', 'user-id')],
+      ['rotate', () => service.rotatePublicId('diagram-id', 'user-id')],
+    ])('forbids VIEWER from %s', async (_operation, run) => {
+      mockAccess(WorkspaceRole.VIEWER);
+
+      await expect(run()).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 
