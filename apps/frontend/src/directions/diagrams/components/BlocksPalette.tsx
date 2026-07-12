@@ -24,8 +24,10 @@ type BlocksPaletteProps = {
   patterns: DiagramPattern[];
   patternsLoaded: boolean;
   patternsError: string;
+  onRetryPatterns: () => void;
   onAddBlock: (preset: BlockPreset) => void;
   onAddPattern: (pattern: DiagramPattern) => void;
+  onRetryPresets: () => void;
   onError: (message: string) => void;
   showOnboardingHint?: boolean;
   onDismissOnboardingHint?: () => void;
@@ -40,8 +42,10 @@ export function BlocksPalette({
   patterns,
   patternsLoaded,
   patternsError,
+  onRetryPatterns,
   onAddBlock,
   onAddPattern,
+  onRetryPresets,
   onError,
   showOnboardingHint = false,
   onDismissOnboardingHint,
@@ -152,7 +156,12 @@ export function BlocksPalette({
       {!patternsLoaded ? (
         <p className="text-muted-foreground px-1 text-xs">{t('editor.loadingPatterns')}</p>
       ) : patternsError ? (
-        <p className="text-destructive px-1 text-xs">{patternsError}</p>
+        <div className="grid gap-2 rounded-md border p-2">
+          <p className="text-destructive text-xs">{patternsError}</p>
+          <Button type="button" variant="outline" size="sm" onClick={onRetryPatterns}>
+            {t('editor.retryLoading')}
+          </Button>
+        </div>
       ) : visiblePatterns.length > 0 ? (
         <div className="grid gap-1.5">
           <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
@@ -192,7 +201,12 @@ export function BlocksPalette({
       {!loaded ? (
         <p className="text-muted-foreground px-1 text-xs">{t('editor.loadingBlocks')}</p>
       ) : loadError ? (
-        <p className="text-destructive px-1 text-xs">{loadError}</p>
+        <div className="grid gap-2 rounded-md border p-2">
+          <p className="text-destructive text-xs">{loadError}</p>
+          <Button type="button" variant="outline" size="sm" onClick={onRetryPresets}>
+            {t('editor.retryLoading')}
+          </Button>
+        </div>
       ) : presets.length === 0 ? (
         <p className="text-muted-foreground px-1 text-xs">{t('editor.noBlocks')}</p>
       ) : paletteGroups.length === 0 ? (

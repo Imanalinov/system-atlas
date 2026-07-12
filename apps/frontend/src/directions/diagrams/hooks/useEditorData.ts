@@ -166,7 +166,14 @@ export function useEditorData(diagramId: string | undefined) {
     role: workspaceQuery.data?.role,
   };
 
-  const presetsSettled = presetsQuery.isSuccess || presetsQuery.isError;
+  const presetsSettled =
+    (presetsQuery.isSuccess || presetsQuery.isError) &&
+    (categoriesQuery.isSuccess || categoriesQuery.isError);
+  const presetsError = presetsQuery.isError
+    ? getFriendlyErrorMessage(presetsQuery.error)
+    : categoriesQuery.isError
+      ? getFriendlyErrorMessage(categoriesQuery.error)
+      : '';
 
   return {
     loadState,
@@ -184,7 +191,11 @@ export function useEditorData(diagramId: string | undefined) {
     patterns: patternsQuery.data ?? [],
     patternsLoaded: patternsQuery.isSuccess || patternsQuery.isError,
     patternsError: patternsQuery.isError ? getFriendlyErrorMessage(patternsQuery.error) : '',
+    retryPatterns: () => void patternsQuery.refetch(),
     presetsLoaded: loadState !== 'loading' && (workspaceId ? presetsSettled : true),
-    presetsError: presetsQuery.isError ? getFriendlyErrorMessage(presetsQuery.error) : '',
+    presetsError,
+    retryPresets: () => {
+      void Promise.all([presetsQuery.refetch(), categoriesQuery.refetch()]);
+    },
   };
 }

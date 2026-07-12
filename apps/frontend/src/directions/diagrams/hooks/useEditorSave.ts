@@ -5,20 +5,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, getFriendlyErrorMessage } from '@/shared/api/errors';
+import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { saveDiagram } from '../api/diagrams';
 import { diagramsKeys } from '../api/queryKeys';
 import { useEditorStore } from '../store/editorStore';
 import { captureDiagramPreview } from '../utils/diagramSnapshot';
+import { classifySaveIssue, type SaveIssue } from '../utils/saveIssue';
 import type { DiagramMeta } from './useEditorData';
 
 const AUTOSAVE_DELAY_MS = 1_200;
 const RETRY_DELAYS_MS = [5_000, 15_000, 30_000] as const;
-
-const isTemporarySaveError = (error: unknown) =>
-  error instanceof TypeError ||
-  (error instanceof ApiError &&
-    (error.status === 408 || error.status === 425 || error.status === 429 || error.status >= 500));
 
 type UseEditorSaveInput = {
   diagramId: string | undefined;
@@ -27,7 +23,6 @@ type UseEditorSaveInput = {
   title: string;
   setTitle: (title: string) => void;
   autosaveEnabled: boolean;
-  onError: (message: string) => void;
 };
 
 export function useEditorSave({
@@ -37,7 +32,6 @@ export function useEditorSave({
   title,
   setTitle,
   autosaveEnabled,
-  onError,
 }: UseEditorSaveInput) {
   const { t } = useTranslation('diagrams');
   const navigate = useNavigate();
@@ -46,12 +40,12 @@ export function useEditorSave({
   const revision = useEditorStore((state) => state.revision);
   const [saving, setSaving] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
+  const [saveIssue, setSaveIssue] = useState<SaveIssue | null>(null);
 
   const diagramIdRef = useRef(diagramId);
   const diagramMetaRef = useRef(diagramMeta);
   const titleRef = useRef(title);
   const autosaveEnabledRef = useRef(autosaveEnabled);
-  const onErrorRef = useRef(onError);
   const pendingPreviewRef = useRef<string | undefined>(undefined);
   const inFlightRef = useRef(false);
   const queuedRef = useRef(false);
@@ -64,7 +58,6 @@ export function useEditorSave({
   diagramMetaRef.current = diagramMeta;
   titleRef.current = title;
   autosaveEnabledRef.current = autosaveEnabled;
-  onErrorRef.current = onError;
 
   const clearRetry = useCallback(() => {
     if (retryTimerRef.current !== undefined) {
@@ -88,7 +81,10 @@ export function useEditorSave({
   const runSave = useCallback(async () => {
     const meta = diagramMetaRef.current;
     if (!meta.id || !meta.updatedAt) {
-      onErrorRef.current(t('editor.saveRequiresProject'));
+      setSaveIssue({
+        kind: 'unknown',
+        message: t('editor.saveRequiresProject'),
+      });
       return;
     }
 
@@ -98,7 +94,7 @@ export function useEditorSave({
     const previewImage = pendingPreviewRef.current;
     inFlightRef.current = true;
     setSaving(true);
-    onErrorRef.current('');
+    setSaveIssue(null);
 
     let succeeded = false;
     try {
@@ -137,6 +133,7 @@ export function useEditorSave({
       }
       useEditorStore.getState().markSaved(savedRevision);
       setSavedOnce(true);
+      setSaveIssue(null);
       retryAttemptRef.current = 0;
       conflictRef.current = false;
       succeeded = true;
@@ -163,15 +160,17 @@ export function useEditorSave({
     } catch (caught) {
       if (diagramIdRef.current !== startedDiagramId) return;
 
-      onErrorRef.current(
-        t('editor.saveFailed', {
+      const issueKind = classifySaveIssue(caught);
+      setSaveIssue({
+        kind: issueKind,
+        message: t('editor.saveFailed', {
           message: getFriendlyErrorMessage(caught),
         }),
-      );
-      if (caught instanceof ApiError && caught.status === 409) {
+      });
+      if (issueKind === 'conflict') {
         conflictRef.current = true;
         clearRetry();
-      } else if (isTemporarySaveError(caught)) {
+      } else if (issueKind === 'temporary') {
         scheduleRetry();
       }
     } finally {
@@ -205,6 +204,7 @@ export function useEditorSave({
   // Смена диаграммы полностью сбрасывает состояние coordinator и отложенные повторы.
   useEffect(() => {
     setSavedOnce(false);
+    setSaveIssue(null);
     pendingPreviewRef.current = undefined;
     queuedRef.current = false;
     conflictRef.current = false;
@@ -235,7 +235,9 @@ export function useEditorSave({
 
   return {
     save: requestSave,
+    retrySave: requestSave,
     saving,
     savedOnce,
+    saveIssue,
   };
 }

@@ -36,6 +36,7 @@ import { LabeledEdge } from '../components/LabeledEdge';
 import { PropertiesPanel } from '../components/PropertiesPanel';
 import { PublishDialog } from '../components/PublishDialog';
 import { SelectionBounds } from '../components/SelectionBounds';
+import { SaveIssueBanner } from '../components/SaveIssueBanner';
 import { ShapeNode } from '../components/ShapeNode';
 import { StickyNode } from '../components/StickyNode';
 import { TextNode } from '../components/TextNode';
@@ -96,6 +97,7 @@ export function EditorPage() {
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem(EDITOR_ONBOARDING_KEY) === '1',
   );
+  const [saveRecoveryAction, setSaveRecoveryAction] = useState<'reload' | 'leave' | null>(null);
 
   // Server-state: диаграмма, доступ, список диаграмм проекта, пресеты (TanStack Query).
   const {
@@ -114,8 +116,10 @@ export function EditorPage() {
     patterns,
     patternsLoaded,
     patternsError,
+    retryPatterns,
     presetsLoaded,
     presetsError,
+    retryPresets,
   } = useEditorData(diagramId);
 
   // Канон доски и производные выбора + все действия над контентом.
@@ -141,14 +145,13 @@ export function EditorPage() {
     board.addPattern(pattern, center);
   };
 
-  const { save, saving, savedOnce } = useEditorSave({
+  const { save, retrySave, saving, savedOnce, saveIssue } = useEditorSave({
     diagramId,
     diagramMeta,
     setDiagramMeta,
     title,
     setTitle,
     autosaveEnabled: editable && loadState === 'ready',
-    onError: setError,
   });
 
   useEditorHotkeys(editable);
@@ -345,6 +348,43 @@ export function EditorPage() {
         onOpenPublish={() => setIsPublishOpen(true)}
       />
 
+      {saveIssue ? (
+        <SaveIssueBanner
+          issue={saveIssue}
+          saving={saving}
+          onRetry={retrySave}
+          onReload={() => setSaveRecoveryAction('reload')}
+          onLeave={() => setSaveRecoveryAction('leave')}
+        />
+      ) : null}
+
+      {saveRecoveryAction ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setSaveRecoveryAction(null)}
+          title={
+            saveRecoveryAction === 'reload'
+              ? t('editor.reloadConfirmTitle')
+              : t('editor.leaveAfterAccessLossTitle')
+          }
+          description={t('editor.recoveryLosesChanges')}
+          confirmLabel={
+            saveRecoveryAction === 'reload'
+              ? t('editor.reloadDiagram')
+              : t('editor.backToProjects')
+          }
+          destructive
+          onConfirm={async () => {
+            useEditorStore.getState().markSaved();
+            if (saveRecoveryAction === 'reload') {
+              window.location.reload();
+              return;
+            }
+            navigate(workspaceId ? `/main/workspaces/${workspaceId}/projects` : '/');
+          }}
+        />
+      ) : null}
+
       {diagramMeta.id ? (
         <PublishDialog
           diagramId={diagramMeta.id}
@@ -432,8 +472,10 @@ export function EditorPage() {
                     patterns={patterns}
                     patternsLoaded={patternsLoaded}
                     patternsError={patternsError}
+                    onRetryPatterns={retryPatterns}
                     loaded={presetsLoaded}
                     loadError={presetsError}
+                    onRetryPresets={retryPresets}
                     onAddBlock={(preset) => {
                       completeOnboarding();
                       board.addBlock(preset);

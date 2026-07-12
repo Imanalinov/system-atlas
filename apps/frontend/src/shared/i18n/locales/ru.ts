@@ -212,6 +212,12 @@ export const ru: typeof en = {
       statusUnsaved: 'Есть несохранённые изменения',
       saveFailed: 'Не удалось сохранить: {{message}}',
       saveRequiresProject: 'Перед сохранением создайте диаграмму внутри проекта.',
+      retrySave: 'Повторить сохранение',
+      reloadDiagram: 'Обновить диаграмму',
+      backToProjects: 'Вернуться к проектам',
+      reloadConfirmTitle: 'Загрузить серверную версию?',
+      leaveAfterAccessLossTitle: 'Покинуть диаграмму?',
+      recoveryLosesChanges: 'Несохранённые локальные изменения будут потеряны.',
       unsavedTitle: 'Несохранённые изменения',
       unsavedDescription:
         'В диаграмме есть несохранённые изменения. Если уйти сейчас, они будут потеряны.',
@@ -222,6 +228,7 @@ export const ru: typeof en = {
       blocks: 'Блоки',
       patterns: 'Паттерны',
       loadingPatterns: 'Загрузка паттернов...',
+      retryLoading: 'Повторить',
       onboardingTitle: 'Начните первую диаграмму',
       onboardingDescription:
         'Вставьте Card payment flow из Паттернов или соберите схему из отдельных блоков.',

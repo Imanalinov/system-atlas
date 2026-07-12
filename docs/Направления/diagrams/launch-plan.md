@@ -104,8 +104,8 @@
 ### 4.3. Empty и error states
 
 - [ ] Обработать отсутствие projects и diagrams.
-- [ ] Обработать ошибку загрузки presets.
-- [ ] Показать понятные сценарии для save error, version conflict и lost access.
+- [x] Обработать ошибку загрузки presets.
+- [x] Показать понятные сценарии для save error, version conflict и lost access.
 - [ ] Показать корректное состояние для снятой с публикации диаграммы.
 
 ---
