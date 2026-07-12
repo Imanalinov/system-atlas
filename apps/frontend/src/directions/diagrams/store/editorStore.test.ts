@@ -227,6 +227,25 @@ describe('dirty-флаг', () => {
     state().undo();
     expect(state().nodes).toHaveLength(0);
   });
+
+  it('старый save не снимает dirty с более новой revision', () => {
+    state().markDirty();
+    const savingRevision = state().revision;
+
+    state().markDirty();
+    state().markSaved(savingRevision);
+
+    expect(state().dirty).toBe(true);
+    expect(state().revision).toBe(savingRevision + 1);
+  });
+
+  it('save текущей revision снимает dirty', () => {
+    state().markDirty();
+
+    state().markSaved(state().revision);
+
+    expect(state().dirty).toBe(false);
+  });
 });
 
 describe('replaceBoard / resetBoard', () => {
@@ -242,6 +261,7 @@ describe('replaceBoard / resetBoard', () => {
     expect(state().future).toHaveLength(0);
     expect(state().selectedNodeIds).toEqual([]);
     expect(state().dirty).toBe(false);
+    expect(state().revision).toBe(0);
   });
 
   it('resetBoard дополнительно возвращает инструмент в select', () => {
@@ -253,5 +273,6 @@ describe('replaceBoard / resetBoard', () => {
     expect(state().tool).toBe('select');
     expect(state().nodes).toHaveLength(0);
     expect(state().dirty).toBe(false);
+    expect(state().revision).toBe(0);
   });
 });

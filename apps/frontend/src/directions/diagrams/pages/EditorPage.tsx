@@ -134,6 +134,7 @@ export function EditorPage() {
     setDiagramMeta,
     title,
     setTitle,
+    autosaveEnabled: editable && loadState === 'ready',
     onError: setError,
   });
 

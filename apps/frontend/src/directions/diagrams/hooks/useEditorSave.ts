@@ -1,16 +1,24 @@
-// Отвечает за сохранение диаграммы: мутация save с optimistic lock,
-// сохранение undo/redo-истории (доска не заменяется) и фоновая генерация preview.
+// Координирует ручное и автоматическое сохранение диаграммы: debounce, очередь,
+// optimistic lock, повтор временных ошибок и фоновую генерацию preview.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { getFriendlyErrorMessage } from '@/shared/api/errors';
+import { ApiError, getFriendlyErrorMessage } from '@/shared/api/errors';
 import { saveDiagram } from '../api/diagrams';
 import { diagramsKeys } from '../api/queryKeys';
-import { captureDiagramPreview } from '../utils/diagramSnapshot';
 import { useEditorStore } from '../store/editorStore';
+import { captureDiagramPreview } from '../utils/diagramSnapshot';
 import type { DiagramMeta } from './useEditorData';
+
+const AUTOSAVE_DELAY_MS = 1_200;
+const RETRY_DELAYS_MS = [5_000, 15_000, 30_000] as const;
+
+const isTemporarySaveError = (error: unknown) =>
+  error instanceof TypeError ||
+  (error instanceof ApiError &&
+    (error.status === 408 || error.status === 425 || error.status === 429 || error.status >= 500));
 
 type UseEditorSaveInput = {
   diagramId: string | undefined;
@@ -18,6 +26,7 @@ type UseEditorSaveInput = {
   setDiagramMeta: (meta: DiagramMeta) => void;
   title: string;
   setTitle: (title: string) => void;
+  autosaveEnabled: boolean;
   onError: (message: string) => void;
 };
 
@@ -27,97 +36,206 @@ export function useEditorSave({
   setDiagramMeta,
   title,
   setTitle,
+  autosaveEnabled,
   onError,
 }: UseEditorSaveInput) {
   const { t } = useTranslation('diagrams');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  // Тамбнейл, снятый в фоне после прошлого сохранения; уйдёт со следующим PUT
-  // (backend сохраняет старый preview, если поле не прислано).
-  const pendingPreviewRef = useRef<string | undefined>(undefined);
+  const dirty = useEditorStore((state) => state.dirty);
+  const revision = useEditorStore((state) => state.revision);
+  const [saving, setSaving] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
-  const mutation = useMutation({ mutationFn: saveDiagram });
-  const { mutateAsync } = mutation;
 
-  // Переключение на другую диаграмму сбрасывает признак «уже сохраняли».
-  useEffect(() => {
-    setSavedOnce(false);
-    pendingPreviewRef.current = undefined;
-  }, [diagramId]);
+  const diagramIdRef = useRef(diagramId);
+  const diagramMetaRef = useRef(diagramMeta);
+  const titleRef = useRef(title);
+  const autosaveEnabledRef = useRef(autosaveEnabled);
+  const onErrorRef = useRef(onError);
+  const pendingPreviewRef = useRef<string | undefined>(undefined);
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef(false);
+  const conflictRef = useRef(false);
+  const retryAttemptRef = useRef(0);
+  const retryTimerRef = useRef<number | undefined>(undefined);
+  const requestSaveRef = useRef<() => void>(() => undefined);
 
-  const save = useCallback(async () => {
-    onError('');
+  diagramIdRef.current = diagramId;
+  diagramMetaRef.current = diagramMeta;
+  titleRef.current = title;
+  autosaveEnabledRef.current = autosaveEnabled;
+  onErrorRef.current = onError;
 
-    if (!diagramMeta.id || !diagramMeta.updatedAt) {
-      onError(t('editor.saveRequiresProject'));
+  const clearRetry = useCallback(() => {
+    if (retryTimerRef.current !== undefined) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = undefined;
+    }
+  }, []);
+
+  const scheduleRetry = useCallback(() => {
+    clearRetry();
+    const delayIndex = Math.min(retryAttemptRef.current, RETRY_DELAYS_MS.length - 1);
+    retryAttemptRef.current += 1;
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = undefined;
+      if (autosaveEnabledRef.current && useEditorStore.getState().dirty) {
+        requestSaveRef.current();
+      }
+    }, RETRY_DELAYS_MS[delayIndex]);
+  }, [clearRetry]);
+
+  const runSave = useCallback(async () => {
+    const meta = diagramMetaRef.current;
+    if (!meta.id || !meta.updatedAt) {
+      onErrorRef.current(t('editor.saveRequiresProject'));
       return;
     }
 
-    // Канон доски читаем из стора в момент сохранения, а не через реактивные подписки.
-    const { nodes, edges } = useEditorStore.getState();
+    const startedDiagramId = diagramIdRef.current;
+    const { nodes, edges, revision: savedRevision } = useEditorStore.getState();
+    const savedTitle = titleRef.current;
+    const previewImage = pendingPreviewRef.current;
+    inFlightRef.current = true;
+    setSaving(true);
+    onErrorRef.current('');
 
+    let succeeded = false;
     try {
-      const saved = await mutateAsync({
-        id: diagramMeta.id,
-        projectId: diagramMeta.projectId,
-        title,
+      const saved = await saveDiagram({
+        id: meta.id,
+        projectId: meta.projectId,
+        title: savedTitle,
         nodes,
         edges,
-        // Optimistic lock: с каким updatedAt диаграмма была загружена/сохранена в последний раз.
-        updatedAt: diagramMeta.updatedAt,
-        previewImage: pendingPreviewRef.current,
+        updatedAt: meta.updatedAt,
+        previewImage,
       });
-      pendingPreviewRef.current = undefined;
 
-      // Ids узлов/рёбер стабильны, поэтому доску не заменяем:
-      // undo/redo-история и выбор переживают сохранение (аудит, п.23).
-      setDiagramMeta({
+      // Ответ от ранее открытой диаграммы не должен менять новый экран.
+      if (diagramIdRef.current !== startedDiagramId) return;
+
+      if (pendingPreviewRef.current === previewImage) {
+        pendingPreviewRef.current = undefined;
+      }
+
+      const nextMeta: DiagramMeta = {
         id: saved.id,
-        projectId: saved.projectId ?? diagramMeta.projectId,
+        projectId: saved.projectId ?? meta.projectId,
         createdAt: saved.createdAt,
         updatedAt: saved.updatedAt,
         publicationStatus: saved.publicationStatus,
         publicId: saved.publicId,
         publishedAt: saved.publishedAt,
-      });
-      setTitle(saved.title);
-      useEditorStore.getState().markSaved();
-      setSavedOnce(true);
+      };
+      diagramMetaRef.current = nextMeta;
+      setDiagramMeta(nextMeta);
 
-      if (diagramMeta.projectId) {
+      // Не откатываем заголовок, если пользователь успел изменить его во время запроса.
+      if (useEditorStore.getState().revision === savedRevision) {
+        setTitle(saved.title);
+      }
+      useEditorStore.getState().markSaved(savedRevision);
+      setSavedOnce(true);
+      retryAttemptRef.current = 0;
+      conflictRef.current = false;
+      succeeded = true;
+
+      if (meta.projectId) {
         queryClient.invalidateQueries({
-          queryKey: diagramsKeys.list(diagramMeta.projectId),
+          queryKey: diagramsKeys.list(meta.projectId),
         });
       }
 
-      // Preview снимаем после ответа сервера, вне критического пути save (аудит, п.24).
+      // Preview снимается вне критического пути и отправляется со следующим сохранением.
       window.setTimeout(async () => {
+        const currentDiagramId = diagramIdRef.current;
         const currentNodes = useEditorStore.getState().nodes;
-        pendingPreviewRef.current = await captureDiagramPreview(currentNodes);
+        const preview = await captureDiagramPreview(currentNodes);
+        if (diagramIdRef.current === currentDiagramId) {
+          pendingPreviewRef.current = preview;
+        }
       }, 0);
 
-      if (!diagramId && saved.id) {
+      if (!startedDiagramId && saved.id) {
         navigate(`/diagrams/editor/${saved.id}`, { replace: true });
       }
     } catch (caught) {
-      onError(getFriendlyErrorMessage(caught));
+      if (diagramIdRef.current !== startedDiagramId) return;
+
+      onErrorRef.current(
+        t('editor.saveFailed', {
+          message: getFriendlyErrorMessage(caught),
+        }),
+      );
+      if (caught instanceof ApiError && caught.status === 409) {
+        conflictRef.current = true;
+        clearRetry();
+      } else if (isTemporarySaveError(caught)) {
+        scheduleRetry();
+      }
+    } finally {
+      inFlightRef.current = false;
+      setSaving(false);
+
+      const shouldSaveAgain =
+        succeeded && (queuedRef.current || useEditorStore.getState().dirty);
+      queuedRef.current = false;
+      if (shouldSaveAgain) {
+        requestSaveRef.current();
+      }
     }
-  }, [
-    diagramId,
-    diagramMeta,
-    mutateAsync,
-    navigate,
-    onError,
-    queryClient,
-    setDiagramMeta,
-    setTitle,
-    t,
-    title,
-  ]);
+  }, [clearRetry, navigate, queryClient, scheduleRetry, setDiagramMeta, setTitle, t]);
+
+  const requestSave = useCallback(
+    () => {
+      if (conflictRef.current) return;
+
+      clearRetry();
+      if (inFlightRef.current) {
+        queuedRef.current = true;
+        return;
+      }
+      void runSave();
+    },
+    [clearRetry, runSave],
+  );
+  requestSaveRef.current = requestSave;
+
+  // Смена диаграммы полностью сбрасывает состояние coordinator и отложенные повторы.
+  useEffect(() => {
+    setSavedOnce(false);
+    pendingPreviewRef.current = undefined;
+    queuedRef.current = false;
+    conflictRef.current = false;
+    retryAttemptRef.current = 0;
+    clearRetry();
+  }, [clearRetry, diagramId]);
+
+  // Каждая новая revision перезапускает debounce; cleanup корректен и в React Strict Mode.
+  useEffect(() => {
+    if (!autosaveEnabled || !dirty || conflictRef.current) return;
+
+    const timer = window.setTimeout(() => requestSave(), AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autosaveEnabled, dirty, requestSave, revision]);
+
+  // Возврат сети ускоряет отложенный retry, но сохраняет правило одного запроса в полёте.
+  useEffect(() => {
+    const handleOnline = () => {
+      if (!autosaveEnabledRef.current || !useEditorStore.getState().dirty) return;
+      clearRetry();
+      requestSaveRef.current();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [clearRetry]);
+
+  useEffect(() => () => clearRetry(), [clearRetry]);
 
   return {
-    save,
-    saving: mutation.isPending,
+    save: requestSave,
+    saving,
     savedOnce,
   };
 }

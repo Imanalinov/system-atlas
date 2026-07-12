@@ -210,6 +210,7 @@ export const ru: typeof en = {
       statusSaving: 'Сохраняем...',
       statusSaved: 'Сохранено',
       statusUnsaved: 'Есть несохранённые изменения',
+      saveFailed: 'Не удалось сохранить: {{message}}',
       saveRequiresProject: 'Перед сохранением создайте диаграмму внутри проекта.',
       unsavedTitle: 'Несохранённые изменения',
       unsavedDescription:

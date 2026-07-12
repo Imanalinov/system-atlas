@@ -76,6 +76,8 @@ type EditorState = {
   historyGesture: HistoryGesture;
   // Есть ли несохранённые изменения с момента загрузки/последнего сохранения (защита от потери работы).
   dirty: boolean;
+  // Монотонная версия локальных правок: save снимает dirty только для той же revision.
+  revision: number;
   // Совместимы по сигнатуре с React Flow useNodesState/useEdgesState (value | updater).
   setNodes: (value: SetValue<CanvasFlowNode[]>) => void;
   setEdges: (value: SetValue<CanvasFlowEdge[]>) => void;
@@ -88,7 +90,7 @@ type EditorState = {
   // Помечает несохранённые изменения вне канона доски (например, правку заголовка диаграммы).
   markDirty: () => void;
   // Сбрасывает dirty после успешного сохранения (история при этом сохраняется).
-  markSaved: () => void;
+  markSaved: (revision?: number) => void;
   // Кладёт текущий снимок доски в историю (вызывать ПЕРЕД изменением; чистит future).
   takeSnapshot: () => void;
   undo: () => void;
@@ -109,6 +111,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   future: [],
   historyGesture: null,
   dirty: false,
+  revision: 0,
   setNodes: (value) => set((state) => ({ nodes: resolveSetValue(value, state.nodes) })),
   setEdges: (value) => set((state) => ({ edges: resolveSetValue(value, state.edges) })),
   onNodesChange: (changes) =>
@@ -123,6 +126,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         past: shouldStartHistory ? pushSnapshot(state) : state.past,
         future: shouldStartHistory ? [] : state.future,
         dirty: state.dirty || shouldSaveHistory,
+        revision: shouldSaveHistory ? state.revision + 1 : state.revision,
         historyGesture: shouldEndGesture
           ? null
           : shouldStartHistory && shouldKeepGesture
@@ -140,6 +144,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         past: shouldStartHistory ? pushSnapshot(state) : state.past,
         future: shouldStartHistory ? [] : state.future,
         dirty: state.dirty || isContentChange,
+        revision: isContentChange ? state.revision + 1 : state.revision,
         historyGesture: null,
       };
     }),
@@ -147,8 +152,11 @@ export const useEditorStore = create<EditorState>((set) => ({
     set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds }),
   clearSelection: () => set({ selectedNodeIds: [], selectedEdgeIds: [] }),
   setTool: (tool) => set({ tool }),
-  markDirty: () => set({ dirty: true }),
-  markSaved: () => set({ dirty: false }),
+  markDirty: () => set((state) => ({ dirty: true, revision: state.revision + 1 })),
+  markSaved: (revision) =>
+    set((state) =>
+      revision === undefined || revision === state.revision ? { dirty: false } : {},
+    ),
   takeSnapshot: () =>
     set((state) => {
       return {
@@ -156,6 +164,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         future: [],
         // Снимок берётся перед мутацией контента — значит, контент сейчас изменится.
         dirty: true,
+        revision: state.revision + 1,
         historyGesture: null,
       };
     }),
@@ -173,6 +182,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedNodeIds: [],
         selectedEdgeIds: [],
         dirty: true,
+        revision: state.revision + 1,
         historyGesture: null,
       };
     }),
@@ -190,6 +200,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedNodeIds: [],
         selectedEdgeIds: [],
         dirty: true,
+        revision: state.revision + 1,
         historyGesture: null,
       };
     }),
@@ -202,6 +213,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [],
       future: [],
       dirty: false,
+      revision: 0,
       historyGesture: null,
     }),
   resetBoard: () =>
@@ -214,6 +226,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [],
       future: [],
       dirty: false,
+      revision: 0,
       historyGesture: null,
     }),
 }));

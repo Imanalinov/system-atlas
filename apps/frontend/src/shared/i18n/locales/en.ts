@@ -208,6 +208,7 @@ export const en = {
       statusSaving: 'Saving...',
       statusSaved: 'Saved',
       statusUnsaved: 'Unsaved changes',
+      saveFailed: 'Save failed: {{message}}',
       saveRequiresProject: 'Create the diagram inside a project before saving.',
       unsavedTitle: 'Unsaved changes',
       unsavedDescription: 'This diagram has unsaved changes. If you leave now, they will be lost.',
