@@ -11,7 +11,7 @@ const pattern: DiagramPattern = {
   nodes: [
     {
       key: 'a',
-      presetId: '0b000000-0000-4000-8000-000000000001',
+      presetId: '0b000000-0000-7000-8000-000000000001',
       type: 'service',
       title: 'A',
       positionX: 0,
@@ -19,7 +19,7 @@ const pattern: DiagramPattern = {
     },
     {
       key: 'b',
-      presetId: '0b000000-0000-4000-8000-000000000002',
+      presetId: '0b000000-0000-7000-8000-000000000002',
       type: 'service',
       title: 'B',
       positionX: 100,
