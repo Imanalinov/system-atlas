@@ -194,6 +194,15 @@ export const en = {
     },
   },
   diagrams: {
+    emptyProject: {
+      title: 'No diagrams in this project',
+      description: 'There is nothing to open yet.',
+      descriptionNamed: '“{{name}}” does not have any diagrams yet.',
+      loading: 'Checking the project...',
+      back: 'Back to projects',
+      create: 'Create diagram',
+      creating: 'Creating...',
+    },
     editor: {
       untitled: 'Untitled diagram',
       titleAria: 'Diagram title',

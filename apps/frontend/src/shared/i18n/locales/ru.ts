@@ -196,6 +196,15 @@ export const ru: typeof en = {
     },
   },
   diagrams: {
+    emptyProject: {
+      title: 'В проекте пока нет диаграмм',
+      description: 'Сейчас здесь нечего открывать.',
+      descriptionNamed: 'В проекте «{{name}}» пока нет диаграмм.',
+      loading: 'Проверяем проект...',
+      back: 'Вернуться к проектам',
+      create: 'Создать диаграмму',
+      creating: 'Создаём...',
+    },
     editor: {
       untitled: 'Безымянная диаграмма',
       titleAria: 'Название диаграммы',

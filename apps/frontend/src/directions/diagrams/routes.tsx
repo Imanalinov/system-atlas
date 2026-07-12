@@ -31,6 +31,12 @@ export const diagramsRoutes: RouteObject = {
           }),
         },
         {
+          path: 'projects/:projectId/empty',
+          lazy: async () => ({
+            Component: (await import('./pages/EmptyProjectPage')).EmptyProjectPage,
+          }),
+        },
+        {
           path: ':diagramId',
           lazy: async () => ({
             Component: (await import('./pages/LegacyDiagramRedirect')).LegacyDiagramRedirect,

@@ -151,14 +151,22 @@ export function DiagramsPanel({
           destructive
           onConfirm={async () => {
             await mainApi.deleteDiagram(deleteDiagram.id);
-            await invalidateList();
-            // Если удалили открытую диаграмму — переключаемся на соседнюю или на главную.
+            // Если удалили открытую диаграмму — переключаемся на соседнюю или сразу создаём
+            // пустую замену: пользователь с write-доступом не остаётся на удалённом URL.
             // Контент удалён на сервере, поэтому dirty снимается: guard не должен блокировать уход.
             if (deleteDiagram.id === currentDiagramId) {
               useEditorStore.getState().markSaved();
               const remaining = diagrams.filter((item) => item.id !== deleteDiagram.id);
-              navigate(remaining[0] ? `/diagrams/editor/${remaining[0].id}` : '/');
+              const target =
+                remaining[0] ??
+                (await mainApi.createDiagram(projectId, {
+                  name: 'Untitled 1',
+                }));
+              await invalidateList();
+              navigate(`/diagrams/editor/${target.id}`);
+              return;
             }
+            await invalidateList();
           }}
         />
       ) : null}

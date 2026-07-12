@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
-import { canCreateProject } from '@/shared/types/roles';
+import { canCreateDiagram, canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -59,6 +59,7 @@ export function WorkspaceProjectsPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
 
   const canCreate = canCreateProject(workspace?.role);
+  const canCreateInProject = canCreateDiagram(workspace?.role);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -141,8 +142,16 @@ export function WorkspaceProjectsPage() {
     setOpeningProjectId(project.id);
     try {
       const diagrams = await mainApi.getDiagrams(project.id);
-      const target = diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: 'Untitled 1' }));
-      navigate(`/diagrams/editor/${target.id}`);
+      if (diagrams[0]) {
+        navigate(`/diagrams/editor/${diagrams[0].id}`);
+        return;
+      }
+      if (canCreateInProject) {
+        const created = await mainApi.createDiagram(project.id, { name: 'Untitled 1' });
+        navigate(`/diagrams/editor/${created.id}`);
+        return;
+      }
+      navigate(`/diagrams/projects/${project.id}/empty`);
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
       setOpeningProjectId(null);
