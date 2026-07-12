@@ -131,9 +131,9 @@
 
 ### 5.3. Web security и limits
 
-- [ ] Настроить CSP отдельно для app и embed.
-- [ ] Включить HSTS, `X-Content-Type-Options` и `Referrer-Policy`.
-- [ ] Проверить XSS через названия, подписи, custom fields и flow descriptions.
+- [x] Настроить CSP отдельно для app и embed.
+- [x] Включить HSTS, `X-Content-Type-Options` и `Referrer-Policy`.
+- [x] Проверить XSS через названия, подписи, custom fields и flow descriptions.
 - [ ] Ввести лимиты размера диаграммы, количества nodes/edges и частоты сохранений.
 - [ ] Провести dependency audit и security review publish/embed flow.
 
