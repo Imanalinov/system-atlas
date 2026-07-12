@@ -117,7 +117,7 @@
 - [ ] Покрыть матрицу ролей тестами для каждого endpoint.
 - [x] Возвращать из public endpoints только allowlisted fields.
 - [x] Исключить доступ к private diagram по ID или через связанные сущности.
-- [ ] Проверить cross-workspace IDOR для workspaces, projects, diagrams, presets и invitations.
+- [x] Проверить cross-workspace IDOR для workspaces, projects, diagrams, presets и invitations.
 - [ ] Считать backend единственной security boundary, не полагаться на frontend-гейты.
 
 ### 5.2. Auth и abuse protection
