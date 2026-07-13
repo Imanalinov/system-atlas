@@ -34,6 +34,7 @@ import { EditorHeader } from '../components/EditorHeader';
 import { FlowPanel } from '../components/FlowPanel';
 import { LabeledEdge } from '../components/LabeledEdge';
 import { PropertiesPanel } from '../components/PropertiesPanel';
+import { PatternsPalette } from '../components/PatternsPalette';
 import { PublishDialog } from '../components/PublishDialog';
 import { SelectionBounds } from '../components/SelectionBounds';
 import { SaveIssueBanner } from '../components/SaveIssueBanner';
@@ -445,7 +446,7 @@ export function EditorPage() {
         <EditableProvider value={editable}>
           <div className="flex min-h-0 flex-1">
             <EditorAside
-              preferredPanel={showOnboarding ? 'blocks' : undefined}
+              preferredPanel={showOnboarding ? 'patterns' : undefined}
               panels={{
                 diagrams:
                   diagramMeta.projectId ? (
@@ -464,31 +465,38 @@ export function EditorPage() {
                       onError={setError}
                     />
                   ) : undefined,
-                blocks: editable ? (
-                  <BlocksPalette
-                    workspaceId={workspaceId}
-                    presets={presets}
-                    categories={categories}
+                patterns: editable ? (
+                  <PatternsPalette
                     patterns={patterns}
-                    patternsLoaded={patternsLoaded}
-                    patternsError={patternsError}
-                    onRetryPatterns={retryPatterns}
-                    loaded={presetsLoaded}
-                    loadError={presetsError}
-                    onRetryPresets={retryPresets}
-                    onAddBlock={(preset) => {
-                      completeOnboarding();
-                      board.addBlock(preset);
-                    }}
+                    loaded={patternsLoaded}
+                    loadError={patternsError}
+                    onRetry={retryPatterns}
                     onAddPattern={(pattern) => {
                       completeOnboarding();
                       addPatternAtViewportCenter(pattern);
                     }}
-                    onError={setError}
                     showOnboardingHint={showOnboarding}
                     onDismissOnboardingHint={completeOnboarding}
                   />
                 ) : undefined,
+                blocks: editable
+                  ? (selectPanel) => (
+                      <BlocksPalette
+                        workspaceId={workspaceId}
+                        presets={presets}
+                        categories={categories}
+                        loaded={presetsLoaded}
+                        loadError={presetsError}
+                        onRetryPresets={retryPresets}
+                        onAddBlock={(preset) => {
+                          completeOnboarding();
+                          board.addBlock(preset);
+                        }}
+                        onOpenPatterns={() => selectPanel('patterns')}
+                        onError={setError}
+                      />
+                    )
+                  : undefined,
                 flow: editable ? (
                   <FlowPanel
                     nodes={board.nodes}

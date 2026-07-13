@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { ThemeProvider } from '../shared/ui/theme-provider';
+import { ThemeProvider } from '@/shared/ui/theme-provider';
 
 // Единый server-state клиент: кэш, ретраи и инвалидация запросов к backend.
 // refetchOnWindowFocus выключен: фоновые перезагрузки опасны для канона доски редактора.

@@ -100,15 +100,15 @@ HTTP-слой использует single-flight refresh: все паралле�
 
 Это решение важно для будущих продуктов: `system-map`, `infrastructure`, `entity-details` и `ai-assistant` смогут использовать тот же общий canvas, но собирать собственные editor screens со своей логикой и UX.
 
-Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» (`components/DiagramsPanel`) — список диаграмм текущего проекта (query `diagramsKeys.list(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение диаграмм и любая внутренняя навигация при несохранённых изменениях проходят через confirm-диалог (см. «Защита от потери работы» ниже). Rename открытой диаграммы синхронизирует и заголовок шапки, и optimistic-lock мету (`updatedAt`), чтобы следующий save не получил ложный 409. Diagrams и Blocks больше не стекаются вместе — они переключаются через rail-панель (ниже).
+Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» (`components/DiagramsPanel`) — список диаграмм текущего проекта (query `diagramsKeys.list(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение диаграмм и любая внутренняя навигация при несохранённых изменениях проходят через confirm-диалог (см. «Защита от потери работы» ниже). Rename открытой диаграммы синхронизирует и заголовок шапки, и optimistic-lock мету (`updatedAt`), чтобы следующий save не получил ложный 409. Diagrams, Patterns и Blocks не стекаются вместе — они переключаются через rail-панель (ниже).
 
-Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`) и **Blocks** (`Shapes`, в режиме `editable`). Rail и aside реализованы компонентом `components/EditorAside` (composition: содержимое секций приходит снаружи как ReactNode). Aside показывает только активную секцию; клик по иконке переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе `blocks`. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
+Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`), **Patterns** (`LayoutTemplate`, в режиме `editable`), **Blocks** (`Shapes`, в режиме `editable`) и **Flow** (`ListOrdered`, в режиме `editable`). Rail и aside реализованы компонентом `components/EditorAside`: содержимое секции приходит как `ReactNode` или render-функция с действием переключения панели. Aside показывает только активную секцию; клик по иконке или внутренняя ссылка переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе первая доступная секция. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
 
 ### Первый путь пользователя (2026-07-12)
 
 - После регистрации backend уже создаёт personal workspace; `/main` открывает его страницу проектов.
 - Создание diagram project без формы создаёт project `DIAGRAM`, первую пустую diagram и сразу открывает редактор.
-- Для первой пустой диаграммы `EditorAside` автоматически раскрывает секцию Blocks. `BlocksPalette` показывает компактную dismissible-подсказку: вставить `Card payment flow` из Patterns или начать с отдельных блоков. Подсказка не является модальным шагом и после закрытия/первой вставки больше не показывается (`diagrams:editor:onboarding-complete` в `localStorage`).
+- Для первой пустой диаграммы `EditorAside` автоматически раскрывает секцию Patterns. `PatternsPalette` показывает компактную dismissible-подсказку: вставить `Card payment flow` или перейти в Blocks и начать с отдельных элементов. Подсказка не является модальным шагом и после закрытия/первой вставки больше не показывается (`diagrams:editor:onboarding-complete` в `localStorage`).
 - После первой публикации тот же `PublishDialog` сразу переключается на preview, public link и iframe embed-код; отдельного промежуточного экрана нет.
 
 ### Структура редактора (декомпозиция EditorPage, 2026-07-06)
@@ -120,7 +120,7 @@ Rail-панель редактора: слева от aside есть тонки�
 - `hooks/useBoardActions.ts` — все действия над каноном доски (создание/дублирование/удаление, правки свойств, выбор, направление связей, flow);
 - `hooks/useEditorHotkeys.ts` — хоткеи инструментов и undo/redo;
 - `hooks/useUnsavedChangesGuard.ts` — beforeunload + `useBlocker`;
-- `components/EditorHeader`, `EditorAside`, `DiagramsPanel`, `BlocksPalette`, `PropertiesPanel`, `CanvasContextMenuOverlay` — секции UI.
+- `components/EditorHeader`, `EditorAside`, `DiagramsPanel`, `PatternsPalette`, `BlocksPalette`, `PropertiesPanel`, `CanvasContextMenuOverlay` — секции UI.
 
 ### Защита от потери работы (dirty + guard)
 
@@ -153,7 +153,7 @@ Rail-панель редактора: слева от aside есть тонки�
 - Сетевая/временная ошибка сохраняет автоматический retry и даёт ручное действие `Retry save`; неизвестная ошибка также позволяет повторить запрос.
 - Version conflict `409` останавливает autosave и предлагает загрузить серверную версию. Перед reload пользователь явно подтверждает потерю локальных несохранённых правок.
 - `401/403/404` при save считаются lost access и предлагают вернуться к проектам, также через подтверждение. До подтверждения `dirty` и локальный канон не сбрасываются.
-- Ошибки загрузки Patterns, presets и preset categories отображаются внутри `BlocksPalette` с кнопкой повторной загрузки; ошибка categories больше не маскируется под пустую палитру.
+- Ошибки загрузки Patterns отображаются внутри `PatternsPalette`, а presets и preset categories — внутри `BlocksPalette`; обе панели дают кнопку повторной загрузки, ошибка categories больше не маскируется под пустую палитру.
 
 ### Empty project и отсутствие diagrams (2026-07-12)
 
@@ -464,7 +464,7 @@ UX создания diagram project должен быть похож на быс
 
 Уточнение 2026-07-12: primary-action `New diagram` и командная палитра снова без промежуточного диалога создают project + пустую diagram и сразу открывают editor.
 
-System patterns показываются отдельной секцией сверху Blocks panel, как упрощённый аналог Figma Assets. Карточка показывает preview, name, description и version. По клику `api/patterns.ts` генерирует новые UUID, переносит nodes и edge waypoints в центр текущего viewport через React Flow `screenToFlowPosition`, а `useBoardActions.addPattern` вставляет группу одним undo-шагом и сразу выделяет все nodes. После вставки это обычные независимые canvas elements без live-связи с pattern.
+Уточнение 2026-07-13: system patterns показываются в самостоятельной панели **Patterns** как упрощённый аналог Figma Assets. Предыдущее размещение отдельной секцией сверху Blocks panel отменено. Вверху Blocks panel остаётся компактная ссылка-карточка, которая переключает aside на Patterns без навигации со страницы. Pattern-карточка показывает preview, name, description и version. По клику `api/patterns.ts` генерирует новые UUID, переносит nodes и edge waypoints в центр текущего viewport через React Flow `screenToFlowPosition`, а `useBoardActions.addPattern` вставляет группу одним undo-шагом и сразу выделяет все nodes. После вставки это обычные независимые canvas elements без live-связи с pattern.
 
 ## Командная палитра (⌘K)
 

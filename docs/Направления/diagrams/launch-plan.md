@@ -76,7 +76,7 @@
 
 - [x] Создать one-stage card payment / immediate capture flow.
 - [x] Показать optional 3DS, webhook status update и минимальную failed-payment ветку.
-- [x] Добавить вставку payment flow pattern в текущую диаграмму из Blocks panel.
+- [x] Добавить вставку payment flow pattern в текущую диаграмму из отдельного Patterns panel; из Blocks panel оставить заметный переход в Patterns.
 
 Критерий готовности этапа: новый пользователь может без помощи создать, опубликовать и встроить payment flow.
 

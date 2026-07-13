@@ -1,20 +1,30 @@
 // Отвечает за левую панель редактора: icon-rail, сворачивание aside и переключение секций.
 // Содержимое секций приходит снаружи (composition), rail показывает только доступные.
 
-import { Files, ListOrdered, PanelLeftClose, PanelLeftOpen, Shapes } from 'lucide-react';
+import {
+  Files,
+  LayoutTemplate,
+  ListOrdered,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Shapes,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
-export type EditorPanel = 'diagrams' | 'blocks' | 'flow';
+export type EditorPanel = 'diagrams' | 'patterns' | 'blocks' | 'flow';
+type SelectEditorPanel = (panel: EditorPanel) => void;
+type EditorPanelContent = ReactNode | ((selectPanel: SelectEditorPanel) => ReactNode);
 
 const ASIDE_PANEL_KEY = 'editor:aside:panel';
 const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 
-const PANEL_ORDER: EditorPanel[] = ['diagrams', 'blocks', 'flow'];
+const PANEL_ORDER: EditorPanel[] = ['diagrams', 'patterns', 'blocks', 'flow'];
 
 const PANEL_ICONS = {
   diagrams: Files,
+  patterns: LayoutTemplate,
   blocks: Shapes,
   flow: ListOrdered,
 } as const;
@@ -22,7 +32,9 @@ const PANEL_ICONS = {
 // Читает сохранённую активную секцию rail-панели (между сессиями).
 const readStoredPanel = (): EditorPanel => {
   const value = localStorage.getItem(ASIDE_PANEL_KEY);
-  return value === 'blocks' || value === 'flow' ? value : 'diagrams';
+  return value === 'patterns' || value === 'blocks' || value === 'flow'
+    ? value
+    : 'diagrams';
 };
 
 const readStoredCollapsed = (): boolean =>
@@ -30,7 +42,7 @@ const readStoredCollapsed = (): boolean =>
 
 type EditorAsideProps = {
   // Содержимое секций: отсутствие ключа — секция недоступна (иконка в rail не показывается).
-  panels: Partial<Record<EditorPanel, ReactNode>>;
+  panels: Partial<Record<EditorPanel, EditorPanelContent>>;
   // Ненавязчивый onboarding может один раз раскрыть нужную секцию без изменения общего default.
   preferredPanel?: EditorPanel;
 };
@@ -66,6 +78,8 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
   const panelLabel = (panel: EditorPanel) =>
     panel === 'diagrams'
       ? t('editor.diagrams')
+      : panel === 'patterns'
+        ? t('editor.patterns')
       : panel === 'blocks'
         ? t('editor.blocks')
         : t('editor.flow');
@@ -75,6 +89,8 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
     setActivePanel(panel);
     setCollapsed(false);
   };
+
+  const activeContent = panels[effectivePanel];
 
   return (
     <div className="bg-sidebar flex shrink-0 border-r">
@@ -119,7 +135,9 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
 
       {asideOpen ? (
         <aside className="flex w-56 shrink-0 flex-col gap-3 overflow-auto border-l p-3">
-          {panels[effectivePanel]}
+          {typeof activeContent === 'function'
+            ? activeContent(selectPanel)
+            : activeContent}
         </aside>
       ) : null}
     </div>
