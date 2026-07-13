@@ -367,7 +367,6 @@ export const en = {
       noFields: 'No custom fields yet.',
       fieldLabel: 'Label',
       fieldType: 'Type',
-      required: 'Required',
       options: 'Options (comma-separated)',
       optionsPlaceholder: 'EU, US, APAC',
       removeField: 'Remove field',

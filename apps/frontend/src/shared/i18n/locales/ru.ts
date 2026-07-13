@@ -370,7 +370,6 @@ export const ru: typeof en = {
       noFields: 'Пока нет кастомных полей.',
       fieldLabel: 'Подпись',
       fieldType: 'Тип',
-      required: 'Обязательное',
       options: 'Варианты (через запятую)',
       optionsPlaceholder: 'EU, US, APAC',
       removeField: 'Удалить поле',

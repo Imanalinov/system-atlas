@@ -182,7 +182,6 @@ export function BlockFieldsForm({
             <Label htmlFor={`block-field-${field.key}`} className="flex items-center gap-1.5">
               <FieldIcon className="text-muted-foreground size-3.5" />
               {field.label}
-              {field.isRequired ? <span className="text-destructive">*</span> : null}
             </Label>
             <FieldControl
               field={field}

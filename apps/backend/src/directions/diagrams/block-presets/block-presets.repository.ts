@@ -10,7 +10,6 @@ export type BlockPresetFieldInput = {
   icon?: string | null;
   type: BlockFieldType;
   options?: string[];
-  isRequired: boolean;
   order: number;
 };
 
@@ -43,7 +42,6 @@ const toFieldCreate = (field: BlockPresetFieldInput) => ({
   icon: field.icon ?? null,
   type: field.type,
   options: field.options ?? Prisma.JsonNull,
-  isRequired: field.isRequired,
   order: field.order,
 });
 

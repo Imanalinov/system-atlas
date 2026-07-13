@@ -16,7 +16,6 @@ export type BlockPresetField = {
   icon?: string | null;
   type: BlockFieldType;
   options?: string[] | null;
-  isRequired: boolean;
   order: number;
 };
 
@@ -52,7 +51,6 @@ export type BlockPresetFieldPayload = {
   type?: BlockFieldType;
   icon?: string;
   options?: string[];
-  isRequired?: boolean;
 };
 
 export type CreateBlockPresetPayload = {

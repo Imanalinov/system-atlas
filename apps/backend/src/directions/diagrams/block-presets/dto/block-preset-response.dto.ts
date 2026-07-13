@@ -25,9 +25,6 @@ export class BlockPresetFieldResponseDto {
   })
   options?: string[] | null;
 
-  @ApiProperty({ default: false })
-  isRequired: boolean;
-
   @ApiProperty({ example: 0 })
   order: number;
 }
@@ -56,18 +53,25 @@ export class BlockPresetResponseDto {
   @ApiProperty({ example: 'Payment gateway' })
   name: string;
 
-  @ApiProperty({ example: 'Server', description: 'Имя иконки из курируемого реестра.' })
+  @ApiProperty({
+    example: 'Server',
+    description: 'Имя иконки из курируемого реестра.',
+  })
   icon: string;
 
   @ApiPropertyOptional({ example: 'indigo', nullable: true })
   accent?: string | null;
 
-  @ApiProperty({ default: false, description: 'Системный пресет доступен только для чтения.' })
+  @ApiProperty({
+    default: false,
+    description: 'Системный пресет доступен только для чтения.',
+  })
   isSystem: boolean;
 
   @ApiProperty({
     default: false,
-    description: 'Помечен ли пресет избранным текущим пользователем (per-user).',
+    description:
+      'Помечен ли пресет избранным текущим пользователем (per-user).',
   })
   isFavorite: boolean;
 

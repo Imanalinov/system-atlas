@@ -250,7 +250,7 @@ Security contract tests покрывают все роли каждого дей
 - `GET /workspaces/:workspaceId/block-preset-categories` — системные + workspace категории (membership). При create/update пресета `categoryId` проверяется на доступность (системная или этого workspace), иначе `404`.
 - `BlockPreset.workspaceId = null` — системный пресет (read-only, доступен во всех workspace); непустой `workspaceId` — кастомный пресет workspace. Системные пресеты уникальны по `key` (partial unique index при `workspaceId IS NULL`), кастомные — по `@@unique([workspaceId, key])`.
 - Системные пресеты засеяны миграцией (`service / database / external / component / queue / actor`) с именем lucide-иконки и цветовым токеном.
-- `BlockPresetField`: `key` (slug), `label`, `icon?`, `type` (`TEXT / LONG_TEXT / LINK / NUMBER / DATE / BOOLEAN / SELECT`), `options` (Json, для `SELECT`), `isRequired`, `order`. Ключи пресета и полей генерируются из названия (уникальный slug).
+- `BlockPresetField`: `key` (slug), `label`, `icon?`, `type` (`TEXT / LONG_TEXT / LINK / NUMBER / DATE / BOOLEAN / SELECT`), `options` (Json, для `SELECT`), `order`. Ключи пресета и полей генерируются из названия (уникальный slug). Значения всех полей необязательные; колонка `isRequired` удалена миграцией `20260713160000_drop_block_preset_field_required`.
 - API (workspace-scoped):
   - `GET /workspaces/:workspaceId/block-presets` — системные + workspace пресеты (membership).
   - `POST /workspaces/:workspaceId/block-presets` — создать кастомный пресет.
@@ -260,7 +260,7 @@ Security contract tests покрывают все роли каждого дей
   - `DELETE /workspaces/:workspaceId/block-presets/:presetId/favorite` — снять пометку (`204`).
 - Создавать/менять/удалять пресеты могут роли `OWNER / ADMIN / MEMBER`; системные пресеты редактировать нельзя (у них `workspaceId = null`, поэтому workspace-scoped lookup их не находит → `404`).
 - Избранное — **per-user**, модель `BlockPresetFavorite` (`userId`+`presetId`, `@@unique([userId, presetId])`, FK с `onDelete: Cascade` на `User` и `BlockPreset`). Гейт favorite-эндпоинтов — membership workspace + видимость пресета в нём (системный или этого workspace). В ответе `GET .../block-presets` каждый пресет помечен `isFavorite` для текущего пользователя (Prisma `include` favorites, фильтрованных по `userId`); системный пресет, добавленный в избранное, считается избранным во всех workspace. Миграция — `20260627120000_block_preset_favorites`.
-- При `PUT /diagrams/:diagramId` значения кастомных полей нод валидируются против схемы пресета workspace проекта (`BlockPresetsService.validateNodeFields`): обязательность, типы, значение `SELECT` из options, доступность `presetId`.
+- При `PUT /diagrams/:diagramId` заполненные значения кастомных полей нод валидируются против схемы пресета workspace проекта (`BlockPresetsService.validateNodeFields`): типы, значение `SELECT` из options, доступность `presetId`. Отсутствующие и пустые значения допустимы, чтобы новый блок сохранялся сразу после добавления.
 
 ## Core Module
 

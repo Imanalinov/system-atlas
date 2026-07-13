@@ -178,12 +178,13 @@ export class BlockPresetsService {
           value === null ||
           (typeof value === 'string' && value.trim() === '');
 
-        if (field.isRequired && isEmpty) {
-          throw new BadRequestException(`Field "${field.label}" is required`);
-        }
-
         if (!isEmpty) {
-          this.assertFieldValueType(field.label, field.type, field.options, value);
+          this.assertFieldValueType(
+            field.label,
+            field.type,
+            field.options,
+            value,
+          );
         }
       }
     }
@@ -251,9 +252,7 @@ export class BlockPresetsService {
   }
 
   // Нормализует поля из DTO: проставляет уникальные key, порядок и фильтрует options не-SELECT полей.
-  private buildFields(
-    fields?: BlockPresetFieldDto[],
-  ): BlockPresetFieldInput[] {
+  private buildFields(fields?: BlockPresetFieldDto[]): BlockPresetFieldInput[] {
     if (!fields) {
       return [];
     }
@@ -273,7 +272,6 @@ export class BlockPresetsService {
         type,
         options:
           type === BlockFieldType.SELECT ? (field.options ?? []) : undefined,
-        isRequired: field.isRequired ?? false,
         order: index,
       };
     });

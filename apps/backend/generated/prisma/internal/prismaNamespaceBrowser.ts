@@ -260,7 +260,6 @@ export const BlockPresetFieldScalarFieldEnum = {
   icon: 'icon',
   type: 'type',
   options: 'options',
-  isRequired: 'isRequired',
   order: 'order',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

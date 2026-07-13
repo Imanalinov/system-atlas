@@ -58,7 +58,6 @@ const presetToDraft = (preset: BlockPreset): DraftPreset => ({
     type: field.type,
     icon: field.icon ?? '',
     options: (field.options ?? []).join(', '),
-    isRequired: field.isRequired,
   })),
 });
 
@@ -82,7 +81,6 @@ const draftToPayload = (draft: DraftPreset) => ({
       type: field.type,
       icon: field.icon || undefined,
       options: field.type === 'SELECT' ? parseOptions(field.options) : undefined,
-      isRequired: field.isRequired,
     }),
   ),
 });

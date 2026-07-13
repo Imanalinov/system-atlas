@@ -201,7 +201,9 @@ Security-first подход является приоритетом направ
 - системные пресеты — глобальные, доступны во всех workspace, read-only (текущая генеричная таксономия `service / database / external / component / queue / actor`);
 - пресеты workspace — кастомные, создаются пользователями и видны во всех проектах этого workspace.
 
-Пресет описывает идентичность блока (имя, иконка, цветовой акцент) и схему кастомных полей. Поле имеет название, иконку, тип (`text / long-text / link / number / date / boolean / select`) и флаг обязательности; для `select` задаются варианты. Конкретный блок на canvas ссылается на пресет и хранит значения этих полей.
+Пресет описывает идентичность блока (имя, иконка, цветовой акцент) и схему кастомных полей. Поле имеет название, иконку и тип (`text / long-text / link / number / date / boolean / select`); для `select` задаются варианты. Конкретный блок на canvas ссылается на пресет и хранит значения этих полей.
+
+Уточнение решения 2026-07-13: все значения кастомных полей блока необязательные. Предыдущее решение с флагом `required` отменено, потому что новый блок создаётся пустым, а autosave должен сохранить его сразу, не выдавая ошибку до того, как пользователь успел заполнить Properties. Backend по-прежнему проверяет типы только у фактически заполненных значений.
 
 Управление пресетами живёт в настройках workspace; создавать и менять пресеты могут роли с правом создания диаграмм (`OWNER / ADMIN / MEMBER`), системные пресеты не редактируются. Иконки выбираются из курируемого набора.
 
@@ -219,12 +221,12 @@ Security-first подход является приоритетом направ
 
 Стартовые системные пресеты сегмента `payments` (сразу с преддефайненными полями):
 
-- **Client** — Channel (select: Web / Mobile app / POS, required), Region (text).
-- **Merchant backend** — Environment (select: Production / Sandbox, required), Owner team (text).
-- **Payment gateway** — Provider (text, required), API version (text), Docs (link).
-- **Bank / PSP** — Provider (text, required), Card scheme (select: Visa / Mastercard / Mir / Amex / Other).
+- **Client** — Channel (select: Web / Mobile app / POS), Region (text).
+- **Merchant backend** — Environment (select: Production / Sandbox), Owner team (text).
+- **Payment gateway** — Provider (text), API version (text), Docs (link).
+- **Bank / PSP** — Provider (text), Card scheme (select: Visa / Mastercard / Mir / Amex / Other).
 - **3DS / ACS** — 3DS version (select: 3DS1 / 3DS2), Required (boolean).
-- **Webhook endpoint** — URL (link, required), Events (text), Signed (boolean).
+- **Webhook endpoint** — URL (link), Events (text), Signed (boolean).
 - **Ledger / DB** — Engine (text), PCI scope (boolean).
 
 Набор может расширяться; payment flow по-прежнему собирается из этих блоков (см. «Главный сценарий»). Группировка в UI и поиск по пресетам — см. реализацию категорий.

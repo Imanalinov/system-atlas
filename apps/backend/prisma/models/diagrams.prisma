@@ -123,7 +123,6 @@ model BlockPresetField {
   icon       String?
   type       BlockFieldType @default(TEXT)
   options    Json?
-  isRequired Boolean        @default(false)
   order      Int            @default(0)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt

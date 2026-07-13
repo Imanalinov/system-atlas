@@ -41,7 +41,6 @@ export type BlockPresetFieldMinAggregateOutputType = {
   label: string | null
   icon: string | null
   type: $Enums.BlockFieldType | null
-  isRequired: boolean | null
   order: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -54,7 +53,6 @@ export type BlockPresetFieldMaxAggregateOutputType = {
   label: string | null
   icon: string | null
   type: $Enums.BlockFieldType | null
-  isRequired: boolean | null
   order: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -68,7 +66,6 @@ export type BlockPresetFieldCountAggregateOutputType = {
   icon: number
   type: number
   options: number
-  isRequired: number
   order: number
   createdAt: number
   updatedAt: number
@@ -91,7 +88,6 @@ export type BlockPresetFieldMinAggregateInputType = {
   label?: true
   icon?: true
   type?: true
-  isRequired?: true
   order?: true
   createdAt?: true
   updatedAt?: true
@@ -104,7 +100,6 @@ export type BlockPresetFieldMaxAggregateInputType = {
   label?: true
   icon?: true
   type?: true
-  isRequired?: true
   order?: true
   createdAt?: true
   updatedAt?: true
@@ -118,7 +113,6 @@ export type BlockPresetFieldCountAggregateInputType = {
   icon?: true
   type?: true
   options?: true
-  isRequired?: true
   order?: true
   createdAt?: true
   updatedAt?: true
@@ -219,7 +213,6 @@ export type BlockPresetFieldGroupByOutputType = {
   icon: string | null
   type: $Enums.BlockFieldType
   options: runtime.JsonValue | null
-  isRequired: boolean
   order: number
   createdAt: Date
   updatedAt: Date
@@ -256,7 +249,6 @@ export type BlockPresetFieldWhereInput = {
   icon?: Prisma.StringNullableFilter<"BlockPresetField"> | string | null
   type?: Prisma.EnumBlockFieldTypeFilter<"BlockPresetField"> | $Enums.BlockFieldType
   options?: Prisma.JsonNullableFilter<"BlockPresetField">
-  isRequired?: Prisma.BoolFilter<"BlockPresetField"> | boolean
   order?: Prisma.IntFilter<"BlockPresetField"> | number
   createdAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
@@ -271,7 +263,6 @@ export type BlockPresetFieldOrderByWithRelationInput = {
   icon?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   options?: Prisma.SortOrderInput | Prisma.SortOrder
-  isRequired?: Prisma.SortOrder
   order?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -290,7 +281,6 @@ export type BlockPresetFieldWhereUniqueInput = Prisma.AtLeast<{
   icon?: Prisma.StringNullableFilter<"BlockPresetField"> | string | null
   type?: Prisma.EnumBlockFieldTypeFilter<"BlockPresetField"> | $Enums.BlockFieldType
   options?: Prisma.JsonNullableFilter<"BlockPresetField">
-  isRequired?: Prisma.BoolFilter<"BlockPresetField"> | boolean
   order?: Prisma.IntFilter<"BlockPresetField"> | number
   createdAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
@@ -305,7 +295,6 @@ export type BlockPresetFieldOrderByWithAggregationInput = {
   icon?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   options?: Prisma.SortOrderInput | Prisma.SortOrder
-  isRequired?: Prisma.SortOrder
   order?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -327,7 +316,6 @@ export type BlockPresetFieldScalarWhereWithAggregatesInput = {
   icon?: Prisma.StringNullableWithAggregatesFilter<"BlockPresetField"> | string | null
   type?: Prisma.EnumBlockFieldTypeWithAggregatesFilter<"BlockPresetField"> | $Enums.BlockFieldType
   options?: Prisma.JsonNullableWithAggregatesFilter<"BlockPresetField">
-  isRequired?: Prisma.BoolWithAggregatesFilter<"BlockPresetField"> | boolean
   order?: Prisma.IntWithAggregatesFilter<"BlockPresetField"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BlockPresetField"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"BlockPresetField"> | Date | string
@@ -340,7 +328,6 @@ export type BlockPresetFieldCreateInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -355,7 +342,6 @@ export type BlockPresetFieldUncheckedCreateInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -368,7 +354,6 @@ export type BlockPresetFieldUpdateInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -383,7 +368,6 @@ export type BlockPresetFieldUncheckedUpdateInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -397,7 +381,6 @@ export type BlockPresetFieldCreateManyInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -410,7 +393,6 @@ export type BlockPresetFieldUpdateManyMutationInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -424,7 +406,6 @@ export type BlockPresetFieldUncheckedUpdateManyInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -453,7 +434,6 @@ export type BlockPresetFieldCountOrderByAggregateInput = {
   icon?: Prisma.SortOrder
   type?: Prisma.SortOrder
   options?: Prisma.SortOrder
-  isRequired?: Prisma.SortOrder
   order?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -470,7 +450,6 @@ export type BlockPresetFieldMaxOrderByAggregateInput = {
   label?: Prisma.SortOrder
   icon?: Prisma.SortOrder
   type?: Prisma.SortOrder
-  isRequired?: Prisma.SortOrder
   order?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -483,7 +462,6 @@ export type BlockPresetFieldMinOrderByAggregateInput = {
   label?: Prisma.SortOrder
   icon?: Prisma.SortOrder
   type?: Prisma.SortOrder
-  isRequired?: Prisma.SortOrder
   order?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -546,7 +524,6 @@ export type BlockPresetFieldCreateWithoutPresetInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -559,7 +536,6 @@ export type BlockPresetFieldUncheckedCreateWithoutPresetInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -602,7 +578,6 @@ export type BlockPresetFieldScalarWhereInput = {
   icon?: Prisma.StringNullableFilter<"BlockPresetField"> | string | null
   type?: Prisma.EnumBlockFieldTypeFilter<"BlockPresetField"> | $Enums.BlockFieldType
   options?: Prisma.JsonNullableFilter<"BlockPresetField">
-  isRequired?: Prisma.BoolFilter<"BlockPresetField"> | boolean
   order?: Prisma.IntFilter<"BlockPresetField"> | number
   createdAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlockPresetField"> | Date | string
@@ -615,7 +590,6 @@ export type BlockPresetFieldCreateManyPresetInput = {
   icon?: string | null
   type?: $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: boolean
   order?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -628,7 +602,6 @@ export type BlockPresetFieldUpdateWithoutPresetInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -641,7 +614,6 @@ export type BlockPresetFieldUncheckedUpdateWithoutPresetInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -654,7 +626,6 @@ export type BlockPresetFieldUncheckedUpdateManyWithoutPresetInput = {
   icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumBlockFieldTypeFieldUpdateOperationsInput | $Enums.BlockFieldType
   options?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   order?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -670,7 +641,6 @@ export type BlockPresetFieldSelect<ExtArgs extends runtime.Types.Extensions.Inte
   icon?: boolean
   type?: boolean
   options?: boolean
-  isRequired?: boolean
   order?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -685,7 +655,6 @@ export type BlockPresetFieldSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   icon?: boolean
   type?: boolean
   options?: boolean
-  isRequired?: boolean
   order?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -700,7 +669,6 @@ export type BlockPresetFieldSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   icon?: boolean
   type?: boolean
   options?: boolean
-  isRequired?: boolean
   order?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -715,13 +683,12 @@ export type BlockPresetFieldSelectScalar = {
   icon?: boolean
   type?: boolean
   options?: boolean
-  isRequired?: boolean
   order?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BlockPresetFieldOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "presetId" | "key" | "label" | "icon" | "type" | "options" | "isRequired" | "order" | "createdAt" | "updatedAt", ExtArgs["result"]["blockPresetField"]>
+export type BlockPresetFieldOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "presetId" | "key" | "label" | "icon" | "type" | "options" | "order" | "createdAt" | "updatedAt", ExtArgs["result"]["blockPresetField"]>
 export type BlockPresetFieldInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   preset?: boolean | Prisma.BlockPresetDefaultArgs<ExtArgs>
 }
@@ -745,7 +712,6 @@ export type $BlockPresetFieldPayload<ExtArgs extends runtime.Types.Extensions.In
     icon: string | null
     type: $Enums.BlockFieldType
     options: runtime.JsonValue | null
-    isRequired: boolean
     order: number
     createdAt: Date
     updatedAt: Date
@@ -1180,7 +1146,6 @@ export interface BlockPresetFieldFieldRefs {
   readonly icon: Prisma.FieldRef<"BlockPresetField", 'String'>
   readonly type: Prisma.FieldRef<"BlockPresetField", 'BlockFieldType'>
   readonly options: Prisma.FieldRef<"BlockPresetField", 'Json'>
-  readonly isRequired: Prisma.FieldRef<"BlockPresetField", 'Boolean'>
   readonly order: Prisma.FieldRef<"BlockPresetField", 'Int'>
   readonly createdAt: Prisma.FieldRef<"BlockPresetField", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"BlockPresetField", 'DateTime'>

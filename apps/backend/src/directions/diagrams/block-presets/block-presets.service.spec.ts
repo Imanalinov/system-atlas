@@ -66,9 +66,10 @@ describe('BlockPresetsService', () => {
       'workspace-id',
       'user-id',
     );
-    expect(
-      repository.findManyForWorkspaceWithFavorites,
-    ).toHaveBeenCalledWith('workspace-id', 'user-id');
+    expect(repository.findManyForWorkspaceWithFavorites).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
   });
 
   it('creates preset with generated unique key and normalized fields', async () => {
@@ -83,7 +84,11 @@ describe('BlockPresetsService', () => {
         accent: ' indigo ',
         fields: [
           { label: 'Owner team' },
-          { label: 'Region', type: BlockFieldType.SELECT, options: ['EU', 'US'] },
+          {
+            label: 'Region',
+            type: BlockFieldType.SELECT,
+            options: ['EU', 'US'],
+          },
           { label: 'Region' },
         ],
       },
@@ -98,7 +103,6 @@ describe('BlockPresetsService', () => {
         type: BlockFieldType;
         options?: string[];
         order: number;
-        isRequired: boolean;
       }>;
     };
 
@@ -197,14 +201,12 @@ describe('BlockPresetsService', () => {
           label: 'Owner',
           type: BlockFieldType.TEXT,
           options: null,
-          isRequired: true,
         },
         {
           key: 'region',
           label: 'Region',
           type: BlockFieldType.SELECT,
           options: ['EU', 'US'],
-          isRequired: false,
         },
       ],
     };
@@ -227,18 +229,22 @@ describe('BlockPresetsService', () => {
       ).rejects.toThrow(/Unknown or inaccessible block preset/);
     });
 
-    it('rejects when a required field is empty', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([presetWithFields] as never);
+    it('allows empty field values', async () => {
+      repository.findManyForWorkspace.mockResolvedValue([
+        presetWithFields,
+      ] as never);
 
       await expect(
         service.validateNodeFields('workspace-id', [
           { presetId: 'preset-id', fields: { region: 'EU' } },
         ]),
-      ).rejects.toThrow(/"Owner" is required/);
+      ).resolves.toBeUndefined();
     });
 
     it('rejects a SELECT value outside options', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([presetWithFields] as never);
+      repository.findManyForWorkspace.mockResolvedValue([
+        presetWithFields,
+      ] as never);
 
       await expect(
         service.validateNodeFields('workspace-id', [
@@ -248,7 +254,9 @@ describe('BlockPresetsService', () => {
     });
 
     it('passes valid node field values', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([presetWithFields] as never);
+      repository.findManyForWorkspace.mockResolvedValue([
+        presetWithFields,
+      ] as never);
 
       await expect(
         service.validateNodeFields('workspace-id', [

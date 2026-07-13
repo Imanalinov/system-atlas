@@ -3,7 +3,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
-  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
@@ -47,9 +46,4 @@ export class BlockPresetFieldDto {
   @IsString({ each: true })
   @MaxLength(80, { each: true })
   options?: string[];
-
-  @ApiPropertyOptional({ default: false })
-  @IsOptional()
-  @IsBoolean()
-  isRequired?: boolean;
 }

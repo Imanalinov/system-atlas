@@ -27,7 +27,6 @@ export type DraftField = {
   icon: string;
   // Сырые опции SELECT через запятую (парсятся в массив при сохранении).
   options: string;
-  isRequired: boolean;
 };
 
 export type DraftPreset = {
@@ -56,7 +55,6 @@ export const makeDraftField = (): DraftField => ({
   type: 'TEXT',
   icon: '',
   options: '',
-  isRequired: false,
 });
 
 type BlockPresetEditorProps = {
@@ -235,7 +233,7 @@ export function BlockPresetEditor({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="grid gap-3">
                 <div className="grid gap-2">
                   <Label>{t('presets.icon')}</Label>
                   <IconPicker
@@ -243,17 +241,6 @@ export function BlockPresetEditor({
                     onChange={(icon) => patchField(field.uid, { icon })}
                   />
                 </div>
-                <label className="flex items-end gap-2 pb-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="border-input size-4 rounded"
-                    checked={field.isRequired}
-                    onChange={(event) =>
-                      patchField(field.uid, { isRequired: event.target.checked })
-                    }
-                  />
-                  {t('presets.required')}
-                </label>
               </div>
 
               {field.type === 'SELECT' ? (
