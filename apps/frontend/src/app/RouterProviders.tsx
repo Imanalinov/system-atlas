@@ -1,5 +1,4 @@
-// Отвечает за router-зависимые провайдеры и точку монтирования модульных роутов.
-// Это не визуальный layout: общего UI-shell нет, layout приносит каждый модуль сам.
+// Подключает auth runtime для приватных и auth-маршрутов; public embed живёт вне него.
 
 import { Outlet } from 'react-router-dom';
 import { AuthProvider } from '@/modules/auth/AuthProvider';

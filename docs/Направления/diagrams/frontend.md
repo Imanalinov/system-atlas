@@ -24,6 +24,7 @@
 - Frontend отвечает за editor UI, canvas, auth flow и основные пользовательские сценарии.
 - Share modal и public diagram viewer реализованы: публикация управляется из редактора, а отдельный публичный маршрут `/p/:publicId` показывает view-only canvas без авторизации, editor controls и приватных workspace-данных.
 - Public viewer проверен на desktop `1440×900` и mobile `390×844`: canvas занимает доступную высоту без page overflow, `fitView` удерживает содержимое в viewport, branding и canvas controls не перекрываются.
+- Public route вынесен из ветки `AuthProvider`: открытие страницы или iframe не вызывает `/auth/refresh` и `/auth/me`, не читает и не ротирует приватную сессию посетителя. Общие query/theme providers остаются на уровне `AppProviders`.
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
 

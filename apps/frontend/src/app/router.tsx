@@ -9,8 +9,11 @@ import { HomeRedirectPage } from '@/modules/core/pages/HomeRedirectPage';
 import { diagramsRoutes, publicDiagramRoute } from '@/directions/diagrams/routes';
 
 export const router: ReturnType<typeof createBrowserRouter> = createBrowserRouter([
+  // Public embed не монтирует AuthProvider: просмотр схемы не должен читать или
+  // ротировать приватную refresh-session пользователя.
+  publicDiagramRoute,
   {
-    // Корень: только router-зависимые провайдеры + точка монтирования модулей.
+    // Остальные маршруты участвуют в auth runtime и восстановлении cookie-сессии.
     element: <RouterProviders />,
     children: [
       {
@@ -24,7 +27,6 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
       authRoutes,
       mainRoutes,
       diagramsRoutes,
-      publicDiagramRoute,
     ],
   },
 ]);
