@@ -2,7 +2,7 @@
 // группировку по сегментам, избранное и добавление блока на доску.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, LayoutTemplate, Search, Star } from 'lucide-react';
+import { ArrowRight, LayoutTemplate, Plus, Search, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -21,6 +21,7 @@ type BlocksPaletteProps = {
   loaded: boolean;
   loadError: string;
   onAddBlock: (preset: BlockPreset) => void;
+  onCreateBlockPreset: () => void;
   onOpenPatterns: () => void;
   onRetryPresets: () => void;
   onError: (message: string) => void;
@@ -33,6 +34,7 @@ export function BlocksPalette({
   loaded,
   loadError,
   onAddBlock,
+  onCreateBlockPreset,
   onOpenPatterns,
   onRetryPresets,
   onError,
@@ -116,6 +118,18 @@ export function BlocksPalette({
         </span>
         <ArrowRight className="text-muted-foreground group-hover:text-primary size-4 transition-colors" />
       </button>
+      {workspaceId ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full justify-start"
+          onClick={onCreateBlockPreset}
+        >
+          <Plus />
+          {t('presets.createCustomBlock')}
+        </Button>
+      ) : null}
       {presets.length > 0 && !loadError ? (
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />

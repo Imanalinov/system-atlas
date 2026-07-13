@@ -21,69 +21,21 @@ import {
   getBlockPresets,
   updateBlockPreset,
 } from '../api/blockPresets';
+import { BlockPresetEditor } from '../components/BlockPresetEditor';
+import { resolveBlockAccent } from '../presets/accents';
 import {
-  BlockPresetEditor,
-  makeDraftField,
+  blockPresetToDraft,
+  createEmptyPresetDraft,
+  presetDraftToPayload,
+  validatePresetDraft,
   type DraftPreset,
-} from '../components/BlockPresetEditor';
-import { DEFAULT_BLOCK_ACCENT, resolveBlockAccent } from '../presets/accents';
+} from '../presets/blockPresetDraft';
 import { resolveBlockIcon } from '../presets/icons';
-import type {
-  BlockPreset,
-  BlockPresetCategory,
-  BlockPresetFieldPayload,
-} from '../types/presets';
+import type { BlockPreset, BlockPresetCategory } from '../types/presets';
 import { cn } from '@/shared/lib/utils';
 
 const ALL_TAB = 'all';
 const UNCATEGORIZED_TAB = 'uncategorized';
-
-const newDraft = (): DraftPreset => ({
-  name: '',
-  icon: 'Server',
-  accent: DEFAULT_BLOCK_ACCENT,
-  categoryId: null,
-  fields: [],
-});
-
-const presetToDraft = (preset: BlockPreset): DraftPreset => ({
-  id: preset.id,
-  name: preset.name,
-  icon: preset.icon,
-  accent: preset.accent ?? DEFAULT_BLOCK_ACCENT,
-  categoryId: preset.categoryId ?? null,
-  fields: preset.fields.map((field) => ({
-    ...makeDraftField(),
-    label: field.label,
-    type: field.type,
-    icon: field.icon ?? '',
-    options: (field.options ?? []).join(', '),
-  })),
-});
-
-const parseOptions = (raw: string) =>
-  Array.from(
-    new Set(
-      raw
-        .split(',')
-        .map((option) => option.trim())
-        .filter(Boolean),
-    ),
-  );
-
-const draftToPayload = (draft: DraftPreset) => ({
-  name: draft.name.trim(),
-  icon: draft.icon,
-  accent: draft.accent,
-  fields: draft.fields.map(
-    (field): BlockPresetFieldPayload => ({
-      label: field.label.trim(),
-      type: field.type,
-      icon: field.icon || undefined,
-      options: field.type === 'SELECT' ? parseOptions(field.options) : undefined,
-    }),
-  ),
-});
 
 export function WorkspaceBlockPresetsPage() {
   const { t } = useTranslation('diagrams');
@@ -102,18 +54,8 @@ export function WorkspaceBlockPresetsPage() {
 
   // Валидация черновика пресета (локализованные сообщения).
   const validateDraft = (draft: DraftPreset): string | null => {
-    if (!draft.name.trim()) {
-      return t('presets.validationNameRequired');
-    }
-    for (const field of draft.fields) {
-      if (!field.label.trim()) {
-        return t('presets.validationFieldLabel');
-      }
-      if (field.type === 'SELECT' && parseOptions(field.options).length === 0) {
-        return t('presets.validationSelectOption');
-      }
-    }
-    return null;
+    const validationKey = validatePresetDraft(draft);
+    return validationKey ? t(validationKey) : null;
   };
 
   const load = useCallback(async () => {
@@ -177,7 +119,7 @@ export function WorkspaceBlockPresetsPage() {
     setError('');
     setIsSaving(true);
     try {
-      const payload = draftToPayload(draft);
+      const payload = presetDraftToPayload(draft);
       if (draft.id) {
         await updateBlockPreset(workspaceId, draft.id, {
           ...payload,
@@ -226,7 +168,11 @@ export function WorkspaceBlockPresetsPage() {
         description={workspace?.name ?? null}
         action={
           !draft ? (
-            <Button type="button" size="sm" onClick={() => setDraft(newDraft())}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setDraft(createEmptyPresetDraft())}
+            >
               <Plus />
               {t('presets.newPreset')}
             </Button>
@@ -338,7 +284,7 @@ export function WorkspaceBlockPresetsPage() {
                         size="sm"
                         onClick={() => {
                           setError('');
-                          setDraft(presetToDraft(preset));
+                          setDraft(blockPresetToDraft(preset));
                         }}
                       >
                         <Pencil />

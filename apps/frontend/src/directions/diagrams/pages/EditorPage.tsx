@@ -23,6 +23,7 @@ import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettings
 import { canCreateProject } from '@/shared/types/roles';
 import { diagramsKeys } from '../api/queryKeys';
 import { BlocksPalette } from '../components/BlocksPalette';
+import { CreateBlockPresetDialog } from '../components/CreateBlockPresetDialog';
 import {
   CanvasContextMenuOverlay,
   type CanvasContextMenu,
@@ -55,6 +56,7 @@ import { isInputLikeTarget } from '../utils/dom';
 import { getBlockPositionNearViewportCenter } from '../utils/blockPlacement';
 import { DEFAULT_MARKER_END, kindToMarker } from '../utils/edgeMarkers';
 import type { CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
+import type { BlockPreset } from '../types/presets';
 
 const nodeTypes = {
   diagramNode: DiagramNode,
@@ -95,6 +97,7 @@ export function EditorPage() {
   const reconnectingRef = useRef(false);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [isCreateBlockPresetOpen, setIsCreateBlockPresetOpen] = useState(false);
   const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenu | null>(null);
   const [error, setError] = useState('');
   const [onboardingComplete, setOnboardingComplete] = useState(
@@ -163,6 +166,15 @@ export function EditorPage() {
       instance.getZoom(),
     );
     board.addBlock(preset, position);
+  };
+
+  const handleBlockPresetCreated = (preset: BlockPreset) => {
+    if (!workspaceId) return;
+    queryClient.setQueryData<BlockPreset[]>(
+      diagramsKeys.blockPresets(workspaceId),
+      (current) => [...(current ?? []), preset],
+    );
+    addBlockAtViewportCenter(preset);
   };
 
   const { save, retrySave, saving, savedOnce, saveIssue } = useEditorSave({
@@ -437,6 +449,16 @@ export function EditorPage() {
         />
       ) : null}
 
+      {workspaceId ? (
+        <CreateBlockPresetDialog
+          workspaceId={workspaceId}
+          categories={categories}
+          open={isCreateBlockPresetOpen}
+          onOpenChange={setIsCreateBlockPresetOpen}
+          onCreated={handleBlockPresetCreated}
+        />
+      ) : null}
+
       {/* Подтверждение ухода с несохранёнными изменениями (внутренняя навигация). */}
       {blocker.state === 'blocked' ? (
         <ConfirmDialog
@@ -511,6 +533,7 @@ export function EditorPage() {
                           completeOnboarding();
                           addBlockAtViewportCenter(preset);
                         }}
+                        onCreateBlockPreset={() => setIsCreateBlockPresetOpen(true)}
                         onOpenPatterns={() => selectPanel('patterns')}
                         onError={setError}
                       />

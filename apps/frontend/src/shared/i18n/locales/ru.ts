@@ -346,6 +346,11 @@ export const ru: typeof en = {
       eyebrow: 'Настройки workspace',
       title: 'Пресеты блоков',
       newPreset: 'Новый пресет',
+      createCustomBlock: 'Создать свой блок',
+      createDialogTitle: 'Создать свой блок',
+      createDialogDescription:
+        'Настройте переиспользуемый блок workspace. После сохранения он будет добавлен на текущую диаграмму.',
+      createAndAdd: 'Создать и добавить',
       editPreset: 'Редактировать пресет',
       listTitle: 'Пресеты',
       searchPlaceholder: 'Поиск блоков...',

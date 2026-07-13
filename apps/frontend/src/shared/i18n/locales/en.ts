@@ -343,6 +343,11 @@ export const en = {
       eyebrow: 'Workspace settings',
       title: 'Block presets',
       newPreset: 'New preset',
+      createCustomBlock: 'Create custom block',
+      createDialogTitle: 'Create custom block',
+      createDialogDescription:
+        'Define a reusable workspace block. After saving, it will be added to the current diagram.',
+      createAndAdd: 'Create and add',
       editPreset: 'Edit preset',
       listTitle: 'Presets',
       searchPlaceholder: 'Search blocks...',

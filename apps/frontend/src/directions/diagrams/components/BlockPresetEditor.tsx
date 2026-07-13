@@ -14,29 +14,16 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { BLOCK_ACCENT_TOKENS, resolveBlockAccent } from '../presets/accents';
+import {
+  makeDraftField,
+  type DraftField,
+  type DraftPreset,
+} from '../presets/blockPresetDraft';
 import type { BlockFieldType, BlockPresetCategory } from '../types/presets';
 import { IconPicker } from './IconPicker';
 
 // Спец-значение пункта «без сегмента» в выборе категории.
 const NO_CATEGORY = '__none__';
-
-export type DraftField = {
-  uid: string;
-  label: string;
-  type: BlockFieldType;
-  icon: string;
-  // Сырые опции SELECT через запятую (парсятся в массив при сохранении).
-  options: string;
-};
-
-export type DraftPreset = {
-  id?: string;
-  name: string;
-  icon: string;
-  accent: string;
-  categoryId: string | null;
-  fields: DraftField[];
-};
 
 const FIELD_TYPES: BlockFieldType[] = [
   'TEXT',
@@ -48,15 +35,6 @@ const FIELD_TYPES: BlockFieldType[] = [
   'SELECT',
 ];
 
-let fieldUidCounter = 0;
-export const makeDraftField = (): DraftField => ({
-  uid: `field-${(fieldUidCounter += 1)}-${Date.now()}`,
-  label: '',
-  type: 'TEXT',
-  icon: '',
-  options: '',
-});
-
 type BlockPresetEditorProps = {
   draft: DraftPreset;
   categories: BlockPresetCategory[];
@@ -65,6 +43,7 @@ type BlockPresetEditorProps = {
   onSubmit: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  submitLabel?: string;
 };
 
 export function BlockPresetEditor({
@@ -75,6 +54,7 @@ export function BlockPresetEditor({
   onSubmit,
   onCancel,
   onDelete,
+  submitLabel,
 }: BlockPresetEditorProps) {
   const { t } = useTranslation(['diagrams', 'common']);
 
@@ -292,7 +272,7 @@ export function BlockPresetEditor({
             {t('common:action.cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? t('common:action.saving') : t('presets.save')}
+            {isSaving ? t('common:action.saving') : (submitLabel ?? t('presets.save'))}
           </Button>
         </div>
       </div>
