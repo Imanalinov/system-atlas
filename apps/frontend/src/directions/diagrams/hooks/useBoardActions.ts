@@ -166,12 +166,12 @@ export function useBoardActions(editable: boolean) {
     [setSelection],
   );
 
-  const addBlock = (preset: BlockPreset) => {
+  const addBlock = (preset: BlockPreset, position: { x: number; y: number }) => {
     const newNode: CanvasFlowNode = {
       // Стабильный UUID: backend сохраняет id узла как есть (без ремапа).
       id: newElementId(),
       type: 'diagramNode',
-      position: { x: 120 + nodes.length * 24, y: 80 + nodes.length * 18 },
+      position,
       data: {
         presetId: preset.id,
         type: preset.key,

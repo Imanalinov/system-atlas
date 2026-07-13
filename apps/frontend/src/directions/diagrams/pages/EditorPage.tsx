@@ -52,6 +52,7 @@ import { EditableProvider } from '../presets/editableContext';
 import { PresetsProvider } from '../presets/presetsContext';
 import { useEditorStore } from '../store/editorStore';
 import { isInputLikeTarget } from '../utils/dom';
+import { getBlockPositionNearViewportCenter } from '../utils/blockPlacement';
 import { DEFAULT_MARKER_END, kindToMarker } from '../utils/edgeMarkers';
 import type { CanvasFlowEdge, CanvasFlowNode } from '../types/editor';
 
@@ -87,6 +88,7 @@ export function EditorPage() {
   const queryClient = useQueryClient();
   // Инстанс React Flow для перевода экранных координат клика в координаты полотна (click-to-place).
   const rfInstance = useRef<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
   // Уже вызвали blocker.proceed() — не дать закрытию диалога вызвать ещё и reset().
   const blockerProceededRef = useRef(false);
   // Реконнект конца существующей связи: onConnectEnd не должен создавать новую связь.
@@ -134,16 +136,33 @@ export function EditorPage() {
   const showOnboarding =
     editable && loadState === 'ready' && board.nodes.length === 0 && !onboardingComplete;
 
-  const addPatternAtViewportCenter = (pattern: (typeof patterns)[number]) => {
+  const getViewportCenter = () => {
     const instance = rfInstance.current;
-    const canvas = document.querySelector<HTMLElement>('.react-flow');
+    const canvas = canvasViewportRef.current;
     if (!instance || !canvas) return;
     const bounds = canvas.getBoundingClientRect();
-    const center = instance.screenToFlowPosition({
+    return instance.screenToFlowPosition({
       x: bounds.left + bounds.width / 2,
       y: bounds.top + bounds.height / 2,
     });
+  };
+
+  const addPatternAtViewportCenter = (pattern: (typeof patterns)[number]) => {
+    const center = getViewportCenter();
+    if (!center) return;
     board.addPattern(pattern, center);
+  };
+
+  const addBlockAtViewportCenter = (preset: (typeof presets)[number]) => {
+    const instance = rfInstance.current;
+    const center = getViewportCenter();
+    if (!instance || !center) return;
+    const position = getBlockPositionNearViewportCenter(
+      center,
+      board.nodes,
+      instance.getZoom(),
+    );
+    board.addBlock(preset, position);
   };
 
   const { save, retrySave, saving, savedOnce, saveIssue } = useEditorSave({
@@ -490,7 +509,7 @@ export function EditorPage() {
                         onRetryPresets={retryPresets}
                         onAddBlock={(preset) => {
                           completeOnboarding();
-                          board.addBlock(preset);
+                          addBlockAtViewportCenter(preset);
                         }}
                         onOpenPatterns={() => selectPanel('patterns')}
                         onError={setError}
@@ -514,7 +533,7 @@ export function EditorPage() {
               }}
             />
 
-            <div className="relative flex min-w-0 flex-1">
+            <div ref={canvasViewportRef} className="relative flex min-w-0 flex-1">
               <AtlasCanvas
                 nodes={board.nodes}
                 edges={themedEdges}
