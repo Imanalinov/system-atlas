@@ -5,19 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>System Atlas</title>
     <!-- dark-first: выставляем тему до первой отрисовки, чтобы не было вспышки светлой темы. -->
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('system-atlas:theme');
-          var theme = stored || 'dark';
-          var isDark =
-            theme === 'dark' ||
-            (theme === 'system' &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', isDark);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -17,7 +17,7 @@
 - Frontend находится в `apps/frontend`.
 - Стек: Vite, React, TypeScript.
 - UI: Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (Radix-примитивы в `src/shared/ui`, `cn()` в `src/shared/lib/utils.ts`, конфиг `components.json`, алиас `@/*` → `src`).
-- Дизайн-токены бренда и light/dark тема описаны в `src/styles.css` (CSS-переменные + oklch); тему переключает `ThemeProvider`/`ThemeToggle` через класс `dark` на `html`. Тема **dark-first**: дефолт — тёмная (выставляется инлайн-скриптом в `index.html` до первой отрисовки), light остаётся переключателем. Визуальный язык — см. раздел «Визуальный язык» ниже.
+- Дизайн-токены бренда и light/dark тема описаны в `src/styles.css` (CSS-переменные + oklch); тему переключает `ThemeProvider`/`ThemeToggle` через класс `dark` на `html`. Тема **dark-first**: дефолт — тёмная (выставляется внешним `public/theme-init.js` до первой отрисовки и совместима с CSP `script-src 'self'`), light остаётся переключателем. Визуальный язык — см. раздел «Визуальный язык» ниже.
 - Иконки — `lucide-react`. Новые компоненты добавлять через `npx shadcn add <name>` (ляжет в `src/shared/ui`).
 - Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
 - Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
