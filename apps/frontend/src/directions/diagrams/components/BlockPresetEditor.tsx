@@ -181,7 +181,7 @@ export function BlockPresetEditor({
         <div className="grid gap-3">
           {draft.fields.map((field) => (
             <div key={field.uid} className="grid gap-3 rounded-lg border p-3">
-              <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px_180px]">
                 <div className="grid gap-2">
                   <Label htmlFor={`field-label-${field.uid}`}>{t('presets.fieldLabel')}</Label>
                   <Input
@@ -211,9 +211,6 @@ export function BlockPresetEditor({
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-
-              <div className="grid gap-3">
                 <div className="grid gap-2">
                   <Label>{t('presets.icon')}</Label>
                   <IconPicker

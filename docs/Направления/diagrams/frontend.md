@@ -434,7 +434,7 @@ React Flow как слой рендера:
 Детали:
 
 - Пресеты грузятся в `EditorPage` по workspace через `api/blockPresets.ts` и раздаются нодам через `presets/presetsContext` (`PresetsProvider`/`usePreset`) — live-reference по `presetId`.
-- Иконка пресета/поля — имя из курируемого реестра `presets/icons.ts` (имя строкой в БД → lucide-компонент), цвет — токен из `presets/accents.ts`. Компонент в БД не хранится.
+- Иконка пресета/поля — имя из курируемого реестра `presets/icons.ts` (имя строкой в БД → lucide-компонент), цвет — токен из `presets/accents.ts`. Компонент в БД не хранится. Общий `IconPicker` реализован как searchable combobox (`Command` + `Popover`): поддерживает поиск по имени и клавиатурный выбор. В редакторе кастомного поля Label, Type и Icon стоят в одной desktop-строке, а на узких экранах складываются вертикально.
 - Нода (`CanvasNodeData`) хранит `presetId`, ключ пресета `type`, `title`, `description` и значения полей `fields`; `presetId` и `metadata.fields` проходят через `fromDetail`/`toUpdatePayload` (см. [backend.md](backend.md)).
 - Кастомные поля рисует `components/BlockFieldsForm` по схеме пресета (типы `text / long-text / link / number / date / boolean / select`); значения пишутся в `node.data.fields`.
 - Все значения кастомных полей необязательные (решение 2026-07-13): редактор пресета не показывает флаг Required, `BlockFieldsForm` не рисует маркер обязательности, а только что добавленный пустой блок сразу может сохраниться через autosave.
