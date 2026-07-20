@@ -437,6 +437,12 @@ Swimlanes реализованы как режим `frameNode`, а не отде
 
 Хранение использует `DiagramNode.metadata`: frame — `kind='frame'`, `color`, `width`, `height`, `layout`, `lanes`; дочерняя нода — `parentId`. Поэтому миграция не требуется. Mapper поддерживает editor, preview и public view одинаково.
 
+### Snap, guides и групповая компоновка
+
+Редактор использует сетку `16 × 16` px (`snapToGrid`/`snapGrid` React Flow), визуальный `Background` синхронизирован с тем же шагом. Поверх grid snap хук `editor/hooks/useNodeSnapping` корректирует controlled `position` одиночной перетаскиваемой ноды, если её левый/центральный/правый или верхний/центральный/нижний якорь находится в пределах 6 px от якоря соседнего объекта. Сравниваются только ноды одного `parentId`; выбранные объекты исключаются из целей. Активные линии рисуются `AlignmentGuides` через `ViewportPortal`, поэтому следуют за pan/zoom.
+
+Для группового выбора Properties показывает align по шести направлениям, distribute по двум осям и equal width/height. Чистая геометрия находится в `editor/lib/nodeLayout.ts`; каждое действие создаёт один undo-снимок. Групповые операции доступны только для нод одного контейнера; смешанный выбор между frame и верхним уровнем не меняется. Distribute требует минимум три ноды. Object snapping группы и auto-arrange flow остаются отдельными следующими улучшениями.
+
 Состояние (`editorStore`):
 
 - Элементы доски в текущем editor UI — **blocks / lines / stickers / text**. Shape-элементы оставлены только как backward-compatible отображение старых данных.

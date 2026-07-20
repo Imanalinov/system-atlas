@@ -39,6 +39,7 @@ import { PropertiesPanel } from '@/directions/diagrams/editor/components/Propert
 import { PatternsPalette } from '@/directions/diagrams/patterns/components/PatternsPalette';
 import { PublishDialog } from '@/directions/diagrams/publishing/components/PublishDialog';
 import { SelectionBounds } from '@/directions/diagrams/canvas/components/SelectionBounds';
+import { AlignmentGuides } from '@/directions/diagrams/canvas/components/AlignmentGuides';
 import { SaveIssueBanner } from '@/directions/diagrams/editor/components/SaveIssueBanner';
 import { ShapeNode } from '@/directions/diagrams/canvas/components/nodes/ShapeNode';
 import { StickyNode } from '@/directions/diagrams/canvas/components/nodes/StickyNode';
@@ -49,6 +50,7 @@ import { useEditorData } from '@/directions/diagrams/editor/hooks/useEditorData'
 import { useEditorHotkeys } from '@/directions/diagrams/editor/hooks/useEditorHotkeys';
 import { useEditorSave } from '@/directions/diagrams/editor/hooks/useEditorSave';
 import { useUnsavedChangesGuard } from '@/directions/diagrams/editor/hooks/useUnsavedChangesGuard';
+import { useNodeSnapping } from '@/directions/diagrams/editor/hooks/useNodeSnapping';
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
 import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
 import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
@@ -73,6 +75,7 @@ const nodeTypes = {
   frameNode: FrameNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
+const SNAP_GRID: [number, number] = [16, 16];
 const EDITOR_ONBOARDING_KEY = 'diagrams:editor:onboarding-complete';
 
 const getClientPoint = (event: MouseEvent | TouchEvent) => {
@@ -215,8 +218,12 @@ export function EditorPage() {
   const markDirty = useEditorStore((state) => state.markDirty);
   const tool = useEditorStore((state) => state.tool);
   const setTool = useEditorStore((state) => state.setTool);
-  const onNodesChange = useEditorStore((state) => state.onNodesChange);
+  const storeOnNodesChange = useEditorStore((state) => state.onNodesChange);
   const onEdgesChange = useEditorStore((state) => state.onEdgesChange);
+  const { guides, onNodesChange } = useNodeSnapping(
+    storeOnNodesChange,
+    editable && tool === 'select',
+  );
 
   const presetsMap = useMemo(
     () => new Map(presets.map((preset) => [preset.id, preset])),
@@ -631,6 +638,9 @@ export function EditorPage() {
                 onPaneClick={handlePaneClick}
                 connectionMode={ConnectionMode.Loose}
                 nodesConnectable={editable}
+                snapToGrid={editable}
+                snapGrid={SNAP_GRID}
+                backgroundGap={SNAP_GRID[0]}
                 fitView
                 fitViewOptions={{ padding: 0.18 }}
                 defaultEdgeOptions={{
@@ -639,6 +649,7 @@ export function EditorPage() {
                 }}
                 {...toolCanvasProps}
               >
+                <AlignmentGuides guides={guides} />
                 <SelectionBounds nodeIds={board.selectedNodeIds} />
               </AtlasCanvas>
               {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
@@ -665,6 +676,8 @@ export function EditorPage() {
               editable={editable}
               totalSelected={board.totalSelected}
               isGroupSelection={board.isGroupSelection}
+              canAlignSelection={board.canAlignSelection}
+              canDistributeSelection={board.canDistributeSelection}
               selectedNode={board.selectedNode}
               selectedEdge={board.selectedEdge}
               selectedPreset={selectedPreset}
@@ -674,6 +687,9 @@ export function EditorPage() {
               onUpdateTextNode={board.updateSelectedTextNode}
               onUpdateStickyNode={board.updateSelectedStickyNode}
               onUpdateFrameNode={board.updateSelectedFrameNode}
+              onAlignSelected={board.alignSelectedNodes}
+              onDistributeSelected={board.distributeSelectedNodes}
+              onEqualizeSelected={board.equalizeSelectedNodeSizes}
               onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
               onPatchEdge={board.patchSelectedEdge}
               onPatchEdgeData={board.patchSelectedEdgeData}

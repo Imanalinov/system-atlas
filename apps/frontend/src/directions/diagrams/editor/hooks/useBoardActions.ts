@@ -42,6 +42,15 @@ import {
   reparentNodeInFrames,
 } from '../lib/boardNodes';
 import { useFlowActions } from './useFlowActions';
+import {
+  alignNodes,
+  canLayoutNodes,
+  distributeNodes,
+  equalizeNodeSizes,
+  type NodeAlignAction,
+  type NodeDistributeAxis,
+  type NodeEqualSize,
+} from '../lib/nodeLayout';
 
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
@@ -60,6 +69,8 @@ export function useBoardActions(editable: boolean) {
   // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
   const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
   const isGroupSelection = totalSelected > 1;
+  const canAlignSelection = canLayoutNodes(nodes, selectedNodeIds);
+  const canDistributeSelection = canLayoutNodes(nodes, selectedNodeIds, 3);
   const selectedNodeId =
     totalSelected === 1 && selectedNodeIds.length === 1
       ? selectedNodeIds[0]
@@ -310,6 +321,26 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
+  const alignSelectedNodes = (action: NodeAlignAction) => {
+    if (!canAlignSelection) return;
+    takeSnapshot();
+    setNodes((current) => alignNodes(current, selectedNodeIds, action));
+  };
+
+  const distributeSelectedNodes = (axis: NodeDistributeAxis) => {
+    if (!canDistributeSelection) return;
+    takeSnapshot();
+    setNodes((current) => distributeNodes(current, selectedNodeIds, axis));
+  };
+
+  const equalizeSelectedNodeSizes = (dimension: NodeEqualSize) => {
+    if (!canAlignSelection) return;
+    takeSnapshot();
+    setNodes((current) =>
+      equalizeNodeSizes(current, selectedNodeIds, dimension),
+    );
+  };
+
   const updateSelectedEdgeLabel = (label: string) => {
     if (!selectedEdgeId) return;
     setEdges((current) =>
@@ -546,6 +577,8 @@ export function useBoardActions(editable: boolean) {
     selectedEdgeIds,
     totalSelected,
     isGroupSelection,
+    canAlignSelection,
+    canDistributeSelection,
     selectedNodeId,
     selectedEdgeId,
     selectedNode,
@@ -563,6 +596,9 @@ export function useBoardActions(editable: boolean) {
     updateSelectedTextNode,
     updateSelectedStickyNode,
     updateSelectedFrameNode,
+    alignSelectedNodes,
+    distributeSelectedNodes,
+    equalizeSelectedNodeSizes,
     updateSelectedEdgeLabel,
     selectOnlyNode,
     selectOnlyEdge,

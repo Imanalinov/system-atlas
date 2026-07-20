@@ -55,11 +55,18 @@ import type {
   CanvasTextData,
   TextAlign,
 } from '@/directions/diagrams/core/model/editor';
+import type {
+  NodeAlignAction,
+  NodeDistributeAxis,
+  NodeEqualSize,
+} from '@/directions/diagrams/editor/lib/nodeLayout';
 
 type PropertiesPanelProps = {
   editable: boolean;
   totalSelected: number;
   isGroupSelection: boolean;
+  canAlignSelection: boolean;
+  canDistributeSelection: boolean;
   selectedNode?: CanvasFlowNode;
   selectedEdge?: CanvasFlowEdge;
   selectedPreset?: BlockPreset;
@@ -69,6 +76,9 @@ type PropertiesPanelProps = {
   onUpdateTextNode: (patch: Partial<CanvasTextData>) => void;
   onUpdateStickyNode: (patch: Partial<CanvasStickyData>) => void;
   onUpdateFrameNode: (patch: Partial<CanvasFrameData>) => void;
+  onAlignSelected: (action: NodeAlignAction) => void;
+  onDistributeSelected: (axis: NodeDistributeAxis) => void;
+  onEqualizeSelected: (dimension: NodeEqualSize) => void;
   onUpdateEdgeLabel: (label: string) => void;
   onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
   onPatchEdgeData: (patch: Partial<CanvasEdgeData>) => void;
@@ -82,6 +92,8 @@ export function PropertiesPanel({
   editable,
   totalSelected,
   isGroupSelection,
+  canAlignSelection,
+  canDistributeSelection,
   selectedNode,
   selectedEdge,
   selectedPreset,
@@ -91,6 +103,9 @@ export function PropertiesPanel({
   onUpdateTextNode,
   onUpdateStickyNode,
   onUpdateFrameNode,
+  onAlignSelected,
+  onDistributeSelected,
+  onEqualizeSelected,
   onUpdateEdgeLabel,
   onPatchEdge,
   onPatchEdgeData,
@@ -150,9 +165,89 @@ export function PropertiesPanel({
       </div>
 
       {isGroupSelection ? (
-        <p className="text-muted-foreground text-sm">
-          {t('editor.selectedCount', { count: totalSelected })}
-        </p>
+        <div className="grid gap-4">
+          <p className="text-muted-foreground text-sm">
+            {t('editor.selectedCount', { count: totalSelected })}
+          </p>
+          <div className="grid gap-2">
+            <Label>{t('editor.layoutAlign')}</Label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['left', 'editor.alignLeft'],
+                  ['center', 'editor.alignCenter'],
+                  ['right', 'editor.alignRight'],
+                  ['top', 'editor.alignTop'],
+                  ['middle', 'editor.alignMiddle'],
+                  ['bottom', 'editor.alignBottom'],
+                ] as const
+              ).map(([action, label]) => (
+                <Button
+                  key={action}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!editable || !canAlignSelection}
+                  onClick={() => onAlignSelected(action)}
+                  className="px-2 text-xs"
+                >
+                  {t(label)}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-2">
+            <Label>{t('editor.layoutDistribute')}</Label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ['horizontal', 'editor.distributeHorizontal'],
+                  ['vertical', 'editor.distributeVertical'],
+                ] as const
+              ).map(([axis, label]) => (
+                <Button
+                  key={axis}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!editable || !canDistributeSelection}
+                  onClick={() => onDistributeSelected(axis)}
+                  className="px-2 text-xs"
+                >
+                  {t(label)}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-2">
+            <Label>{t('editor.layoutEqualSize')}</Label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ['width', 'editor.equalWidth'],
+                  ['height', 'editor.equalHeight'],
+                ] as const
+              ).map(([dimension, label]) => (
+                <Button
+                  key={dimension}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!editable || !canAlignSelection}
+                  onClick={() => onEqualizeSelected(dimension)}
+                  className="px-2 text-xs"
+                >
+                  {t(label)}
+                </Button>
+              ))}
+            </div>
+          </div>
+          {!canAlignSelection ? (
+            <p className="text-muted-foreground text-xs">
+              {t('editor.layoutSameContainerHint')}
+            </p>
+          ) : null}
+        </div>
       ) : selectedBlockNode ? (
         <div className="grid gap-4">
           <div className="grid gap-2">
