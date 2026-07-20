@@ -15,31 +15,35 @@ export const diagramsRoutes: RouteObject = {
     {
       // Layout направления — собственный ReactFlowProvider (в lazy-чанке вместе с React Flow).
       lazy: async () => ({
-        Component: (await import('./DiagramsShell')).DiagramsShell,
+        Component: (await import('./shell/DiagramsShell')).DiagramsShell,
       }),
       children: [
         {
           path: 'editor',
           lazy: async () => ({
-            Component: (await import('./pages/EditorPage')).EditorPage,
+            Component: (await import('./editor/pages/EditorPage')).EditorPage,
           }),
         },
         {
           path: 'editor/:diagramId',
           lazy: async () => ({
-            Component: (await import('./pages/EditorPage')).EditorPage,
+            Component: (await import('./editor/pages/EditorPage')).EditorPage,
           }),
         },
         {
           path: 'projects/:projectId/empty',
           lazy: async () => ({
-            Component: (await import('./pages/EmptyProjectPage')).EmptyProjectPage,
+            Component: (
+              await import('./diagram-management/pages/EmptyProjectPage')
+            ).EmptyProjectPage,
           }),
         },
         {
           path: ':diagramId',
           lazy: async () => ({
-            Component: (await import('./pages/LegacyDiagramRedirect')).LegacyDiagramRedirect,
+            Component: (
+              await import('./diagram-management/pages/LegacyDiagramRedirect')
+            ).LegacyDiagramRedirect,
           }),
         },
       ],
@@ -50,13 +54,14 @@ export const diagramsRoutes: RouteObject = {
 export const publicDiagramRoute: RouteObject = {
   path: 'p',
   lazy: async () => ({
-    Component: (await import('./DiagramsShell')).DiagramsShell,
+    Component: (await import('./shell/DiagramsShell')).DiagramsShell,
   }),
   children: [
     {
       path: ':publicId',
       lazy: async () => ({
-        Component: (await import('./pages/PublicDiagramPage')).PublicDiagramPage,
+        Component: (await import('./public-viewer/pages/PublicDiagramPage'))
+          .PublicDiagramPage,
       }),
     },
   ],

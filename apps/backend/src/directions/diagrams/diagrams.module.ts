@@ -1,15 +1,10 @@
 // Отвечает за сборку модуля диаграмм.
 import { Module } from '@nestjs/common';
-import { ProjectsModule } from '../../core/projects/projects.module';
-import { BlockPresetsModule } from './block-presets/block-presets.module';
-import { DiagramsController } from './diagrams.controller';
-import { DiagramsRepository } from './diagrams.repository';
-import { DiagramsService } from './diagrams.service';
-import { PublicDiagramsController } from './public-diagrams.controller';
+import { DiagramCoreModule } from './core/diagram-core.module';
+import { PatternsModule } from './patterns/patterns.module';
+import { PublishingModule } from './publishing/publishing.module';
 
 @Module({
-  imports: [ProjectsModule, BlockPresetsModule],
-  controllers: [DiagramsController, PublicDiagramsController],
-  providers: [DiagramsRepository, DiagramsService],
+  imports: [DiagramCoreModule, PatternsModule, PublishingModule],
 })
 export class DiagramsModule {}

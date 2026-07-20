@@ -45,7 +45,7 @@ export const mainRoutes: RouteObject = {
                   path: 'block-presets',
                   lazy: async () => ({
                     Component: (
-                      await import('@/directions/diagrams/pages/WorkspaceBlockPresetsPage')
+                      await import('@/directions/diagrams/block-presets/pages/WorkspaceBlockPresetsPage')
                     ).WorkspaceBlockPresetsPage,
                   }),
                 },

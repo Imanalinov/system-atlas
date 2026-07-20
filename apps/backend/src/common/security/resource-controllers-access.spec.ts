@@ -5,8 +5,9 @@ import { ProjectsController } from '../../core/projects/projects.controller';
 import { WorkspaceInvitationsController } from '../../core/workspace-invitations/workspace-invitations.controller';
 import { WorkspacesController } from '../../core/workspaces/workspaces.controller';
 import { BlockPresetsController } from '../../directions/diagrams/block-presets/block-presets.controller';
-import { DiagramsController } from '../../directions/diagrams/diagrams.controller';
-import { PublicDiagramsController } from '../../directions/diagrams/public-diagrams.controller';
+import { DiagramsController } from '../../directions/diagrams/core/diagrams.controller';
+import { PublicDiagramsController } from '../../directions/diagrams/publishing/public-diagrams.controller';
+import { PublicationController } from '../../directions/diagrams/publishing/publication.controller';
 
 describe('resource controller access boundary', () => {
   const protectedControllers = [
@@ -14,6 +15,7 @@ describe('resource controller access boundary', () => {
     ProjectsController,
     WorkspaceInvitationsController,
     DiagramsController,
+    PublicationController,
     BlockPresetsController,
   ];
 

@@ -1,0 +1,680 @@
+// Подмодуль diagrams: Отвечает за единый экран диаграммы: композиция canvas, панелей и хуков редактора.
+// Логика вынесена в hooks/ (данные, save, действия доски, хоткеи, guard) и components/.
+
+import {
+  ConnectionMode,
+  type FinalConnectionState,
+  type ReactFlowInstance,
+} from '@xyflow/react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { useTheme } from '@/shared/ui/theme-provider';
+import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
+import { canCreateProject } from '@/shared/types/roles';
+import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';
+import { BlocksPalette } from '@/directions/diagrams/block-presets/components/BlocksPalette';
+import { CreateBlockPresetDialog } from '@/directions/diagrams/block-presets/components/CreateBlockPresetDialog';
+import {
+  CanvasContextMenuOverlay,
+  type CanvasContextMenu,
+} from '@/directions/diagrams/editor/components/CanvasContextMenuOverlay';
+import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';
+import { DiagramsPanel } from '@/directions/diagrams/diagram-management/components/DiagramsPanel';
+import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
+import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
+import { FlowPanel } from '@/directions/diagrams/editor/components/FlowPanel';
+import { LabeledEdge } from '@/directions/diagrams/canvas/components/edges/LabeledEdge';
+import { PropertiesPanel } from '@/directions/diagrams/editor/components/PropertiesPanel';
+import { PatternsPalette } from '@/directions/diagrams/patterns/components/PatternsPalette';
+import { PublishDialog } from '@/directions/diagrams/publishing/components/PublishDialog';
+import { SelectionBounds } from '@/directions/diagrams/canvas/components/SelectionBounds';
+import { SaveIssueBanner } from '@/directions/diagrams/editor/components/SaveIssueBanner';
+import { ShapeNode } from '@/directions/diagrams/canvas/components/nodes/ShapeNode';
+import { StickyNode } from '@/directions/diagrams/canvas/components/nodes/StickyNode';
+import { TextNode } from '@/directions/diagrams/canvas/components/nodes/TextNode';
+import { Toolbar } from '@/directions/diagrams/editor/components/Toolbar';
+import { useBoardActions } from '@/directions/diagrams/editor/hooks/useBoardActions';
+import { useEditorData } from '@/directions/diagrams/editor/hooks/useEditorData';
+import { useEditorHotkeys } from '@/directions/diagrams/editor/hooks/useEditorHotkeys';
+import { useEditorSave } from '@/directions/diagrams/editor/hooks/useEditorSave';
+import { useUnsavedChangesGuard } from '@/directions/diagrams/editor/hooks/useUnsavedChangesGuard';
+import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
+import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
+import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
+import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
+import { isInputLikeTarget } from '@/directions/diagrams/editor/lib/dom';
+import { getBlockPositionNearViewportCenter } from '@/directions/diagrams/editor/lib/blockPlacement';
+import {
+  DEFAULT_MARKER_END,
+  kindToMarker,
+} from '@/directions/diagrams/core/model/edgeMarkers';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+} from '@/directions/diagrams/core/model/editor';
+import type { BlockPreset } from '@/directions/diagrams/block-presets/model/types';
+
+const nodeTypes = {
+  diagramNode: DiagramNode,
+  textNode: TextNode,
+  stickyNode: StickyNode,
+  shapeNode: ShapeNode,
+};
+const edgeTypes = { labeled: LabeledEdge };
+const EDITOR_ONBOARDING_KEY = 'diagrams:editor:onboarding-complete';
+
+const getClientPoint = (event: MouseEvent | TouchEvent) => {
+  if ('changedTouches' in event) {
+    const touch = event.changedTouches[0];
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  return { x: event.clientX, y: event.clientY };
+};
+
+const getNodeIdAtClientPoint = (
+  point: { x: number; y: number },
+  sourceNodeId: string,
+) => {
+  const element = document.elementFromPoint(point.x, point.y);
+  const nodeElement = element?.closest<HTMLElement>('.react-flow__node');
+  const nodeId = nodeElement?.dataset.id;
+  return nodeId && nodeId !== sourceNodeId ? nodeId : null;
+};
+
+export function EditorPage() {
+  const { t } = useTranslation('diagrams');
+  const { diagramId } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Инстанс React Flow для перевода экранных координат клика в координаты полотна (click-to-place).
+  const rfInstance = useRef<ReactFlowInstance<
+    CanvasFlowNode,
+    CanvasFlowEdge
+  > | null>(null);
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
+  // Уже вызвали blocker.proceed() — не дать закрытию диалога вызвать ещё и reset().
+  const blockerProceededRef = useRef(false);
+  // Реконнект конца существующей связи: onConnectEnd не должен создавать новую связь.
+  const reconnectingRef = useRef(false);
+  const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [isCreateBlockPresetOpen, setIsCreateBlockPresetOpen] = useState(false);
+  const [canvasContextMenu, setCanvasContextMenu] =
+    useState<CanvasContextMenu | null>(null);
+  const [error, setError] = useState('');
+  const [onboardingComplete, setOnboardingComplete] = useState(
+    () => localStorage.getItem(EDITOR_ONBOARDING_KEY) === '1',
+  );
+  const [saveRecoveryAction, setSaveRecoveryAction] = useState<
+    'reload' | 'leave' | null
+  >(null);
+
+  // Server-state: диаграмма, доступ, список диаграмм проекта, пресеты (TanStack Query).
+  const {
+    loadState,
+    diagramMeta,
+    setDiagramMeta,
+    title,
+    setTitle,
+    editable,
+    access,
+    project,
+    workspaceId,
+    projectDiagrams,
+    presets,
+    categories,
+    patterns,
+    patternsLoaded,
+    patternsError,
+    retryPatterns,
+    presetsLoaded,
+    presetsError,
+    retryPresets,
+  } = useEditorData(diagramId);
+
+  // Канон доски и производные выбора + все действия над контентом.
+  const board = useBoardActions(editable);
+
+  const completeOnboarding = useCallback(() => {
+    localStorage.setItem(EDITOR_ONBOARDING_KEY, '1');
+    setOnboardingComplete(true);
+  }, []);
+
+  const showOnboarding =
+    editable &&
+    loadState === 'ready' &&
+    board.nodes.length === 0 &&
+    !onboardingComplete;
+
+  const getViewportCenter = () => {
+    const instance = rfInstance.current;
+    const canvas = canvasViewportRef.current;
+    if (!instance || !canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    return instance.screenToFlowPosition({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    });
+  };
+
+  const addPatternAtViewportCenter = (pattern: (typeof patterns)[number]) => {
+    const center = getViewportCenter();
+    if (!center) return;
+    board.addPattern(pattern, center);
+  };
+
+  const addBlockAtViewportCenter = (preset: (typeof presets)[number]) => {
+    const instance = rfInstance.current;
+    const center = getViewportCenter();
+    if (!instance || !center) return;
+    const position = getBlockPositionNearViewportCenter(
+      center,
+      board.nodes,
+      instance.getZoom(),
+    );
+    board.addBlock(preset, position);
+  };
+
+  const handleBlockPresetCreated = (preset: BlockPreset) => {
+    if (!workspaceId) return;
+    queryClient.setQueryData<BlockPreset[]>(
+      diagramsKeys.blockPresets(workspaceId),
+      (current) => [...(current ?? []), preset],
+    );
+    addBlockAtViewportCenter(preset);
+  };
+
+  const { save, retrySave, saving, savedOnce, saveIssue } = useEditorSave({
+    diagramId,
+    diagramMeta,
+    setDiagramMeta,
+    title,
+    setTitle,
+    autosaveEnabled: editable && loadState === 'ready',
+  });
+
+  useEditorHotkeys(editable);
+
+  // Защита от потери работы: beforeunload + блокировка внутренней навигации при dirty.
+  const blocker = useUnsavedChangesGuard(editable);
+
+  const dirty = useEditorStore((state) => state.dirty);
+  const markDirty = useEditorStore((state) => state.markDirty);
+  const tool = useEditorStore((state) => state.tool);
+  const setTool = useEditorStore((state) => state.setTool);
+  const onNodesChange = useEditorStore((state) => state.onNodesChange);
+  const onEdgesChange = useEditorStore((state) => state.onEdgesChange);
+
+  const presetsMap = useMemo(
+    () => new Map(presets.map((preset) => [preset.id, preset])),
+    [presets],
+  );
+
+  // Производный слой рендера: канон хранит токен цвета, маркерам React Flow нужен
+  // конкретный цвет текущей темы — подкрашиваем связи перед передачей в canvas.
+  const { resolvedTheme } = useTheme();
+  const themedEdges = useMemo(
+    () => board.edges.map((edge) => withEdgeMarkerColors(edge, resolvedTheme)),
+    [board.edges, resolvedTheme],
+  );
+
+  const selectedBlockNode =
+    board.selectedNode?.type === 'diagramNode' ? board.selectedNode : undefined;
+  const selectedPreset = presets.find(
+    (preset) => preset.id === selectedBlockNode?.data.presetId,
+  );
+
+  const contextMenuNode = useMemo(
+    () =>
+      canvasContextMenu?.kind === 'node'
+        ? board.nodes.find((node) => node.id === canvasContextMenu.nodeId)
+        : undefined,
+    [canvasContextMenu, board.nodes],
+  );
+
+  const contextMenuEdge = useMemo(
+    () =>
+      canvasContextMenu?.kind === 'edge'
+        ? board.edges.find((edge) => edge.id === canvasContextMenu.edgeId)
+        : undefined,
+    [canvasContextMenu, board.edges],
+  );
+
+  // Статус в шапке выводится из состояния, а не через императивный setStatus.
+  const status =
+    loadState === 'loading'
+      ? t('editor.statusLoading')
+      : saving
+        ? t('editor.statusSaving')
+        : !editable
+          ? t('editor.readOnly')
+          : dirty
+            ? t('editor.statusUnsaved')
+            : savedOnce
+              ? t('editor.statusSaved')
+              : loadState === 'blank'
+                ? t('editor.statusBlank')
+                : t('editor.statusReady');
+
+  // Дроп протяжки на тело блока (мимо хэндлов): создаём связь на ближайшую сторону.
+  // Штатный дроп на хэндл (isValid) обрабатывает onConnect. Реконнект пропускаем:
+  // onConnectEnd в React Flow срабатывает и для него (до onReconnectEnd).
+  const handleConnectEnd = (
+    event: MouseEvent | TouchEvent,
+    connectionState: FinalConnectionState,
+  ) => {
+    if (!editable || reconnectingRef.current || connectionState.isValid) return;
+    const fromNodeId = connectionState.fromNode?.id;
+    const instance = rfInstance.current;
+    const clientPoint = getClientPoint(event);
+    if (!fromNodeId || !clientPoint || !instance) return;
+
+    const targetNodeId = getNodeIdAtClientPoint(clientPoint, fromNodeId);
+    if (!targetNodeId) return;
+
+    const dropPoint = instance.screenToFlowPosition(clientPoint);
+    board.connectNodesAt(
+      fromNodeId,
+      connectionState.fromHandle?.id ?? null,
+      targetNodeId,
+      dropPoint,
+    );
+  };
+
+  const handlePaneClick = (event: ReactMouseEvent) => {
+    setCanvasContextMenu(null);
+    if (!editable || (tool !== 'text' && tool !== 'sticky')) return;
+    const instance = rfInstance.current;
+    if (!instance) return;
+
+    const position = instance.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    board.placeNodeAt(tool, position);
+    setTool('select');
+  };
+
+  const openNodeContextMenu = (
+    event: ReactMouseEvent,
+    node: CanvasFlowNode,
+  ) => {
+    if (!editable) return;
+    if (isInputLikeTarget(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!board.selectedNodeIds.includes(node.id)) {
+      board.selectOnlyNode(node.id);
+    }
+    setCanvasContextMenu({
+      kind: 'node',
+      nodeId: node.id,
+      x: event.clientX,
+      y: event.clientY,
+    });
+  };
+
+  const openEdgeContextMenu = (
+    event: ReactMouseEvent,
+    edge: CanvasFlowEdge,
+  ) => {
+    if (!editable) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!board.selectedEdgeIds.includes(edge.id)) {
+      board.selectOnlyEdge(edge.id);
+    }
+    setCanvasContextMenu({
+      kind: 'edge',
+      edgeId: edge.id,
+      x: event.clientX,
+      y: event.clientY,
+    });
+  };
+
+  // Delete из меню: элемент в текущем выборе — удаляем весь выбор, иначе только его.
+  const deleteContextTarget = () => {
+    if (!canvasContextMenu) return;
+
+    if (
+      (canvasContextMenu.kind === 'node' &&
+        board.selectedNodeIds.includes(canvasContextMenu.nodeId)) ||
+      (canvasContextMenu.kind === 'edge' &&
+        board.selectedEdgeIds.includes(canvasContextMenu.edgeId))
+    ) {
+      board.deleteSelected();
+    } else if (canvasContextMenu.kind === 'node') {
+      board.deleteNodeById(canvasContextMenu.nodeId);
+    } else {
+      board.deleteEdgeById(canvasContextMenu.edgeId);
+    }
+    setCanvasContextMenu(null);
+  };
+
+  // Инструмент задаёт навигацию канвы: hand — pan везде и выбор/перетаскивание выключены;
+  // select — дефолтное поведение (рамка выделения + drag нод по роли). См. backlog #18, шаг 2.
+  const toolCanvasProps =
+    tool === 'hand'
+      ? {
+          panOnDrag: true,
+          selectionOnDrag: false,
+          nodesDraggable: false,
+          elementsSelectable: false,
+          className: 'cursor-grab active:cursor-grabbing',
+        }
+      : tool === 'text' || tool === 'sticky'
+        ? {
+            // Режим расстановки: клик по холсту создаёт элемент (handlePaneClick).
+            selectionOnDrag: false,
+            nodesDraggable: false,
+            className: tool === 'text' ? 'cursor-text' : 'cursor-copy',
+          }
+        : {
+            nodesDraggable: editable,
+          };
+
+  return (
+    <main className="bg-background flex h-screen flex-col">
+      <EditorHeader
+        title={title}
+        onTitleChange={(value) => {
+          setTitle(value);
+          markDirty();
+        }}
+        editable={editable}
+        status={status}
+        error={error}
+        access={access}
+        saving={saving}
+        onSave={save}
+        showProjectSettings={Boolean(project && canCreateProject(access.role))}
+        onOpenProjectSettings={() => setIsProjectSettingsOpen(true)}
+        canPublish={Boolean(editable && diagramMeta.id)}
+        published={diagramMeta.publicationStatus === 'PUBLISHED'}
+        onOpenPublish={() => setIsPublishOpen(true)}
+      />
+
+      {saveIssue ? (
+        <SaveIssueBanner
+          issue={saveIssue}
+          saving={saving}
+          onRetry={retrySave}
+          onReload={() => setSaveRecoveryAction('reload')}
+          onLeave={() => setSaveRecoveryAction('leave')}
+        />
+      ) : null}
+
+      {saveRecoveryAction ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setSaveRecoveryAction(null)}
+          title={
+            saveRecoveryAction === 'reload'
+              ? t('editor.reloadConfirmTitle')
+              : t('editor.leaveAfterAccessLossTitle')
+          }
+          description={t('editor.recoveryLosesChanges')}
+          confirmLabel={
+            saveRecoveryAction === 'reload'
+              ? t('editor.reloadDiagram')
+              : t('editor.backToProjects')
+          }
+          destructive
+          onConfirm={async () => {
+            useEditorStore.getState().markSaved();
+            if (saveRecoveryAction === 'reload') {
+              window.location.reload();
+              return;
+            }
+            navigate(
+              workspaceId ? `/main/workspaces/${workspaceId}/projects` : '/',
+            );
+          }}
+        />
+      ) : null}
+
+      {diagramMeta.id ? (
+        <PublishDialog
+          diagramId={diagramMeta.id}
+          publication={{
+            publicationStatus: diagramMeta.publicationStatus ?? 'DRAFT',
+            publicId: diagramMeta.publicId ?? null,
+            publishedAt: diagramMeta.publishedAt ?? null,
+          }}
+          open={isPublishOpen}
+          onOpenChange={setIsPublishOpen}
+          onPublicationChange={(publication) =>
+            setDiagramMeta({ ...diagramMeta, ...publication })
+          }
+        />
+      ) : null}
+
+      {project ? (
+        <ProjectSettingsDialog
+          project={project}
+          role={access.role}
+          open={isProjectSettingsOpen}
+          onOpenChange={setIsProjectSettingsOpen}
+          onUpdated={(updated) => {
+            // Имя проекта в шапке берётся из query-кэша — обновляем его напрямую.
+            queryClient.setQueryData(diagramsKeys.project(updated.id), updated);
+          }}
+          onDeleted={() => {
+            // Проект удалён на сервере — dirty снимается, guard не должен блокировать уход.
+            useEditorStore.getState().markSaved();
+            navigate('/');
+          }}
+        />
+      ) : null}
+
+      {workspaceId ? (
+        <CreateBlockPresetDialog
+          workspaceId={workspaceId}
+          categories={categories}
+          open={isCreateBlockPresetOpen}
+          onOpenChange={setIsCreateBlockPresetOpen}
+          onCreated={handleBlockPresetCreated}
+        />
+      ) : null}
+
+      {/* Подтверждение ухода с несохранёнными изменениями (внутренняя навигация). */}
+      {blocker.state === 'blocked' ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (open) return;
+            // Закрытие после proceed() — не сбрасывать: навигация уже идёт.
+            if (blockerProceededRef.current) {
+              blockerProceededRef.current = false;
+              return;
+            }
+            blocker.reset?.();
+          }}
+          title={t('editor.unsavedTitle')}
+          description={t('editor.unsavedDescription')}
+          confirmLabel={t('editor.unsavedLeave')}
+          destructive
+          onConfirm={async () => {
+            blockerProceededRef.current = true;
+            blocker.proceed?.();
+          }}
+        />
+      ) : null}
+
+      <PresetsProvider value={presetsMap}>
+        <EditableProvider value={editable}>
+          <div className="flex min-h-0 flex-1">
+            <EditorAside
+              preferredPanel={showOnboarding ? 'patterns' : undefined}
+              panels={{
+                diagrams: diagramMeta.projectId ? (
+                  <DiagramsPanel
+                    projectId={diagramMeta.projectId}
+                    currentDiagramId={diagramMeta.id}
+                    editable={editable}
+                    diagrams={projectDiagrams}
+                    onCurrentRenamed={(renamed) => {
+                      setTitle(renamed.name);
+                      // Rename обновил updatedAt на сервере — обновляем optimistic-lock мету.
+                      if (renamed.updatedAt) {
+                        setDiagramMeta({
+                          ...diagramMeta,
+                          updatedAt: renamed.updatedAt,
+                        });
+                      }
+                    }}
+                    onError={setError}
+                  />
+                ) : undefined,
+                patterns: editable ? (
+                  <PatternsPalette
+                    patterns={patterns}
+                    loaded={patternsLoaded}
+                    loadError={patternsError}
+                    onRetry={retryPatterns}
+                    onAddPattern={(pattern) => {
+                      completeOnboarding();
+                      addPatternAtViewportCenter(pattern);
+                    }}
+                    showOnboardingHint={showOnboarding}
+                    onDismissOnboardingHint={completeOnboarding}
+                  />
+                ) : undefined,
+                blocks: editable
+                  ? (selectPanel) => (
+                      <BlocksPalette
+                        workspaceId={workspaceId}
+                        presets={presets}
+                        categories={categories}
+                        loaded={presetsLoaded}
+                        loadError={presetsError}
+                        onRetryPresets={retryPresets}
+                        onAddBlock={(preset) => {
+                          completeOnboarding();
+                          addBlockAtViewportCenter(preset);
+                        }}
+                        onCreateBlockPreset={() =>
+                          setIsCreateBlockPresetOpen(true)
+                        }
+                        onOpenPatterns={() => selectPanel('patterns')}
+                        onError={setError}
+                      />
+                    )
+                  : undefined,
+                flow: editable ? (
+                  <FlowPanel
+                    nodes={board.nodes}
+                    edges={board.edges}
+                    selectedEdgeId={board.selectedEdgeId}
+                    onSelectEdge={board.selectFlowEdge}
+                    onAddStep={board.addFlowStep}
+                    onPatchStep={board.patchFlowStep}
+                    onMoveStep={board.moveFlowStep}
+                    onRemoveStep={board.removeFlowStep}
+                    onBeginEdit={board.beginPropertyEdit}
+                    onEndEdit={board.endPropertyEdit}
+                  />
+                ) : undefined,
+              }}
+            />
+
+            <div
+              ref={canvasViewportRef}
+              className="relative flex min-w-0 flex-1"
+            >
+              <AtlasCanvas
+                nodes={board.nodes}
+                edges={themedEdges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={board.onConnect}
+                onConnectEnd={handleConnectEnd}
+                onReconnect={editable ? board.onReconnect : undefined}
+                onReconnectStart={() => {
+                  reconnectingRef.current = true;
+                }}
+                onReconnectEnd={() => {
+                  reconnectingRef.current = false;
+                }}
+                edgesReconnectable={editable}
+                connectionRadius={40}
+                onSelectionChange={board.onSelectionChange}
+                onNodeContextMenu={openNodeContextMenu}
+                onEdgeContextMenu={openEdgeContextMenu}
+                onInit={(instance) => {
+                  rfInstance.current = instance;
+                }}
+                onPaneClick={handlePaneClick}
+                connectionMode={ConnectionMode.Loose}
+                nodesConnectable={editable}
+                fitView
+                fitViewOptions={{ padding: 0.18 }}
+                defaultEdgeOptions={{
+                  type: 'labeled',
+                  markerEnd: kindToMarker(DEFAULT_MARKER_END),
+                }}
+                {...toolCanvasProps}
+              >
+                <SelectionBounds nodeIds={board.selectedNodeIds} />
+              </AtlasCanvas>
+              {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
+              {editable && canvasContextMenu ? (
+                <CanvasContextMenuOverlay
+                  menu={canvasContextMenu}
+                  node={contextMenuNode}
+                  edge={contextMenuEdge}
+                  onDuplicateNode={(nodeId) => {
+                    board.duplicateNode(nodeId);
+                    setCanvasContextMenu(null);
+                  }}
+                  onSwapEdgeDirection={(edgeId) => {
+                    board.swapEdgeDirection(edgeId);
+                    setCanvasContextMenu(null);
+                  }}
+                  onDelete={deleteContextTarget}
+                  onClose={() => setCanvasContextMenu(null)}
+                />
+              ) : null}
+            </div>
+
+            <PropertiesPanel
+              editable={editable}
+              totalSelected={board.totalSelected}
+              isGroupSelection={board.isGroupSelection}
+              selectedNode={board.selectedNode}
+              selectedEdge={board.selectedEdge}
+              selectedPreset={selectedPreset}
+              onDeleteSelected={board.deleteSelected}
+              onUpdateNode={board.updateSelectedNode}
+              onUpdateNodeField={board.updateSelectedNodeField}
+              onUpdateTextNode={board.updateSelectedTextNode}
+              onUpdateStickyNode={board.updateSelectedStickyNode}
+              onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
+              onPatchEdge={board.patchSelectedEdge}
+              onPatchEdgeData={board.patchSelectedEdgeData}
+              onSwapEdgeDirection={board.swapSelectedEdgeDirection}
+              onSetEdgeAutoAttach={board.setSelectedEdgeAutoAttach}
+              onBeginEdit={board.beginPropertyEdit}
+              onEndEdit={board.endPropertyEdit}
+            />
+          </div>
+        </EditableProvider>
+      </PresetsProvider>
+    </main>
+  );
+}

@@ -19,7 +19,7 @@
 - UI: Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (Radix-примитивы в `src/shared/ui`, `cn()` в `src/shared/lib/utils.ts`, конфиг `components.json`, алиас `@/*` → `src`).
 - Дизайн-токены бренда и light/dark тема описаны в `src/styles.css` (CSS-переменные + oklch); тему переключает `ThemeProvider`/`ThemeToggle` через класс `dark` на `html`. Тема **dark-first**: дефолт — тёмная (выставляется внешним `public/theme-init.js` до первой отрисовки и совместима с CSP `script-src 'self'`), light остаётся переключателем. Визуальный язык — см. раздел «Визуальный язык» ниже.
 - Иконки — `lucide-react`. Новые компоненты добавлять через `npx shadcn add <name>` (ляжет в `src/shared/ui`).
-- Направление diagrams живёт в `apps/frontend/src/directions/diagrams` (pages, components, api, data, types).
+- Направление diagrams живёт в `apps/frontend/src/directions/diagrams` и делится по продуктовым зонам ответственности, а не по общим техническим папкам `pages/components/api/utils/types`.
 - Базовые модули `auth` и `core` (`apps/frontend/src/modules/`) и общий слой `shared/` не относятся к направлению, общая frontend-структура описана в корневом `AGENTS.md`.
 - Frontend отвечает за editor UI, canvas, auth flow и основные пользовательские сценарии.
 - Share modal и public diagram viewer реализованы: публикация управляется из редактора, а отдельный публичный маршрут `/p/:publicId` показывает view-only canvas без авторизации, editor controls и приватных workspace-данных.
@@ -27,6 +27,36 @@
 - Public route вынесен из ветки `AuthProvider`: открытие страницы или iframe не вызывает `/auth/refresh` и `/auth/me`, не читает и не ротирует приватную сессию посетителя. Общие query/theme providers остаются на уровне `AppProviders`.
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
+
+### Внутренняя модульность diagrams (2026-07-19)
+
+Принятое архитектурное решение:
+
+> Внутренний `core` направления содержит только каноническую модель диаграммы, DTO-маппинг, базовый приватный API и общие query keys. Пользовательские сценарии живут в отдельных подмодулях и зависят от `core` через явные импорты. Глобальные `modules/core` и `shared` этим решением не меняются.
+
+Структура frontend-направления:
+
+```text
+directions/diagrams/
+  core/                канонические типы, mapper, базовый API, id
+  editor/              editor page, store, hooks, panels и editor-only helpers
+  canvas/              nodes, edges, canvas contexts, geometry и visual config
+  block-presets/       API, модель, конфигурация, формы и workspace manager
+  patterns/            API, модель и палитра системных patterns
+  diagram-management/  список, empty state и legacy redirect
+  publishing/          команды публикации и publish dialog
+  public-viewer/       публичная загрузка и view-only page
+  shell/               ReactFlow layout направления
+  routes.tsx           композиция route-level подмодулей
+```
+
+Правила зависимостей:
+
+- `core` не импортирует `editor`, `publishing`, `public-viewer`, `patterns` или `diagram-management`;
+- `canvas` может использовать канонические типы `core`, но не route-level страницы;
+- каждый сценарный подмодуль владеет своим API/UI/model; общая папка `components` на уровне направления не создаётся;
+- `editor` является композицией подмодулей, поэтому может собирать canvas, presets, patterns, management и publishing;
+- код выносится в глобальный `shared` только если он действительно нужен другому направлению.
 
 ## Визуальный язык
 
@@ -100,9 +130,9 @@ HTTP-слой использует single-flight refresh: все паралле�
 
 Это решение важно для будущих продуктов: `system-map`, `infrastructure`, `entity-details` и `ai-assistant` смогут использовать тот же общий canvas, но собирать собственные editor screens со своей логикой и UX.
 
-Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» (`components/DiagramsPanel`) — список диаграмм текущего проекта (query `diagramsKeys.list(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение диаграмм и любая внутренняя навигация при несохранённых изменениях проходят через confirm-диалог (см. «Защита от потери работы» ниже). Rename открытой диаграммы синхронизирует и заголовок шапки, и optimistic-lock мету (`updatedAt`), чтобы следующий save не получил ложный 409. Diagrams, Patterns и Blocks не стекаются вместе — они переключаются через rail-панель (ниже).
+Панель Diagrams: в левой части `EditorPage` есть секция «Diagrams» (`diagram-management/components/DiagramsPanel`) — список диаграмм текущего проекта (query `diagramsKeys.list(projectId)`). Клик по элементу переключает диаграмму (`navigate('/diagrams/editor/:id')`), кнопка `+` создаёт новую диаграмму проекта (`Untitled N`) и открывает её. Активная диаграмма подсвечена. Секция доступна и в read-only (переключение доступно `VIEWER`, создание — только ролям `canCreateDiagram`); правый клик по диаграмме даёт rename/delete (см. [Контекстное меню](#контекстное-меню-проект-и-диаграмма)). Переключение диаграмм и любая внутренняя навигация при несохранённых изменениях проходят через confirm-диалог (см. «Защита от потери работы» ниже). Rename открытой диаграммы синхронизирует и заголовок шапки, и optimistic-lock мету (`updatedAt`), чтобы следующий save не получил ложный 409. Diagrams, Patterns и Blocks не стекаются вместе — они переключаются через rail-панель (ниже).
 
-Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`), **Patterns** (`LayoutTemplate`, в режиме `editable`), **Blocks** (`Shapes`, в режиме `editable`) и **Flow** (`ListOrdered`, в режиме `editable`). Rail и aside реализованы компонентом `components/EditorAside`: содержимое секции приходит как `ReactNode` или render-функция с действием переключения панели. Aside показывает только активную секцию; клик по иконке или внутренняя ссылка переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе первая доступная секция. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
+Rail-панель редактора: слева от aside есть тонкий icon-rail (`w-11`) с кнопкой сворачивания aside (`PanelLeftClose`/`PanelLeftOpen`) и иконками секций — **Diagrams** (`Files`, при наличии `projectId`), **Patterns** (`LayoutTemplate`, в режиме `editable`), **Blocks** (`Shapes`, в режиме `editable`) и **Flow** (`ListOrdered`, в режиме `editable`). Rail и aside реализованы компонентом `editor/components/EditorAside`: содержимое секции приходит как `ReactNode` или render-функция с действием переключения панели. Aside показывает только активную секцию; клик по иконке или внутренняя ссылка переключает секцию и разворачивает свёрнутый aside. Активная секция и свёрнутость сохраняются между сессиями в `localStorage` (`editor:aside:panel`, `editor:aside:collapsed`), дефолт — `diagrams` при наличии панели диаграмм, иначе первая доступная секция. Свёрнутый aside оставляет на экране только rail, освобождая место под полотно.
 
 ### Первый путь пользователя (2026-07-12)
 
@@ -113,14 +143,15 @@ Rail-панель редактора: слева от aside есть тонки�
 
 ### Структура редактора (декомпозиция EditorPage, 2026-07-06)
 
-`pages/EditorPage.tsx` — только композиция экрана (~450 строк вместо ~1700): собирает хуки и компоненты, держит минимум локального состояния (контекст-меню, диалоги, error). Логика вынесена:
+`editor/pages/EditorPage.tsx` — route-level композиция экрана: собирает хуки и компоненты, держит локальное состояние контекстного меню и диалогов. Логика разнесена внутри `editor` и соседних подмодулей:
 
-- `hooks/useEditorData.ts` — загрузка диаграммы/доступа/списка диаграмм/пресетов через TanStack Query и одноразовая синхронизация доски в `editorStore`;
-- `hooks/useEditorSave.ts` — координатор ручного save и autosave (debounce, очередь, retry, optimistic lock, без сброса истории), фоновая генерация preview;
-- `hooks/useBoardActions.ts` — все действия над каноном доски (создание/дублирование/удаление, правки свойств, выбор, направление связей, flow);
-- `hooks/useEditorHotkeys.ts` — хоткеи инструментов и undo/redo;
-- `hooks/useUnsavedChangesGuard.ts` — beforeunload + `useBlocker`;
-- `components/EditorHeader`, `EditorAside`, `DiagramsPanel`, `PatternsPalette`, `BlocksPalette`, `PropertiesPanel`, `CanvasContextMenuOverlay` — секции UI.
+- `editor/hooks/useEditorData.ts` — загрузка данных и синхронизация доски;
+- `editor/hooks/useEditorSave.ts` — ручной save, autosave, retry и optimistic lock;
+- `editor/hooks/useBoardActions.ts` — операции над выбранными элементами и связями;
+- `editor/hooks/useFlowActions.ts` — отдельный lifecycle progressive flow;
+- `editor/lib/boardNodes.ts` — чистые фабрики создания и клонирования нод;
+- `core/model/diagramMapper.ts` — преобразование backend DTO ↔ каноническая canvas-модель;
+- `canvas`, `block-presets`, `patterns`, `diagram-management` и `publishing` поставляют редактору свои компоненты и контракты.
 
 ### Защита от потери работы (dirty + guard)
 
@@ -149,7 +180,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 ### Actionable error states редактора (2026-07-12)
 
-- Ошибка save показывается отдельным banner под шапкой и классифицируется чистой функцией `utils/saveIssue.ts`.
+- Ошибка save показывается отдельным banner под шапкой и классифицируется чистой функцией `editor/lib/saveIssue.ts`.
 - Сетевая/временная ошибка сохраняет автоматический retry и даёт ручное действие `Retry save`; неизвестная ошибка также позволяет повторить запрос.
 - Version conflict `409` останавливает autosave и предлагает загрузить серверную версию. Перед reload пользователь явно подтверждает потерю локальных несохранённых правок.
 - `401/403/404` при save считаются lost access и предлагают вернуться к проектам, также через подтверждение. До подтверждения `dirty` и локальный канон не сбрасываются.
@@ -174,7 +205,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 > Server-state уходит на **TanStack Query** (`QueryClientProvider` в `app/providers.tsx`; `refetchOnWindowFocus` выключен глобально). Первым мигрирован экран редактора; страницы `core` (`WorkspaceProjectsPage`, members и т.д.) остаются на ручных `fetch` и мигрируются по мере работы с зоной.
 
-- Ключи запросов направления — `api/queryKeys.ts` (`diagramsKeys`): detail/list/project/workspace/blockPresets/blockPresetCategories.
+- Ключи запросов направления — `core/api/queryKeys.ts` (`diagramsKeys`): detail/list/project/workspace/blockPresets/blockPresetCategories.
 - Контент диаграммы не кэшируется (`gcTime: 0`): канон доски живёт в `editorStore`, открытие всегда тянет свежую версию; доска синхронизируется в стор один раз на диаграмму, фоновые refetch канон не трогают.
 - Мутации (create/rename/delete диаграммы) инвалидируют `diagramsKeys.list(projectId)`; «избранное» пресетов — optimistic-обновление кэша с откатом при ошибке (`BlocksPalette`).
 
@@ -186,9 +217,9 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Роуты всех модулей ленивые (route-level `lazy` в `routes.tsx`): auth-страницы, `MainOutlet` + страницы core и направление diagrams грузятся отдельными чанками. `ReactFlowProvider` вынесен в `directions/diagrams/DiagramsShell.tsx` (lazy-layout), поэтому React Flow и редактор не попадают в eager-чанк — страница логина грузит ~360 КБ JS вместо ~772 КБ.
 
-Уточнение (единый экран): редактор и просмотр диаграммы — это один экран `pages/EditorPage`, а не два. Доступ к редактированию определяется ролью workspace: `VIEWER` получает read-only режим (без палитры блоков, без Save, ноды/подписи не двигаются), остальные роли (`canCreateDiagram`) — полноценное редактирование. Отдельной read-only страницы нет; старые ссылки `/diagrams/:diagramId` редиректят на `/diagrams/editor/:diagramId`.
+Уточнение (единый экран): редактор и просмотр диаграммы — это один экран `editor/pages/EditorPage`, а не два. Доступ к редактированию определяется ролью workspace: `VIEWER` получает read-only режим (без палитры блоков, без Save, ноды/подписи не двигаются), остальные роли (`canCreateDiagram`) — полноценное редактирование. Отдельной read-only страницы нет; старые ссылки `/diagrams/:diagramId` редиректят на `/diagrams/editor/:diagramId`.
 
-Каноничная модель данных canvas едина: типы в `types/editor.ts` (`CanvasFlowNode`, `CanvasFlowEdge`, `EditorDiagram`), маппинг backend ↔ React Flow в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`), один компонент ноды `components/DiagramNode` и edge `components/LabeledEdge`. Payment-специфичные типы и компоненты удалены.
+Каноничная модель данных canvas едина: типы в `core/model/editor.ts` (`CanvasFlowNode`, `CanvasFlowEdge`, `EditorDiagram`), маппинг backend ↔ React Flow в `core/model/diagramMapper.ts` (`fromDetail`/`toUpdatePayload`), один компонент ноды `canvas/components/nodes/DiagramNode` и edge `canvas/components/edges/LabeledEdge`. Payment-специфичные типы и компоненты удалены.
 
 Таксономия типов нод генеричная (`DiagramNodeKind`: `service / database / external / component / queue / actor`) — общая для палитры, отрисовки и хранения; payment-виды (actor/merchant/bank/...) убраны вместе с payment-пресетом. См. [business.md](business.md).
 
@@ -216,7 +247,7 @@ Rail-панель редактора: слева от aside есть тонки�
 - состояние flow входит в общий `editorStore` как часть `edges`, поэтому изменения участвуют в undo/redo и сохраняются общим действием Save;
 - отдельного step-by-step просмотра, анимации и интерактивности iframe пока нет.
 
-Хранение не требует нового API или миграции: `api/diagrams.ts` маппит `flowOrder`, `flowTitle` и `flowDescription` между `CanvasEdgeData` и `DiagramEdge.metadata`. В первой версии у диаграммы один линейный flow; сложные ветки и несколько сценариев отложены.
+Хранение не требует нового API или миграции: `core/model/diagramMapper.ts` маппит `flowOrder`, `flowTitle` и `flowDescription` между `CanvasEdgeData` и `DiagramEdge.metadata`. В первой версии у диаграммы один линейный flow; сложные ветки и несколько сценариев отложены.
 
 ## Canvas rendering (почему React Flow, а не нативный canvas/WebGL)
 
@@ -269,12 +300,12 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Детали:
 
-- Связь рисует кастомный edge `components/LabeledEdge`: линия (`BaseEdge`) и подпись (`EdgeLabelRenderer`) — отдельные сущности, подпись больше не привязана к центру линии.
+- Связь рисует кастомный edge `canvas/components/edges/LabeledEdge`: линия (`BaseEdge`) и подпись (`EdgeLabelRenderer`) — отдельные сущности, подпись больше не привязана к центру линии.
 - Позиция подписи хранится во фронте как `edge.data.labelPosition` (0..1 вдоль пути), drag проецирует курсор на ближайшую точку линии.
 - **Инлайн-редактирование** (2026-07-06, редизайн UX связей): дабл-клик по линии (широкий невидимый interaction-path поверх `BaseEdge`) переносит подпись в точку клика и открывает инлайн-инпут прямо на линии; дабл-клик по существующей подписи редактирует её на месте. Enter/blur сохраняют (пустая строка удаляет подпись), Esc отменяет; всё редактирование — один шаг undo-истории. Поле в Properties остаётся вторым способом. В read-only дабл-клик не работает.
 - В read-only режиме (`VIEWER`) подпись не перетаскивается: `edge.data.editable=false` отключает drag-хендлеры.
 - При сохранении `labelPosition` уходит в `DiagramEdge.metadata.labelPosition` на backend через `PUT /diagrams/:diagramId` — см. [backend.md](backend.md).
-- `EditorPage` сохраняет диаграмму через `api/diagrams.ts` (`apiRequest` с авторизацией) с маппингом canvas-модели фронта в backend DTO.
+- `EditorPage` сохраняет диаграмму через `core/api/diagrams.ts` (`apiRequest` с авторизацией), а `core/model/diagramMapper.ts` преобразует canvas-модель в backend DTO.
 
 Предыдущее техническое решение (отменено 2026-07-01): использовать `localStorage` как offline-fallback для содержимого диаграмм.
 
@@ -292,17 +323,17 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Детали:
 
-- Нода `components/DiagramNode` рендерит хэндл на каждой из 4 сторон (id = `top|right|bottom|left`); `AtlasCanvas` работает в `connectionMode="loose"`, поэтому любой хэндл служит и source, и target.
+- Нода `canvas/components/nodes/DiagramNode` рендерит хэндл на каждой из 4 сторон (id = `top|right|bottom|left`); `AtlasCanvas` работает в `connectionMode="loose"`, поэтому любой хэндл служит и source, и target.
 - **Понятные коннекторы по hover** (2026-07-07, упрощение UX связей): вместо абстрактных точек на сторонах блока показываются круглые кнопки `+`. Они появляются при hover/выборе блока и во время активной протяжки. Во время протяжки все доступные целевые блоки подсвечиваются целиком, поэтому пользователю не требуется точно попадать в маленький хэндл. В read-only хэндлы остаются в DOM для якорения рёбер, но невидимы и не интерактивны. Предыдущее решение (точка 8px внутри прозрачной хит-зоны) отменено.
-- **Создание связи**: drag от хэндла к хэндлу; `connectionRadius={40}` снапит дроп к ближайшему хэндлу, а дроп на тело блока (мимо хэндлов) тоже создаёт связь — `onConnectEnd` находит ноду под курсором (`getIntersectingNodes`) и выбирает ближайшую к точке дропа сторону (`utils/floatingEdge.closestSideToPoint`). Реконнект при этом не затрагивается (guard по `onReconnectStart/End`, т.к. `onConnectEnd` React Flow срабатывает и для реконнекта).
+- **Создание связи**: drag от хэндла к хэндлу; `connectionRadius={40}` снапит дроп к ближайшему хэндлу, а дроп на тело блока (мимо хэндлов) тоже создаёт связь — `onConnectEnd` находит ноду под курсором (`getIntersectingNodes`) и выбирает ближайшую к точке дропа сторону (`canvas/lib/floatingEdge.closestSideToPoint`). Реконнект при этом не затрагивается (guard по `onReconnectStart/End`, т.к. `onConnectEnd` React Flow срабатывает и для реконнекта).
 - **Новая связь создаётся без дефолтного текста и сразу открывает инлайн-ввод подписи** в центре линии. `Enter`/blur сохраняют, `Esc` оставляет связь без подписи. Связь автоматически выбирается, поэтому базовые действия сразу доступны рядом с ней.
-- Сторона привязки хранится в `edge.sourceHandle`/`edge.targetHandle` (id стороны), маркеры — в `edge.markerStart`/`edge.markerEnd`. Базовый набор маркеров: `none | arrow | arrowclosed` (см. `utils/edgeMarkers.ts`); кастомные SVG-маркеры — в [бэклоге](../../backlog.md).
-- **Авто-привязка по умолчанию** (2026-07-06, редизайн UX связей): у новой связи оба конца «магнитные» (`edge.data.sourceAuto`/`targetAuto`) — сторона вычисляется на лету при рендере: `LabeledEdge` берёт геометрию нод через `useInternalNode`, а `utils/floatingEdge.autoEdgeSides` тянет конец к соседнему waypoint (если есть) или к центру противоположной ноды. При перемещении блоков линия сама перескакивает на подходящую сторону. `sourceHandle`/`targetHandle` при этом остаются фолбэк-якорем и хранят последнюю фиксированную сторону. Предыдущее решение (сторона всегда фиксируется при создании) отменено; старые связи без auto-ключей в metadata остаются фиксированными.
+- Сторона привязки хранится в `edge.sourceHandle`/`edge.targetHandle` (id стороны), маркеры — в `edge.markerStart`/`edge.markerEnd`. Базовый набор маркеров: `none | arrow | arrowclosed` (см. `core/model/edgeMarkers.ts`); кастомные SVG-маркеры — в [бэклоге](../../backlog.md).
+- **Авто-привязка по умолчанию** (2026-07-06, редизайн UX связей): у новой связи оба конца «магнитные» (`edge.data.sourceAuto`/`targetAuto`) — сторона вычисляется на лету при рендере: `LabeledEdge` берёт геометрию нод через `useInternalNode`, а `canvas/lib/floatingEdge.autoEdgeSides` тянет конец к соседнему waypoint (если есть) или к центру противоположной ноды. При перемещении блоков линия сама перескакивает на подходящую сторону. `sourceHandle`/`targetHandle` при этом остаются фолбэк-якорем и хранят последнюю фиксированную сторону. Предыдущее решение (сторона всегда фиксируется при создании) отменено; старые связи без auto-ключей в metadata остаются фиксированными.
 - **Фиксация стороны**: реконнект DnD (конец связи на другой хэндл/сторону/ноду через `onReconnect` + `reconnectEdge`) фиксирует перетащенный конец — его auto-флаг снимается. Реконнект сохраняет id связи (`shouldReplaceId: false`): стабильные client-id важны для backend и undo-истории. В read-only реконнект выключен (`edgesReconnectable={editable}`).
 - В панели свойств `EditorPage` базово видны подпись, стиль, цвет и **Swap direction**. Редко используемые **Attachment**, маркеры **Start/End** и подсказка про реконнект спрятаны в раскрываемый блок **Advanced settings**. Отдельных селектов стороны нет — сторона задаётся перетаскиванием.
 - Панель свойств (правый aside) рендерится только когда выбран блок или связь; без выбора она скрыта.
 - `LabeledEdge` рисует и `markerStart`, и `markerEnd` на `BaseEdge`.
-- При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `api/diagrams.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
+- При сохранении эти атрибуты уходят в `DiagramEdge.metadata` (`sourceHandle`, `targetHandle`, `markerStart`, `markerEnd`) рядом с `labelPosition` — маппинг в `core/model/diagramMapper.ts` (`fromDetail`/`toUpdatePayload`); старые связи без этих ключей берут дефолты (source `right`, target `left`, end `arrowclosed`). См. [backend.md](backend.md).
 
 ## Стиль линии связи (пунктир и цвет)
 
@@ -312,7 +343,7 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Детали:
 
-- Хранение в каноне — токены в `edge.data`: `lineStyle` (`'dashed'`; solid = отсутствие ключа) и `color` (ключ из `presets/edgeColors.ts`; отсутствие = дефолтный цвет линии темы React Flow).
+- Хранение в каноне — токены в `edge.data`: `lineStyle` (`'dashed'`; solid = отсутствие ключа) и `color` (ключ из `canvas/config/edgeColors.ts`; отсутствие = дефолтный цвет линии темы React Flow).
 - Палитра `EDGE_COLORS` — data-модуль по образцу `stickyColors`: 5 цветов, для каждого конкретные oklch-значения под light/dark (согласованы с акцентом темы, hue 250). Токен резолвится в цвет через `resolveEdgeColor(color, resolvedTheme)`.
 - Линию красит `LabeledEdge` (`stroke`/`strokeDasharray` на `BaseEdge`). Маркеры React Flow требуют конкретный цвет строкой (CSS-переменная в fill маркера ненадёжна), поэтому в `EditorPage` есть производный слой рендера: `withEdgeMarkerColors` подкрашивает `markerStart`/`markerEnd` цветом текущей темы перед передачей связей в canvas — канон в `editorStore` хранит только токен.
 - В Properties связи: селект **Line** (Solid/Dashed) и свотчи **Color** (первый свотч — дефолт темы).
@@ -326,13 +357,13 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Детали:
 
-- Пока у связи нет точек перегиба, `LabeledEdge` рисует привычный `getSmoothStepPath`. Как только добавлен хотя бы один угол — путь становится ломаной через точки перегиба **со скруглёнными углами** (2026-07-06): каждый угол скругляется квадратичной кривой `Q` с радиусом 8, кламп к половине короткого соседнего сегмента (`utils/edgePath.toRoundedPolyline`, чистая функция с тестами). Прежняя острая ломаная отменена — визуальный язык линии единый со smoothstep.
+- Пока у связи нет точек перегиба, `LabeledEdge` рисует привычный `getSmoothStepPath`. Как только добавлен хотя бы один угол — путь становится ломаной через точки перегиба **со скруглёнными углами** (2026-07-06): каждый угол скругляется квадратичной кривой `Q` с радиусом 8, кламп к половине короткого соседнего сегмента (`canvas/lib/edgePath.toRoundedPolyline`, чистая функция с тестами). Прежняя острая ломаная отменена — визуальный язык линии единый со smoothstep.
 - Точки хранятся как `edge.data.waypoints` (массив `{ x, y }` в координатах полотна; тип `CanvasEdgePoint`).
 - Выбор связи сразу показывает только небольшие точки-углы и уменьшенные кнопки `+` на сегментах, без отдельного floating toolbar: подпись по-прежнему редактируется дабл-кликом по линии или по самой подписи.
 - Точки-углы тащатся (`screenToFlowPosition`), двойной клик по углу удаляет его, левый клик по `+` на середине сегмента добавляет новый угол в этот сегмент. Правый клик по `+` не меняет геометрию линии. В read-only ручки не рендерятся.
-- **Осевой снап** (2026-07-06): при перетаскивании точка прилипает по x/y к соседним точкам пути (включая концы связи) в пределах порога 6 экранных пикселей (делится на zoom) — сегменты легко выравниваются в горизонталь/вертикаль (`utils/edgePath.snapPointToNeighbors`).
+- **Осевой снап** (2026-07-06): при перетаскивании точка прилипает по x/y к соседним точкам пути (включая концы связи) в пределах порога 6 экранных пикселей (делится на zoom) — сегменты легко выравниваются в горизонталь/вертикаль (`canvas/lib/edgePath.snapPointToNeighbors`).
 - Удаление выбранной точки: одиночный клик по углу (без сдвига — отличаем от драга по порогу `WAYPOINT_CLICK_SLOP`) фокусирует и подсвечивает точку; `Delete`/`Backspace` удаляет именно её без дополнительного всплывающего меню. Клавиатурный хендлер навешен на `window` в **capture-фазе** и `stopPropagation`, чтобы опередить глобальный delete React Flow (иначе удалилась бы вся связь); ввод в полях (`input`/`textarea`/`contentEditable`) хендлер пропускает. Фокус точки снимается, когда связь перестаёт быть выбранной.
-- При сохранении `waypoints` уходят в `DiagramEdge.metadata.waypoints` (маппинг в `api/diagrams.ts`); связи без точек остаются на smoothstep. См. [backend.md](backend.md).
+- При сохранении `waypoints` уходят в `DiagramEdge.metadata.waypoints` (маппинг в `core/model/diagramMapper.ts`); связи без точек остаются на smoothstep. См. [backend.md](backend.md).
 
 ## Контекстное меню (проект и диаграмма)
 
@@ -360,15 +391,15 @@ Rail-панель редактора: слева от aside есть тонки�
 
 Детали:
 
-- `components/DiagramNode` рендерит `NodeResizer` (React Flow), видимый только когда нода выбрана и доступно редактирование; корневой div ноды тянется на 100% (`h-full w-full`) с минимумами `min-w-[160px]`/`min-h`.
-- Флаг редактируемости приходит нодам через контекст `presets/editableContext` (`EditableProvider value={editable}` в `EditorPage`), а не через данные каждой ноды — поэтому в read-only ресайз скрыт.
-- Размер сохраняется только при явном ресайзе: `node.width`/`node.height` → `DiagramNode.metadata.width`/`height` (не measured-габариты, иначе блок перестал бы расти под контент). Маппинг — `api/diagrams.ts`; ноды без размера остаются по контенту. См. [backend.md](backend.md).
+- `canvas/components/nodes/DiagramNode` рендерит `NodeResizer` (React Flow), видимый только когда нода выбрана и доступно редактирование; корневой div ноды тянется на 100% (`h-full w-full`) с минимумами `min-w-[160px]`/`min-h`.
+- Флаг редактируемости приходит нодам через контекст `canvas/context/editableContext` (`EditableProvider value={editable}` в `EditorPage`), а не через данные каждой ноды — поэтому в read-only ресайз скрыт.
+- Размер сохраняется только при явном ресайзе: `node.width`/`node.height` → `DiagramNode.metadata.width`/`height` (не measured-габариты, иначе блок перестал бы расти под контент). Маппинг — `core/model/diagramMapper.ts`; ноды без размера остаются по контенту. См. [backend.md](backend.md).
 
 ## Preview карточки проекта
 
 > Карточка проекта в `WorkspaceProjectsPage` показывает снапшот-тамбнейл его первой диаграммы как обложку; при отсутствии превью — fallback на иконку типа.
 
-- Подход — **статический снапшот** (не живой React Flow в каждой карточке): `utils/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер). Ошибка генерации не срывает save.
+- Подход — **статический снапшот** (не живой React Flow в каждой карточке): `editor/lib/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер). Ошибка генерации не срывает save.
 - Тайминг (2026-07-06, аудит п.24): генерация вынесена из критического пути save. Снапшот снимается **в фоне после успешного сохранения** и отправляется полем `previewImage` со **следующим** `PUT /diagrams/:diagramId`; PUT без поля `previewImage` сохраняет прежний тамбнейл на backend. Пауза перед сохранением исчезла ценой отставания превью на одно сохранение.
 - Технический контракт preview: PNG data URL, не более `400 × 300` пикселей и `512 KiB` после base64-декодирования. Frontend генерирует снапшот ровно `400 × 300` с `pixelRatio: 1`.
 - `previewImage` хранится на backend (`Diagram.previewImage`) и возвращается в `DiagramSummary`, поэтому карточке хватает `getDiagrams(projectId)` без дочитывания полной диаграммы.
@@ -382,15 +413,15 @@ Rail-панель редактора: слева от aside есть тонки�
 
 > Канон состояния редактора живёт в **отдельном editor-store** (Zustand), а React Flow — это **контролируемый слой рендера**, а не источник правды.
 
-Шаг 1 сделан (#18): канон доски (ноды, связи, выбор) вынесен из локального `useState`/`useNodesState`/`useEdgesState` `EditorPage` в `store/editorStore.ts` (Zustand). Сеттеры стора повторяют сигнатуру React-сеттеров (`value | updater`), а `onNodesChange`/`onEdgesChange` реализованы через `applyNodeChanges`/`applyEdgeChanges` — поэтому контролируемый режим React Flow продолжает эмитить правки (в т.ч. `replace` от `useReactFlow().setEdges` в `LabeledEdge`) через `onEdgesChange`, и поведение не изменилось. Стор глобальный (один редактор открыт за раз); `resetBoard()` чистит доску при открытии другой диаграммы.
+Шаг 1 сделан (#18): канон доски (ноды, связи, выбор) вынесен из локального `useState`/`useNodesState`/`useEdgesState` `EditorPage` в `editor/model/editorStore.ts` (Zustand). Сеттеры стора повторяют сигнатуру React-сеттеров (`value | updater`), а `onNodesChange`/`onEdgesChange` реализованы через `applyNodeChanges`/`applyEdgeChanges` — поэтому контролируемый режим React Flow продолжает эмитить правки (в т.ч. `replace` от `useReactFlow().setEdges` в `LabeledEdge`) через `onEdgesChange`, и поведение не изменилось. Стор глобальный (один редактор открыт за раз); `resetBoard()` чистит доску при открытии другой диаграммы.
 
-Шаг 2 сделан (#18): в стор добавлены `tool: EditorTool` и `setTool` (`resetBoard()` возвращает инструмент в `select`). Тип `EditorTool` — юнион `select/hand/text/sticky/connector`; активны `select/hand/text/sticky`, а `connector` остаётся handle-based без отдельного режима. Плавающий `Toolbar` (`components/Toolbar.tsx`) рендерится поверх канвы только при `editable` и задаёт инструмент; есть хоткеи `V`/`H`/`T`/`S`. Из инструмента `EditorPage` выводит пропсы навигации React Flow: `hand` — `panOnDrag: true` (pan левой кнопкой по всему холсту), `selectionOnDrag: false`, `nodesDraggable`/`elementsSelectable: false`, курсор `grab`; `select` — дефолтное поведение канвы (`nodesDraggable` по роли, рамка выделения). `AtlasCanvas` остаётся generic — пропсы инструмента переопределяют `figmaNavigationDefaults`, т.к. спредятся после них.
+Шаг 2 сделан (#18): в стор добавлены `tool: EditorTool` и `setTool` (`resetBoard()` возвращает инструмент в `select`). Тип `EditorTool` — юнион `select/hand/text/sticky/connector`; активны `select/hand/text/sticky`, а `connector` остаётся handle-based без отдельного режима. Плавающий `Toolbar` (`editor/components/Toolbar.tsx`) рендерится поверх канвы только при `editable` и задаёт инструмент; есть хоткеи `V`/`H`/`T`/`S`. Из инструмента `EditorPage` выводит пропсы навигации React Flow: `hand` — `panOnDrag: true` (pan левой кнопкой по всему холсту), `selectionOnDrag: false`, `nodesDraggable`/`elementsSelectable: false`, курсор `grab`; `select` — дефолтное поведение канвы (`nodesDraggable` по роли, рамка выделения). `AtlasCanvas` остаётся generic — пропсы инструмента переопределяют `figmaNavigationDefaults`, т.к. спредятся после них.
 
-Шаг 3 сделан (#18): выбор обобщён до групп. В сторе вместо одиночных `selectedNodeId/selectedEdgeId` — массивы `selectedNodeIds/selectedEdgeIds` с `setSelection`/`clearSelection`; `onSelectionChange` React Flow синхронизирует их в канон. Properties-панель `EditorPage` показывает один элемент только при ровно одном выбранном (нода или связь); при группе (`>1`) — заголовок «Выбор» и счётчик, а кнопка удаления в шапке (`deleteSelected`) чистит весь выбор: ноды + связи, привязанные к ним по `source`/`target`, + явно выбранные связи. Групповой bbox рисует `components/SelectionBounds.tsx` — пунктирный прямоугольник вокруг нод (показывается от 2 нод), позиционируется в координатах полотна через `ViewportPortal`, а размеры берёт из internal-стора RF (`useStore` → `nodeLookup`, `internals.positionAbsolute` + `measured`), поэтому автоматически трекает pan/zoom. Рамка выделения по drag и shift-клик — встроенное поведение React Flow (включено в навигации #15).
+Шаг 3 сделан (#18): выбор обобщён до групп. В сторе вместо одиночных `selectedNodeId/selectedEdgeId` — массивы `selectedNodeIds/selectedEdgeIds` с `setSelection`/`clearSelection`; `onSelectionChange` React Flow синхронизирует их в канон. Properties-панель `EditorPage` показывает один элемент только при ровно одном выбранном (нода или связь); при группе (`>1`) — заголовок «Выбор» и счётчик, а кнопка удаления в шапке (`deleteSelected`) чистит весь выбор: ноды + связи, привязанные к ним по `source`/`target`, + явно выбранные связи. Групповой bbox рисует `canvas/components/SelectionBounds.tsx` — пунктирный прямоугольник вокруг нод (показывается от 2 нод), позиционируется в координатах полотна через `ViewportPortal`, а размеры берёт из internal-стора RF (`useStore` → `nodeLookup`, `internals.positionAbsolute` + `measured`), поэтому автоматически трекает pan/zoom. Рамка выделения по drag и shift-клик — встроенное поведение React Flow (включено в навигации #15).
 
-Шаг 4 сделан (#18): добавлен первый небоковый тип элемента — `text`. Каноничная нода доски стала дискриминированным объединением `CanvasFlowNode = CanvasBlockNode | CanvasTextNode` по `nodeType` (`'diagramNode' | 'textNode'`); блок рендерит `DiagramNode` (типизирован `CanvasBlockNode`), текст — `components/TextNode.tsx`. Инструмент `text` в Toolbar (иконка `Type`, хоткей `T`): клик по пустому холсту (`onPaneClick` + `screenToFlowPosition` через инстанс из `onInit`) ставит пустую текст-ноду в точке клика и возвращает инструмент в `select`. `TextNode` сам пишет правки своего текста в стор по `id` (инлайн-`textarea` с классами `nodrag`/`nowheel`; новая пустая нода сразу в режиме ввода, дабл-клик открывает редактирование, Esc/блюр фиксируют). Properties для текста — размер шрифта и выравнивание (`updateSelectedTextNode`), выбор ноды узко проецируется по типу (`selectedBlockNode`/`selectedTextNode`). Хранение — `DiagramNode` с `metadata.kind='text'`, маппинг в `api/diagrams.ts` (`fromDetail`/`toNodePayload`), см. [backend.md](backend.md).
+Шаг 4 сделан (#18): добавлен первый небоковый тип элемента — `text`. Каноничная нода доски стала дискриминированным объединением `CanvasFlowNode = CanvasBlockNode | CanvasTextNode` по `nodeType` (`'diagramNode' | 'textNode'`); блок рендерит `DiagramNode` (типизирован `CanvasBlockNode`), текст — `canvas/components/nodes/TextNode.tsx`. Инструмент `text` в Toolbar (иконка `Type`, хоткей `T`): клик по пустому холсту (`onPaneClick` + `screenToFlowPosition` через инстанс из `onInit`) ставит пустую текст-ноду в точке клика и возвращает инструмент в `select`. `TextNode` сам пишет правки своего текста в стор по `id` (инлайн-`textarea` с классами `nodrag`/`nowheel`; новая пустая нода сразу в режиме ввода, дабл-клик открывает редактирование, Esc/блюр фиксируют). Properties для текста — размер шрифта и выравнивание (`updateSelectedTextNode`), выбор ноды узко проецируется по типу (`selectedBlockNode`/`selectedTextNode`). Хранение — `DiagramNode` с `metadata.kind='text'`, маппинг в `core/model/diagramMapper.ts` (`fromDetail`/`toNodePayload`), см. [backend.md](backend.md).
 
-Шаг 5 сделан (#18): добавлен элемент `sticky` (цветной стикер). Объединение нод расширено до `CanvasBlockNode | CanvasTextNode | CanvasStickyNode`; рендер — `components/StickyNode.tsx` (инлайн-`textarea` как у текста, плюс цветной фон и ресайз через `NodeResizer` с сохранением размера в metadata). Палитра цветов вынесена в data-модуль `presets/stickyColors.ts` (`STICKY_COLORS`/`STICKY_COLOR_KEYS`/`DEFAULT_STICKY_COLOR`) — по аналогии с `accents.ts`/`icons.ts`. Инструмент `sticky` в Toolbar (иконка `StickyNote`, хоткей `S`): click-to-place ставит стикер дефолтного размера (`handlePaneClick` обобщён на text+sticky) и возвращает `select`. Properties стикера — выбор цвета свотчами (`updateSelectedStickyNode`). Хранение — `DiagramNode` c `metadata.kind='sticky'` (текст в `metadata.text`, цвет/размер в metadata), маппинг там же, см. [backend.md](backend.md).
+Шаг 5 сделан (#18): добавлен элемент `sticky` (цветной стикер). Объединение нод расширено до `CanvasBlockNode | CanvasTextNode | CanvasStickyNode`; рендер — `canvas/components/nodes/StickyNode.tsx` (инлайн-`textarea` как у текста, плюс цветной фон и ресайз через `NodeResizer` с сохранением размера в metadata). Палитра цветов вынесена в data-модуль `canvas/config/stickyColors.ts` (`STICKY_COLORS`/`STICKY_COLOR_KEYS`/`DEFAULT_STICKY_COLOR`) — по аналогии с `accents.ts`/`icons.ts`. Инструмент `sticky` в Toolbar (иконка `StickyNote`, хоткей `S`): click-to-place ставит стикер дефолтного размера (`handlePaneClick` обобщён на text+sticky) и возвращает `select`. Properties стикера — выбор цвета свотчами (`updateSelectedStickyNode`). Хранение — `DiagramNode` c `metadata.kind='sticky'` (текст в `metadata.text`, цвет/размер в metadata), маппинг там же, см. [backend.md](backend.md).
 
 Предыдущий шаг 6 (#18): элемент `shape` (фигуры `rectangle`/`ellipse`/`diamond`/`arrow`) был добавлен в редактор, но текущим решением инструмент фигур убран из UI. Новые фигуры больше нельзя создать через Toolbar, хоткей `R` отключён, а Properties-панель больше не показывает настройки shape. Совместимость чтения старых `shapeNode` оставлена: `ShapeNode` и маппинг `metadata.kind='shape'` остаются, чтобы ранее сохранённые диаграммы открывались без потери данных.
 
@@ -433,21 +464,21 @@ React Flow как слой рендера:
 
 Детали:
 
-- Пресеты грузятся в `EditorPage` по workspace через `api/blockPresets.ts` и раздаются нодам через `presets/presetsContext` (`PresetsProvider`/`usePreset`) — live-reference по `presetId`.
-- Иконка пресета/поля — имя из курируемого реестра `presets/icons.ts` (имя строкой в БД → lucide-компонент), цвет — токен из `presets/accents.ts`. Компонент в БД не хранится. Общий `IconPicker` реализован как searchable combobox (`Command` + `Popover`): поддерживает поиск по имени и клавиатурный выбор. В редакторе кастомного поля Label, Type и Icon стоят в одной desktop-строке, а на узких экранах складываются вертикально.
+- Пресеты грузятся в `EditorPage` по workspace через `block-presets/api/blockPresets.ts` и раздаются нодам через `canvas/context/presetsContext` (`PresetsProvider`/`usePreset`) — live-reference по `presetId`.
+- Иконка пресета/поля — имя из курируемого реестра `block-presets/config/icons.ts` (имя строкой в БД → lucide-компонент), цвет — токен из `block-presets/config/accents.ts`. Компонент в БД не хранится. Общий `IconPicker` реализован как searchable combobox (`Command` + `Popover`): поддерживает поиск по имени и клавиатурный выбор. В редакторе кастомного поля Label, Type и Icon стоят в одной desktop-строке, а на узких экранах складываются вертикально.
 - Нода (`CanvasNodeData`) хранит `presetId`, ключ пресета `type`, `title`, `description` и значения полей `fields`; `presetId` и `metadata.fields` проходят через `fromDetail`/`toUpdatePayload` (см. [backend.md](backend.md)).
-- Кастомные поля рисует `components/BlockFieldsForm` по схеме пресета (типы `text / long-text / link / number / date / boolean / select`); значения пишутся в `node.data.fields`.
+- Кастомные поля рисует `block-presets/components/BlockFieldsForm` по схеме пресета (типы `text / long-text / link / number / date / boolean / select`); значения пишутся в `node.data.fields`.
 - Все значения кастомных полей необязательные (решение 2026-07-13): редактор пресета не показывает флаг Required, `BlockFieldsForm` не рисует маркер обязательности, а только что добавленный пустой блок сразу может сохраниться через autosave.
-- Менеджер пресетов — страница направления `pages/WorkspaceBlockPresetsPage` (CRUD пресета и полей, `components/BlockPresetEditor`, `components/IconPicker`). Доступ — роли `canCreateDiagram`; системные пресеты read-only.
+- Менеджер пресетов — страница направления `block-presets/pages/WorkspaceBlockPresetsPage` (CRUD пресета и полей, `block-presets/components/BlockPresetEditor`, `block-presets/components/IconPicker`). Доступ — роли `canCreateDiagram`; системные пресеты read-only.
 - Быстрое создание из редактора: в секции Blocks есть действие «Создать свой блок», которое открывает `CreateBlockPresetDialog` с переиспользуемым `BlockPresetEditor`. После успешного `POST` новый пресет иммутабельно добавляется в TanStack Query cache, диалог закрывается, а экземпляр блока размещается около центра текущего viewport. Полное редактирование и удаление остаются на странице менеджера.
 - Пресеты группируются по сегментам (`BlockPresetCategory`): менеджер показывает вкладки (All + сегменты + «Other» для пресетов без категории) и поиск по названию; в редакторе пресета — селект Segment. Палитра редактора тоже группирует блоки по сегментам и имеет поиск. Категории грузятся через `getBlockPresetCategories`, у пресета — `categoryId`.
-- Палитра: избранное. Каждый элемент палитры имеет звёздочку-тогл (`Star`); избранные пресеты собираются в отдельную группу **Favorites** сверху палитры (пресет остаётся и в своём сегменте). Избранное **per-user** на backend (`isFavorite` в ответе пресетов; `addBlockPresetFavorite`/`removeBlockPresetFavorite` в `api/blockPresets.ts`, см. [backend.md](backend.md)); тогл оптимистичный, откатывается при ошибке. Звезда видна всегда у избранного и по hover у остальных.
+- Палитра: избранное. Каждый элемент палитры имеет звёздочку-тогл (`Star`); избранные пресеты собираются в отдельную группу **Favorites** сверху палитры (пресет остаётся и в своём сегменте). Избранное **per-user** на backend (`isFavorite` в ответе пресетов; `addBlockPresetFavorite`/`removeBlockPresetFavorite` в `block-presets/api/blockPresets.ts`, см. [backend.md](backend.md)); тогл оптимистичный, откатывается при ошибке. Звезда видна всегда у избранного и по hover у остальных.
 - Страница менеджера встроена в settings-шелл `core`: маршрут `/main/workspaces/:id/settings/block-presets` и пункт сайдбара объявлены в `modules/core` и импортируют страницу из `directions/diagrams` (единичная composition-связь в роутере, не бизнес-логика в core).
 
 ## Публикация и public view
 
 - В шапке сохранённой редактируемой диаграммы есть явная кнопка `Publish`; `VIEWER` не видит publish controls.
-- `components/PublishDialog.tsx` предупреждает о пубичности, показывает public URL и iframe-сниппет, копирует их, открывает public view, ротирует ссылку и снимает диаграмму с публикации.
+- `publishing/components/PublishDialog.tsx` предупреждает о пубичности, показывает public URL и iframe-сниппет, копирует их, открывает public view, ротирует ссылку и снимает диаграмму с публикации.
 - Пубичный route `/p/:publicId` живёт вне `RequireAuth`, лениво грузит React Flow и рисует тот же canvas в view-only режиме с `fitView`, без editor panels и workspace-метаданных.
 - В public view есть loading и общее unavailable-состояние для invalid/unpublished ссылки, а также Free-plan branding справа снизу.
 - Publish-диалог показывает живой iframe-preview. Production nginx и dev Caddy запрещают встраивание всего app через `frame-ancestors 'none'` + `X-Frame-Options: DENY`, но для `/p/*` выдают `frame-ancestors *` без `X-Frame-Options`. Mobile QA остаётся открытым пунктом [launch-plan.md](launch-plan.md).
@@ -472,7 +503,7 @@ UX создания diagram project должен быть похож на быс
 
 Уточнение 2026-07-12: primary-action `New diagram` и командная палитра снова без промежуточного диалога создают project + пустую diagram и сразу открывают editor.
 
-Уточнение 2026-07-13: system patterns показываются в самостоятельной панели **Patterns** как упрощённый аналог Figma Assets. Предыдущее размещение отдельной секцией сверху Blocks panel отменено. Вверху Blocks panel остаётся компактная ссылка-карточка, которая переключает aside на Patterns без навигации со страницы. Pattern-карточка показывает preview, name, description и version. По клику `api/patterns.ts` генерирует новые UUID, переносит nodes и edge waypoints в центр текущего viewport через React Flow `screenToFlowPosition`, а `useBoardActions.addPattern` вставляет группу одним undo-шагом и сразу выделяет все nodes. После вставки это обычные независимые canvas elements без live-связи с pattern.
+Уточнение 2026-07-13: system patterns показываются в самостоятельной панели **Patterns** как упрощённый аналог Figma Assets. Предыдущее размещение отдельной секцией сверху Blocks panel отменено. Вверху Blocks panel остаётся компактная ссылка-карточка, которая переключает aside на Patterns без навигации со страницы. Pattern-карточка показывает preview, name, description и version. По клику `patterns/api/patterns.ts` генерирует новые UUID, переносит nodes и edge waypoints в центр текущего viewport через React Flow `screenToFlowPosition`, а `useBoardActions.addPattern` вставляет группу одним undo-шагом и сразу выделяет все nodes. После вставки это обычные независимые canvas elements без live-связи с pattern.
 
 ## Командная палитра (⌘K)
 

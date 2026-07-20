@@ -45,11 +45,11 @@
 
 По решению пользователя исправлены пункты **21–27**:
 
-- ✅ 21 — `EditorPage` декомпозирован: ~1700 строк → композиция ~450 строк + `hooks/` (`useEditorData`, `useEditorSave`, `useBoardActions`, `useEditorHotkeys`, `useUnsavedChangesGuard`) + `components/` (`EditorHeader`, `EditorAside`, `DiagramsPanel`, `BlocksPalette`, `PropertiesPanel`, `CanvasContextMenuOverlay`).
+- ✅ 21 — `EditorPage` декомпозирован: route-level композиция + `editor/hooks/`, `editor/components/` и сценарные компоненты соседних подмодулей `diagram-management`, `block-presets`, `patterns`, `publishing` и `canvas`.
 - ✅ 22 — `dirty`-флаг в `editorStore` + `beforeunload` + `useBlocker` (confirm-диалог на внутреннюю навигацию, включая переключение диаграмм в панели). Автосохранение — следующий шаг, не реализовано.
 - ✅ 23 — save больше не вызывает `replaceBoard`: обновляется только мета (`updatedAt`, title); undo/redo-история и выбор переживают сохранение. Попутно: measurement-события `dimensions` React Flow больше не создают фантомный шаг истории; rename открытой диаграммы обновляет optimistic-lock мету (иначе следующий save получал ложный 409).
 - ✅ 24 — preview снимается в фоне после успешного save и уходит со следующим сохранением (backend сохраняет старый тамбнейл, если поле не прислано); пауза перед save исчезла ценой отставания превью на одно сохранение.
-- ✅ 25 — введён слой server-state (TanStack Query): `QueryClientProvider` в `app/providers.tsx`, ключи в `directions/diagrams/api/queryKeys.ts`; редактор мигрирован (запросы + мутации с инвалидацией, optimistic-избранное). Страницы `core` пока на ручных `fetch` — мигрируются по мере работы с зоной (остаток долга).
+- ✅ 25 — введён слой server-state (TanStack Query): `QueryClientProvider` в `app/providers.tsx`, ключи в `directions/diagrams/core/api/queryKeys.ts`; редактор мигрирован (запросы + мутации с инвалидацией, optimistic-избранное). Страницы `core` пока на ручных `fetch` — мигрируются по мере работы с зоной (остаток долга).
 - ✅ 26 — code splitting: route-level `lazy` во всех `routes.tsx`, `ReactFlowProvider` вынесен в lazy-`DiagramsShell`; eager-чанк ~360 КБ вместо ~772 КБ, React Flow и редактор грузятся только на `/diagrams/*`.
 - ✅ 27 — поднят vitest (`test`-скрипт в `apps/frontend`, корневой `pnpm test` гоняет оба приложения через `pnpm -r test`); `editorStore` покрыт 19 тестами (undo/redo, жесты, dirty, replaceBoard/resetBoard).
 - ⏸ 28 — дублирование ролевой матрицы frontend/backend **не исправлялось** (смежно с планом SHARED-01/M1: генерация контрактов).

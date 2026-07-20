@@ -87,15 +87,27 @@ apps/backend/src/
 - `workspaces`
 - `workspace-invitations`
 - `projects`
-- `diagrams`
-- `block-presets` (submodule направления `diagrams`)
+- `diagrams` — composition root направления;
+- `diagram-core` — канонический CRUD диаграммы, repository, DTO и проверки доступа;
+- `block-presets` — workspace/system пресеты и валидация полей нод;
+- `patterns` — read-only каталог системных паттернов;
+- `publishing` — lifecycle публикации и публичная allowlist-выдача.
 
-Publishing и embed routes сейчас остаются тонкими flows внутри diagrams controller/service, чтобы MVP был небольшим.
+Внутренняя структура направления:
+
+```text
+directions/diagrams/
+  core/           DiagramCoreModule: controller -> service -> repository, DTO
+  block-presets/  BlockPresetsModule
+  patterns/       PatternsModule: controller -> service -> versioned data
+  publishing/     PublishingModule: private publication commands + public controller
+  diagrams.module.ts
+```
+
+`DiagramCoreModule` экспортирует только внутренние сервис/repository, необходимые соседнему `publishing`; он не является глобальным backend `CoreModule`. `DiagramsModule` остаётся composition root и подключает подмодули, не содержит собственных controllers/providers. `PublishingModule` владеет обоими контрактами публикации: защищёнными командами и публичной read-only выдачей. Public controller остаётся единственным намеренно незащищённым resource controller и формирует allowlist ответа.
 
 Future direction modules:
 
-- `templates`
-- `publishing`
 - `embeds`
 - `guests`
 - `system-map`
