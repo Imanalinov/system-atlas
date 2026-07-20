@@ -113,10 +113,19 @@ export type CanvasStickyNode = Node<CanvasStickyData, 'stickyNode'>;
 
 // Frame — фоновый контейнер для визуального разделения зон диаграммы.
 export type FrameColor = 'gray' | 'blue' | 'green' | 'amber' | 'violet';
+export type FrameLayout = 'free' | 'horizontal' | 'vertical';
+
+export type CanvasFrameLane = {
+  id: string;
+  title: string;
+  ratio: number;
+};
 
 export type CanvasFrameData = Record<string, unknown> & {
   title: string;
   color?: FrameColor;
+  layout?: FrameLayout;
+  lanes?: CanvasFrameLane[];
 };
 
 export type CanvasFrameNode = Node<CanvasFrameData, 'frameNode'>;

@@ -125,7 +125,11 @@ export function buildPlacedNode(
       },
       width: FRAME_DEFAULT_WIDTH,
       height: FRAME_DEFAULT_HEIGHT,
-      data: { title: 'Frame', color: DEFAULT_FRAME_COLOR },
+      data: {
+        title: 'Frame',
+        color: DEFAULT_FRAME_COLOR,
+        layout: 'free',
+      },
       selected: true,
     };
   }

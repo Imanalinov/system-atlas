@@ -1,5 +1,6 @@
 // Подмодуль diagrams: Отображает resizable frame-контейнер; дочерние ноды перемещаются через parentId React Flow.
 
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasFrameNode } from '@/directions/diagrams/core/model/editor';
@@ -8,17 +9,63 @@ import {
   DEFAULT_FRAME_COLOR,
   FRAME_COLORS,
 } from '@/directions/diagrams/canvas/config/frameColors';
+import { resizeFrameLaneDivider } from '@/directions/diagrams/canvas/config/frameLanes';
+import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 
 const FRAME_MIN_WIDTH = 280;
 const FRAME_MIN_HEIGHT = 180;
 
-export function FrameNode({ data, selected }: NodeProps<CanvasFrameNode>) {
+export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
   const editable = useCanvasEditable();
+  const setNodes = useEditorStore((state) => state.setNodes);
+  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const lanes = data.layout === 'free' ? [] : (data.lanes ?? []);
+
+  const startDividerDrag = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    dividerIndex: number,
+  ) => {
+    if (!editable || !frameRef.current || lanes.length < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const rect = frameRef.current.getBoundingClientRect();
+    const start = data.layout === 'vertical' ? event.clientX : event.clientY;
+    const total =
+      data.layout === 'vertical' ? rect.width : Math.max(1, rect.height - 32);
+    const initialLanes = lanes.map((lane) => ({ ...lane }));
+    takeSnapshot();
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const current =
+        data.layout === 'vertical' ? moveEvent.clientX : moveEvent.clientY;
+      const nextLanes = resizeFrameLaneDivider(
+        initialLanes,
+        dividerIndex,
+        (current - start) / total,
+      );
+      setNodes((nodes) =>
+        nodes.map((node) =>
+          node.id === id && node.type === 'frameNode'
+            ? { ...node, data: { ...node.data, lanes: nextLanes } }
+            : node,
+        ),
+      );
+    };
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  };
 
   return (
     <div
+      ref={frameRef}
       className={cn(
-        'size-full rounded-xl border-2 border-dashed transition-colors',
+        'relative size-full rounded-xl border-2 border-dashed transition-colors',
         FRAME_COLORS[data.color ?? DEFAULT_FRAME_COLOR],
         selected && 'ring-primary ring-2 ring-offset-2 ring-offset-background',
       )}
@@ -33,6 +80,62 @@ export function FrameNode({ data, selected }: NodeProps<CanvasFrameNode>) {
       <div className="text-foreground/80 pointer-events-none px-3 py-2 text-xs font-semibold tracking-wide">
         {data.title}
       </div>
+      {lanes.length >= 2 ? (
+        <div
+          className={cn(
+            'absolute inset-x-0 top-8 bottom-0 flex overflow-hidden rounded-b-[10px]',
+            data.layout === 'vertical' ? 'flex-row' : 'flex-col',
+          )}
+        >
+          {lanes.map((lane) => (
+            <div
+              key={lane.id}
+              className={cn(
+                'border-border/70 relative min-h-0 min-w-0',
+                data.layout === 'vertical'
+                  ? 'border-r last:border-r-0'
+                  : 'border-b last:border-b-0',
+              )}
+              style={{ flex: lane.ratio }}
+            >
+              <span className="text-muted-foreground pointer-events-none absolute top-2 left-2 font-mono text-[10px] font-medium tracking-wide uppercase">
+                {lane.title}
+              </span>
+            </div>
+          ))}
+          {editable
+            ? lanes.slice(0, -1).map((lane, index) => {
+                const offset =
+                  lanes
+                    .slice(0, index + 1)
+                    .reduce((sum, item) => sum + item.ratio, 0) * 100;
+                return (
+                  <div
+                    key={`${lane.id}:divider`}
+                    role="separator"
+                    aria-orientation={
+                      data.layout === 'vertical' ? 'vertical' : 'horizontal'
+                    }
+                    className={cn(
+                      'nodrag nowheel absolute z-10',
+                      data.layout === 'vertical'
+                        ? 'inset-y-0 w-2 -translate-x-1 cursor-col-resize'
+                        : 'inset-x-0 h-2 -translate-y-1 cursor-row-resize',
+                    )}
+                    style={
+                      data.layout === 'vertical'
+                        ? { left: `${offset}%` }
+                        : { top: `${offset}%` }
+                    }
+                    onPointerDown={(event) =>
+                      startDividerDrag(event, index)
+                    }
+                  />
+                );
+              })
+            : null}
+        </div>
+      ) : null}
     </div>
   );
 }

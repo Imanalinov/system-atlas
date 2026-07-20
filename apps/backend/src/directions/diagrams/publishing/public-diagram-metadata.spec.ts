@@ -55,6 +55,12 @@ describe('public diagram metadata allowlist', () => {
         color: 'violet',
         width: 720,
         height: 420,
+        layout: 'vertical',
+        lanes: [
+          { id: 'merchant', title: 'Merchant', ratio: 0.4 },
+          { id: 'provider', title: 'Provider', ratio: 0.6 },
+          { id: 'invalid', title: 'Invalid', ratio: -1 },
+        ],
         internalComment: 'private',
       }),
     ).toEqual({
@@ -63,6 +69,11 @@ describe('public diagram metadata allowlist', () => {
       color: 'violet',
       width: 720,
       height: 420,
+      layout: 'vertical',
+      lanes: [
+        { id: 'merchant', title: 'Merchant', ratio: 0.4 },
+        { id: 'provider', title: 'Provider', ratio: 0.6 },
+      ],
     });
   });
 

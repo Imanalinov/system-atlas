@@ -35,6 +35,11 @@ const detail: DiagramDetail = {
         color: 'violet',
         width: 720,
         height: 420,
+        layout: 'vertical',
+        lanes: [
+          { id: 'merchant', title: 'Merchant', ratio: 2 },
+          { id: 'provider', title: 'Provider', ratio: 3 },
+        ],
       },
       createdAt: '2026-07-20T00:00:00.000Z',
       updatedAt: '2026-07-20T00:00:00.000Z',
@@ -52,7 +57,15 @@ describe('diagramMapper frames', () => {
       type: 'frameNode',
       width: 720,
       height: 420,
-      data: { title: 'Provider', color: 'violet' },
+      data: {
+        title: 'Provider',
+        color: 'violet',
+        layout: 'vertical',
+        lanes: [
+          { id: 'merchant', title: 'Merchant', ratio: 0.4 },
+          { id: 'provider', title: 'Provider', ratio: 0.6 },
+        ],
+      },
     });
     expect(diagram.nodes[1]).toMatchObject({
       id: 'child',
@@ -70,6 +83,11 @@ describe('diagramMapper frames', () => {
       color: 'violet',
       width: 720,
       height: 420,
+      layout: 'vertical',
+      lanes: [
+        { id: 'merchant', title: 'Merchant', ratio: 0.4 },
+        { id: 'provider', title: 'Provider', ratio: 0.6 },
+      ],
     });
     expect(payload.nodes.find((node) => node.id === 'child')?.metadata).toEqual({
       parentId: 'frame',

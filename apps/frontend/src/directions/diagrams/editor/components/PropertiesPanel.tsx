@@ -1,7 +1,7 @@
 // Подмодуль diagrams: Отвечает за правую панель свойств редактора: настройки выбранного блока/текста/стикера/связи
 // или сводку группового выбора. Рендерится только когда есть выбор.
 
-import { ArrowLeftRight, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -32,6 +32,12 @@ import {
   FRAME_COLOR_KEYS,
 } from '@/directions/diagrams/canvas/config/frameColors';
 import {
+  addFrameLane,
+  createDefaultFrameLanes,
+  MIN_FRAME_LANES,
+  removeFrameLane,
+} from '@/directions/diagrams/canvas/config/frameLanes';
+import {
   EDGE_MARKER_KINDS,
   kindToMarker,
   markerToKind,
@@ -43,6 +49,7 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasFrameData,
+  FrameLayout,
   CanvasNodeData,
   CanvasStickyData,
   CanvasTextData,
@@ -314,6 +321,130 @@ export function PropertiesPanel({
               })}
             </div>
           </div>
+          <div className="grid gap-2">
+            <Label>{t('editor.frameLayout')}</Label>
+            <Select
+              value={selectedFrameNode.data.layout ?? 'free'}
+              onValueChange={(value) => {
+                const layout = value as FrameLayout;
+                onBeginEdit(`node:${selectedFrameNode.id}:layout`);
+                onUpdateFrameNode({
+                  layout,
+                  ...(layout !== 'free' &&
+                  (selectedFrameNode.data.lanes?.length ?? 0) <
+                    MIN_FRAME_LANES
+                    ? {
+                        lanes: createDefaultFrameLanes([
+                          t('editor.frameLaneDefault', { number: 1 }),
+                          t('editor.frameLaneDefault', { number: 2 }),
+                        ]),
+                      }
+                    : {}),
+                });
+                onEndEdit();
+              }}
+              disabled={!editable}
+            >
+              <SelectTrigger className="w-full" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="free">
+                  {t('editor.frameLayoutFree')}
+                </SelectItem>
+                <SelectItem value="horizontal">
+                  {t('editor.frameLayoutHorizontal')}
+                </SelectItem>
+                <SelectItem value="vertical">
+                  {t('editor.frameLayoutVertical')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(selectedFrameNode.data.layout ?? 'free') !== 'free' ? (
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <Label>{t('editor.frameLanes')}</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  disabled={!editable}
+                  aria-label={t('editor.frameAddLane')}
+                  onClick={() => {
+                    const lanes = selectedFrameNode.data.lanes ?? [];
+                    onBeginEdit(`node:${selectedFrameNode.id}:lanes:add`);
+                    onUpdateFrameNode({
+                      lanes: addFrameLane(
+                        lanes,
+                        t('editor.frameLaneDefault', {
+                          number: lanes.length + 1,
+                        }),
+                      ),
+                    });
+                    onEndEdit();
+                  }}
+                >
+                  <Plus />
+                </Button>
+              </div>
+              {(selectedFrameNode.data.lanes ?? []).map((lane, index) => (
+                <div key={lane.id} className="flex items-center gap-1.5">
+                  <Input
+                    value={lane.title}
+                    aria-label={t('editor.frameLaneName', {
+                      number: index + 1,
+                    })}
+                    onBlur={onEndEdit}
+                    onChange={(event) => {
+                      onBeginEdit(
+                        `node:${selectedFrameNode.id}:lane:${lane.id}:title`,
+                      );
+                      onUpdateFrameNode({
+                        lanes: (selectedFrameNode.data.lanes ?? []).map(
+                          (item) =>
+                            item.id === lane.id
+                              ? { ...item, title: event.target.value }
+                              : item,
+                        ),
+                      });
+                    }}
+                    disabled={!editable}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    disabled={
+                      !editable ||
+                      (selectedFrameNode.data.lanes?.length ?? 0) <=
+                        MIN_FRAME_LANES
+                    }
+                    aria-label={t('editor.frameRemoveLane')}
+                    onClick={() => {
+                      onBeginEdit(
+                        `node:${selectedFrameNode.id}:lane:${lane.id}:remove`,
+                      );
+                      onUpdateFrameNode({
+                        lanes: removeFrameLane(
+                          selectedFrameNode.data.lanes ?? [],
+                          lane.id,
+                        ),
+                      });
+                      onEndEdit();
+                    }}
+                  >
+                    <X />
+                  </Button>
+                </div>
+              ))}
+              <p className="text-muted-foreground text-xs">
+                {t('editor.frameResizeLanesHint')}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : selectedEdge ? (
         <div className="grid gap-4">

@@ -5,6 +5,7 @@ import type {
   CanvasEdgePoint,
   CanvasFlowEdge,
   CanvasFlowNode,
+  CanvasFrameLane,
   DiagramDetail,
   EdgeColor,
   EditorDiagram,
@@ -12,6 +13,7 @@ import type {
   ShapeKind,
   StickyColor,
   FrameColor,
+  FrameLayout,
 } from '@/directions/diagrams/core/model/editor';
 import {
   DEFAULT_FRAME_COLOR,
@@ -92,6 +94,30 @@ const toWaypoints = (value: unknown): CanvasEdgePoint[] | undefined => {
   return points.length > 0 ? points : undefined;
 };
 
+const FRAME_LAYOUTS: FrameLayout[] = ['free', 'horizontal', 'vertical'];
+
+const toFrameLanes = (value: unknown): CanvasFrameLane[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const lanes = value
+    .filter(
+      (lane): lane is CanvasFrameLane =>
+        Boolean(lane) &&
+        typeof (lane as CanvasFrameLane).id === 'string' &&
+        typeof (lane as CanvasFrameLane).title === 'string' &&
+        typeof (lane as CanvasFrameLane).ratio === 'number' &&
+        Number.isFinite((lane as CanvasFrameLane).ratio) &&
+        (lane as CanvasFrameLane).ratio > 0,
+    )
+    .map((lane) => ({
+      id: lane.id,
+      title: lane.title,
+      ratio: lane.ratio,
+    }));
+  if (lanes.length < 2) return undefined;
+  const total = lanes.reduce((sum, lane) => sum + lane.ratio, 0);
+  return lanes.map((lane) => ({ ...lane, ratio: lane.ratio / total }));
+};
+
 // backend DiagramDetail -> React Flow модель диаграммы.
 export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   id: detail.id,
@@ -112,6 +138,20 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
 
     if (node.metadata?.kind === 'frame') {
       const color = node.metadata.color;
+      const layout = FRAME_LAYOUTS.includes(
+        node.metadata.layout as FrameLayout,
+      )
+        ? (node.metadata.layout as FrameLayout)
+        : 'free';
+      const storedLanes = toFrameLanes(node.metadata.lanes);
+      const lanes =
+        storedLanes ??
+        (layout !== 'free'
+          ? [
+              { id: `${node.id}:lane:1`, title: 'Lane 1', ratio: 0.5 },
+              { id: `${node.id}:lane:2`, title: 'Lane 2', ratio: 0.5 },
+            ]
+          : undefined);
       return {
         id: node.id,
         type: 'frameNode',
@@ -129,6 +169,8 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           color: FRAME_COLOR_KEYS.includes(color as FrameColor)
             ? (color as FrameColor)
             : DEFAULT_FRAME_COLOR,
+          layout,
+          lanes,
         },
       };
     }
@@ -400,6 +442,10 @@ const toNodePayload = (
       metadata: {
         kind: 'frame',
         color: node.data.color ?? DEFAULT_FRAME_COLOR,
+        layout: node.data.layout ?? 'free',
+        ...(node.data.lanes && node.data.lanes.length >= 2
+          ? { lanes: node.data.lanes }
+          : {}),
         width: node.width ?? FRAME_DEFAULT_WIDTH,
         height: node.height ?? FRAME_DEFAULT_HEIGHT,
       },

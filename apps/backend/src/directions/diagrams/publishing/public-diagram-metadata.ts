@@ -3,6 +3,7 @@ const NODE_KINDS = new Set(['text', 'sticky', 'shape', 'frame']);
 const TEXT_ALIGNS = new Set(['left', 'center', 'right']);
 const STICKY_COLORS = new Set(['yellow', 'green', 'blue', 'pink', 'gray']);
 const FRAME_COLORS = new Set(['gray', 'blue', 'green', 'amber', 'violet']);
+const FRAME_LAYOUTS = new Set(['free', 'horizontal', 'vertical']);
 const SHAPE_KINDS = new Set(['rectangle', 'ellipse', 'diamond', 'arrow']);
 const EDGE_SIDES = new Set(['top', 'right', 'bottom', 'left']);
 const EDGE_MARKERS = new Set(['none', 'arrow', 'arrowclosed']);
@@ -60,6 +61,25 @@ export function toPublicNodeMetadata(value: unknown) {
   );
   assignNumber(metadata, value, 'width');
   assignNumber(metadata, value, 'height');
+  assignEnum(metadata, value, 'layout', FRAME_LAYOUTS);
+  if (Array.isArray(value.lanes)) {
+    const lanes = value.lanes
+      .slice(0, 20)
+      .filter(isRecord)
+      .filter(
+        (lane) =>
+          typeof lane.id === 'string' &&
+          typeof lane.title === 'string' &&
+          isFiniteNumber(lane.ratio) &&
+          lane.ratio > 0,
+      )
+      .map((lane) => ({
+        id: lane.id,
+        title: lane.title,
+        ratio: lane.ratio,
+      }));
+    if (lanes.length >= 2) metadata.lanes = lanes;
+  }
   assignEnum(metadata, value, 'shape', SHAPE_KINDS);
   if (isRecord(value.fields)) metadata.fields = value.fields;
 
