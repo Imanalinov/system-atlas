@@ -1,7 +1,8 @@
 // Подмодуль diagrams: Формирует вложенный allowlist metadata для публичного view диаграммы.
-const NODE_KINDS = new Set(['text', 'sticky', 'shape']);
+const NODE_KINDS = new Set(['text', 'sticky', 'shape', 'frame']);
 const TEXT_ALIGNS = new Set(['left', 'center', 'right']);
 const STICKY_COLORS = new Set(['yellow', 'green', 'blue', 'pink', 'gray']);
+const FRAME_COLORS = new Set(['gray', 'blue', 'green', 'amber', 'violet']);
 const SHAPE_KINDS = new Set(['rectangle', 'ellipse', 'diamond', 'arrow']);
 const EDGE_SIDES = new Set(['top', 'right', 'bottom', 'left']);
 const EDGE_MARKERS = new Set(['none', 'arrow', 'arrowclosed']);
@@ -47,10 +48,16 @@ export function toPublicNodeMetadata(value: unknown) {
 
   const metadata: Record<string, unknown> = {};
   assignEnum(metadata, value, 'kind', NODE_KINDS);
+  assignString(metadata, value, 'parentId');
   assignString(metadata, value, 'text');
   assignNumber(metadata, value, 'fontSize');
   assignEnum(metadata, value, 'align', TEXT_ALIGNS);
-  assignEnum(metadata, value, 'color', STICKY_COLORS);
+  assignEnum(
+    metadata,
+    value,
+    'color',
+    value.kind === 'frame' ? FRAME_COLORS : STICKY_COLORS,
+  );
   assignNumber(metadata, value, 'width');
   assignNumber(metadata, value, 'height');
   assignEnum(metadata, value, 'shape', SHAPE_KINDS);

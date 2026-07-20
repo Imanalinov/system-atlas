@@ -12,7 +12,13 @@ export type DiagramNodeKind =
   | 'actor';
 
 // Инструмент редактора-доски (см. backlog #18): connector остаётся handle-based без отдельного режима.
-export type EditorTool = 'select' | 'hand' | 'text' | 'sticky' | 'connector';
+export type EditorTool =
+  | 'select'
+  | 'hand'
+  | 'text'
+  | 'sticky'
+  | 'frame'
+  | 'connector';
 
 export type DiagramCanvasLayout = {
   id: string;
@@ -105,6 +111,16 @@ export type CanvasStickyData = Record<string, unknown> & {
 
 export type CanvasStickyNode = Node<CanvasStickyData, 'stickyNode'>;
 
+// Frame — фоновый контейнер для визуального разделения зон диаграммы.
+export type FrameColor = 'gray' | 'blue' | 'green' | 'amber' | 'violet';
+
+export type CanvasFrameData = Record<string, unknown> & {
+  title: string;
+  color?: FrameColor;
+};
+
+export type CanvasFrameNode = Node<CanvasFrameData, 'frameNode'>;
+
 // Геометрические фигуры доски (#18 шаг 6). Цвет переиспользует палитру стикеров (StickyColor).
 export type ShapeKind = 'rectangle' | 'ellipse' | 'diamond' | 'arrow';
 
@@ -121,6 +137,7 @@ export type CanvasFlowNode =
   | CanvasBlockNode
   | CanvasTextNode
   | CanvasStickyNode
+  | CanvasFrameNode
   | CanvasShapeNode;
 
 // Точка перегиба связи в координатах полотна (flow coordinates).

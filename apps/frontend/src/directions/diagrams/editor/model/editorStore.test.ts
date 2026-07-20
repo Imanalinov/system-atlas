@@ -180,6 +180,31 @@ describe('onNodesChange: жесты и история', () => {
     expect(state().past).toHaveLength(0);
     expect(state().dirty).toBe(false);
   });
+
+  it('удаление frame через React Flow сохраняет дочернюю ноду на месте', () => {
+    const frame: CanvasFlowNode = {
+      id: 'frame',
+      type: 'frameNode',
+      position: { x: 100, y: 80 },
+      width: 400,
+      height: 300,
+      data: { title: 'Frame', color: 'gray' },
+    };
+    const child = {
+      ...blockNode('child', 40, 50),
+      parentId: frame.id,
+    };
+    state().setNodes([frame, child]);
+
+    state().onNodesChange([{ id: frame.id, type: 'remove' }]);
+
+    expect(state().nodes).toHaveLength(1);
+    expect(state().nodes[0]).toMatchObject({
+      id: child.id,
+      position: { x: 140, y: 130 },
+    });
+    expect(state().nodes[0].parentId).toBeUndefined();
+  });
 });
 
 describe('onEdgesChange', () => {

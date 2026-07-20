@@ -1,6 +1,6 @@
 // Подмодуль diagrams: Плавающий тулбар редактора-доски: переключение инструментов, FigJam-стиль (#18).
 
-import { Hand, MousePointer2, StickyNote, Type } from 'lucide-react';
+import { Frame, Hand, MousePointer2, StickyNote, Type } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { EditorTool } from '@/directions/diagrams/core/model/editor';
@@ -12,7 +12,8 @@ type ToolDef = {
     | 'editor.toolSelect'
     | 'editor.toolHand'
     | 'editor.toolText'
-    | 'editor.toolSticky';
+    | 'editor.toolSticky'
+    | 'editor.toolFrame';
   shortcut: string;
 };
 
@@ -31,6 +32,12 @@ const TOOLS: ToolDef[] = [
     icon: StickyNote,
     labelKey: 'editor.toolSticky',
     shortcut: 'S',
+  },
+  {
+    tool: 'frame',
+    icon: Frame,
+    labelKey: 'editor.toolFrame',
+    shortcut: 'F',
   },
 ];
 

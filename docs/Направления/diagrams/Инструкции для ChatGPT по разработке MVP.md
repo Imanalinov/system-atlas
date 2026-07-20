@@ -29,7 +29,7 @@ Backend отвечает за:
 - REST API;
 - PostgreSQL;
 - Docker;
-- guest mode;
+- auth для зарегистрированных пользователей;
 - payment flow templates;
 - diagrams;
 - nodes;
@@ -54,7 +54,7 @@ One-stage card payment / immediate capture flow с optional 3DS и webhook statu
 - Database: PostgreSQL.
 - ORM: Prisma или Drizzle.
 - API: REST.
-- Auth: в MVP не обязательна. Нужен guest mode.
+- Auth: регистрация обязательна; guest mode не входит в MVP и текущий roadmap.
 - Backend и вся backend-инфраструктура должны разворачиваться внутри Docker.
 - Нужно добавить `docker-compose.yml` для backend, PostgreSQL и всех backend-зависимостей.
 
@@ -66,14 +66,13 @@ Backend architecture:
 - Diagram, nodes, edges и canvas layout должны быть отдельными частями модели.
 
 Backend modules:
-- diagrams: контейнер схемы, title, publicId, isPublic, branding, guestId.
+- diagrams: контейнер схемы, title, publicId, isPublic, branding, ownership через project/workspace.
 - nodes: смысловые блоки схемы.
 - edges: смысловые связи между блоками.
 - canvas: расположение блоков и viewport.
 - templates: генерация стартового payment flow шаблона.
 - publishing: публикация схемы и генерация publicId.
 - embeds: read-only public/iframe представление.
-- guests: guest mode и anonymous session.
 
 Модель данных:
 
@@ -86,7 +85,6 @@ diagrams:
 - description
 - isPublic
 - brandingEnabled
-- guestId
 - createdAt
 - updatedAt
 
@@ -229,7 +227,7 @@ Frontend отвечает за:
 Backend будет отдельным проектом и предоставит REST API. Не пиши backend-код в frontend-проекте. Frontend не должен обращаться к PostgreSQL напрямую.
 
 Главная цель frontend MVP:
-Пользователь без регистрации открывает приложение, создает payment flow схему, редактирует ее на canvas, сохраняет, получает public URL и iframe embed code.
+Зарегистрированный пользователь открывает приложение, создает payment flow схему, редактирует ее на canvas, сохраняет, получает public URL и iframe embed code.
 
 Первый пользователь:
 Крупные платежные системы и платежные платформы, например Freedom Pay, Stripe и похожие компании.
@@ -265,7 +263,7 @@ One-stage card payment / immediate capture flow с optional 3DS и webhook statu
 
 Основная функциональность frontend MVP:
 1. Пользователь открывает сайт.
-2. Может создать новую payment flow диаграмму без регистрации.
+2. После регистрации может создать новую payment flow диаграмму.
 3. В редакторе видит canvas.
 4. Может добавить, удалить и переместить блоки.
 5. Может связать блоки стрелками.
@@ -438,9 +436,9 @@ Backend-проект должен вести свою документацию �
 
 > Не делай маркетинговый лендинг. Первый экран должен вести к созданию схемы.
 
-Если AI-кодер хочет делать auth:
+Если AI-кодер предлагает guest mode:
 
-> Auth не обязателен в MVP. Guest mode важнее для конверсии.
+> Guest mode исключён из MVP и текущего roadmap. Создание и редактирование требуют регистрации.
 
 Если AI-кодер хочет делать интерактивный iframe:
 

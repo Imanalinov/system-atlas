@@ -11,7 +11,14 @@ import type {
   PublicDiagramDetail,
   ShapeKind,
   StickyColor,
+  FrameColor,
 } from '@/directions/diagrams/core/model/editor';
+import {
+  DEFAULT_FRAME_COLOR,
+  FRAME_DEFAULT_HEIGHT,
+  FRAME_DEFAULT_WIDTH,
+  FRAME_COLOR_KEYS,
+} from '@/directions/diagrams/canvas/config/frameColors';
 import {
   DEFAULT_SHAPE_KIND,
   EDGE_COLOR_KEYS,
@@ -97,6 +104,35 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   publicId: detail.publicId,
   publishedAt: detail.publishedAt,
   nodes: detail.nodes.map((node) => {
+    const parentId =
+      typeof node.metadata?.parentId === 'string'
+        ? node.metadata.parentId
+        : undefined;
+    const parentProps = parentId ? { parentId, zIndex: 1 } : {};
+
+    if (node.metadata?.kind === 'frame') {
+      const color = node.metadata.color;
+      return {
+        id: node.id,
+        type: 'frameNode',
+        position: { x: node.positionX, y: node.positionY },
+        width:
+          typeof node.metadata.width === 'number'
+            ? node.metadata.width
+            : FRAME_DEFAULT_WIDTH,
+        height:
+          typeof node.metadata.height === 'number'
+            ? node.metadata.height
+            : FRAME_DEFAULT_HEIGHT,
+        data: {
+          title: node.title,
+          color: FRAME_COLOR_KEYS.includes(color as FrameColor)
+            ? (color as FrameColor)
+            : DEFAULT_FRAME_COLOR,
+        },
+      };
+    }
+
     // Текст-нода (kind='text') — отдельный nodeType; специфика лежит в metadata (#18 шаг 4).
     if (node.metadata?.kind === 'text') {
       const align = node.metadata?.align;
@@ -104,6 +140,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         id: node.id,
         type: 'textNode',
         position: { x: node.positionX, y: node.positionY },
+        ...parentProps,
         data: {
           text:
             typeof node.metadata?.text === 'string'
@@ -128,6 +165,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         id: node.id,
         type: 'stickyNode',
         position: { x: node.positionX, y: node.positionY },
+        ...parentProps,
         ...(typeof node.metadata?.width === 'number'
           ? { width: node.metadata.width }
           : {}),
@@ -154,6 +192,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         id: node.id,
         type: 'shapeNode',
         position: { x: node.positionX, y: node.positionY },
+        ...parentProps,
         ...(typeof node.metadata?.width === 'number'
           ? { width: node.metadata.width }
           : {}),
@@ -175,6 +214,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       id: node.id,
       type: 'diagramNode',
       position: { x: node.positionX, y: node.positionY },
+      ...parentProps,
       // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
       ...(typeof node.metadata?.width === 'number'
         ? { width: node.metadata.width }
@@ -192,6 +232,11 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           undefined,
       },
     };
+  }).sort((left, right) => {
+    // React Flow ожидает, что parent располагается в массиве раньше дочерних нод.
+    if (left.type === 'frameNode' && right.type !== 'frameNode') return -1;
+    if (right.type === 'frameNode' && left.type !== 'frameNode') return 1;
+    return 0;
   }) as CanvasFlowNode[],
   edges: detail.edges.map((edge) => ({
     id: edge.id,
@@ -294,6 +339,9 @@ const buildNodeMetadata = (
   if (typeof node.height === 'number') {
     metadata.height = node.height;
   }
+  if (node.parentId) {
+    metadata.parentId = node.parentId;
+  }
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 };
 
@@ -317,6 +365,7 @@ const toNodePayload = (
           ? { fontSize: node.data.fontSize }
           : {}),
         ...(node.data.align ? { align: node.data.align } : {}),
+        ...(node.parentId ? { parentId: node.parentId } : {}),
       },
     };
   }
@@ -336,6 +385,23 @@ const toNodePayload = (
         // Размер стикера после ресайза (как у блока) — только при явном node.width/height.
         ...(typeof node.width === 'number' ? { width: node.width } : {}),
         ...(typeof node.height === 'number' ? { height: node.height } : {}),
+        ...(node.parentId ? { parentId: node.parentId } : {}),
+      },
+    };
+  }
+
+  if (node.type === 'frameNode') {
+    return {
+      id: node.id,
+      type: 'frame',
+      title: node.data.title.trim().slice(0, 200) || 'Frame',
+      positionX: node.position.x,
+      positionY: node.position.y,
+      metadata: {
+        kind: 'frame',
+        color: node.data.color ?? DEFAULT_FRAME_COLOR,
+        width: node.width ?? FRAME_DEFAULT_WIDTH,
+        height: node.height ?? FRAME_DEFAULT_HEIGHT,
       },
     };
   }
@@ -354,6 +420,7 @@ const toNodePayload = (
         ...(node.data.color ? { color: node.data.color } : {}),
         ...(typeof node.width === 'number' ? { width: node.width } : {}),
         ...(typeof node.height === 'number' ? { height: node.height } : {}),
+        ...(node.parentId ? { parentId: node.parentId } : {}),
       },
     };
   }

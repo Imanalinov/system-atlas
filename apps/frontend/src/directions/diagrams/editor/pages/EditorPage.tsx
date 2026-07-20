@@ -29,6 +29,7 @@ import {
   type CanvasContextMenu,
 } from '@/directions/diagrams/editor/components/CanvasContextMenuOverlay';
 import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';
+import { FrameNode } from '@/directions/diagrams/canvas/components/nodes/FrameNode';
 import { DiagramsPanel } from '@/directions/diagrams/diagram-management/components/DiagramsPanel';
 import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
 import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
@@ -69,6 +70,7 @@ const nodeTypes = {
   textNode: TextNode,
   stickyNode: StickyNode,
   shapeNode: ShapeNode,
+  frameNode: FrameNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
 const EDITOR_ONBOARDING_KEY = 'diagrams:editor:onboarding-complete';
@@ -294,7 +296,11 @@ export function EditorPage() {
 
   const handlePaneClick = (event: ReactMouseEvent) => {
     setCanvasContextMenu(null);
-    if (!editable || (tool !== 'text' && tool !== 'sticky')) return;
+    if (
+      !editable ||
+      (tool !== 'text' && tool !== 'sticky' && tool !== 'frame')
+    )
+      return;
     const instance = rfInstance.current;
     if (!instance) return;
 
@@ -375,7 +381,7 @@ export function EditorPage() {
           elementsSelectable: false,
           className: 'cursor-grab active:cursor-grabbing',
         }
-      : tool === 'text' || tool === 'sticky'
+      : tool === 'text' || tool === 'sticky' || tool === 'frame'
         ? {
             // Режим расстановки: клик по холсту создаёт элемент (handlePaneClick).
             selectionOnDrag: false,
@@ -615,6 +621,9 @@ export function EditorPage() {
                 connectionRadius={40}
                 onSelectionChange={board.onSelectionChange}
                 onNodeContextMenu={openNodeContextMenu}
+                onNodeDragStop={(_event, node) =>
+                  board.reparentNodeAfterDrag(node.id)
+                }
                 onEdgeContextMenu={openEdgeContextMenu}
                 onInit={(instance) => {
                   rfInstance.current = instance;
@@ -664,6 +673,7 @@ export function EditorPage() {
               onUpdateNodeField={board.updateSelectedNodeField}
               onUpdateTextNode={board.updateSelectedTextNode}
               onUpdateStickyNode={board.updateSelectedStickyNode}
+              onUpdateFrameNode={board.updateSelectedFrameNode}
               onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
               onPatchEdge={board.patchSelectedEdge}
               onPatchEdgeData={board.patchSelectedEdgeData}

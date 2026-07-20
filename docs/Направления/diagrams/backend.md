@@ -19,7 +19,7 @@
 - Не добавлять frontend-код в backend.
 - Backend строится как модульный монолит.
 - Использовать REST, не GraphQL.
-- Guest mode должен оставаться доступным; регистрация не обязательна в MVP.
+- MVP и текущий roadmap работают только для зарегистрированных пользователей; guest mode исключён до отдельного решения на основе подтверждённого спроса.
 - Хранить diagrams, nodes, edges и canvas layout отдельно.
 - Не схлопывать nodes, edges и canvas layout в один JSON blob на `diagrams`.
 - Если backend-изменение меняет API-контракт, роли, permissions, auth flow, workspace/project/diagram ownership или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
@@ -253,6 +253,7 @@ Security contract tests покрывают все роли каждого дей
 - Текст-элемент доски (#18 шаг 4) — это `DiagramNode` с `type='text'` и `metadata.kind='text'`; содержимое в `metadata.text` (без лимита), стиль — `metadata.fontSize`/`align`. `DiagramNode.title` для него хранит укороченный (≤200) ярлык текста ради ограничения колонки и читаемости в БД, а канон — `metadata.text`. Новый тип не требует миграции: лежит в существующих полях `DiagramNode` + `Json`-metadata, backend прокидывает ключи прозрачно, без enum и валидации (см. [frontend.md → Архитектура редактора-доски](frontend.md)).
 - Стикер доски (#18 шаг 5) — `DiagramNode` с `type='sticky'` и `metadata.kind='sticky'`; текст в `metadata.text`, цвет в `metadata.color` (ключ палитры), размер после ресайза в `metadata.width`/`height`. По хранению полностью аналогичен text-элементу: те же поля `DiagramNode` + `Json`-metadata, без миграции и серверной валидации.
 - Фигура доски (#18 шаг 6) — `DiagramNode` с `type='shape'` и `metadata.kind='shape'`; тип фигуры в `metadata.shape` (`rectangle|ellipse|diamond|arrow`), цвет обводки в `metadata.color`, размер в `metadata.width`/`height`. `DiagramNode.title` хранит тип фигуры как служебный ярлык. Хранение аналогично остальным небоковым элементам: без миграции, backend прокидывает ключи прозрачно.
+- Frame-контейнер — `DiagramNode` с `type='frame'` и `metadata.kind='frame'`; цвет и размер лежат в `metadata.color`/`width`/`height`. Дочерняя нода хранит `metadata.parentId`, а её `positionX/Y` являются координатами относительно frame. Backend не вводит отдельную сущность и прозрачно сохраняет эти ключи; public allowlist пропускает только визуальные frame-атрибуты и `parentId`.
 - `Diagram.previewImage` (nullable `Text`) хранит снапшот-тамбнейл диаграммы (PNG data URL) для preview в карточке проекта. Поле опционально приходит в `PUT /diagrams/:diagramId` и возвращается в ответах `GET` (список и деталь), чтобы карточка проекта показывала превью без дочитывания полной диаграммы. Backend принимает только корректный PNG data URL размером до `512 KiB` после декодирования и с размерами не более `400 × 300`; нарушение preview-контракта возвращает `400`. Снапшот генерирует фронт; backend валидирует, хранит и отдаёт.
 
 ## Block Presets
@@ -355,13 +356,13 @@ Security contract tests покрывают все роли каждого дей
 
 ## Product Security Priority
 
-Security-first подход является backend-приоритетом направления `diagrams`. Backend должен оставаться источником истины для access control, ownership, publish/share/embed правил и guest mode.
+Security-first подход является backend-приоритетом направления `diagrams`. Backend должен оставаться источником истины для access control, ownership и publish/share/embed правил.
 
-Frontend-гейты используются только для UX и не считаются security boundary. Любое действие чтения или изменения workspace, project, diagram, public link, embed или guest draft должно проверяться на backend.
+Frontend-гейты используются только для UX и не считаются security boundary. Любое действие чтения или изменения workspace, project, diagram, public link или embed должно проверяться на backend.
 
 Публичность схем должна быть явной. Publish/share/embed flows не должны случайно открывать private diagram data, workspace metadata или project metadata сверх нужного минимума для публичного просмотра.
 
-Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed, guest drafts, хранению чувствительных данных и auditability ключевых действий.
+Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed, хранению чувствительных данных и auditability ключевых действий.
 
 ## Diagram publishing
 

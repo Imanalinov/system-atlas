@@ -30,11 +30,17 @@ import type {
   CanvasEdgeData,
   CanvasFlowEdge,
   CanvasFlowNode,
+  CanvasFrameData,
   CanvasNodeData,
   CanvasStickyData,
   CanvasTextData,
 } from '@/directions/diagrams/core/model/editor';
-import { buildPlacedNode, cloneNode } from '../lib/boardNodes';
+import {
+  buildPlacedNode,
+  cloneNode,
+  removeNodesPreservingFrameChildren,
+  reparentNodeInFrames,
+} from '../lib/boardNodes';
 import { useFlowActions } from './useFlowActions';
 
 export function useBoardActions(editable: boolean) {
@@ -225,11 +231,20 @@ export function useBoardActions(editable: boolean) {
   };
 
   const placeNodeAt = (
-    tool: 'text' | 'sticky',
+    tool: 'text' | 'sticky' | 'frame',
     position: { x: number; y: number },
   ) => {
     takeSnapshot();
-    setNodes((current) => [...current, buildPlacedNode(tool, position)]);
+    setNodes((current) => {
+      const placed = buildPlacedNode(tool, position);
+      return placed.type === 'frameNode'
+        ? [placed, ...current]
+        : [...current, placed];
+    });
+  };
+
+  const reparentNodeAfterDrag = (nodeId: string) => {
+    setNodes((current) => reparentNodeInFrames(current, nodeId));
   };
 
   const updateSelectedNode = (patch: Partial<CanvasNodeData>) => {
@@ -278,6 +293,17 @@ export function useBoardActions(editable: boolean) {
     setNodes((current) =>
       current.map((node) =>
         node.id === selectedNodeId && node.type === 'stickyNode'
+          ? { ...node, data: { ...node.data, ...patch } }
+          : node,
+      ),
+    );
+  };
+
+  const updateSelectedFrameNode = (patch: Partial<CanvasFrameData>) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId && node.type === 'frameNode'
           ? { ...node, data: { ...node.data, ...patch } }
           : node,
       ),
@@ -354,7 +380,9 @@ export function useBoardActions(editable: boolean) {
 
   const deleteNodeById = (nodeId: string) => {
     takeSnapshot();
-    setNodes((current) => current.filter((node) => node.id !== nodeId));
+    setNodes((current) =>
+      removeNodesPreservingFrameChildren(current, new Set([nodeId])),
+    );
     setEdges((current) =>
       current.filter(
         (edge) => edge.source !== nodeId && edge.target !== nodeId,
@@ -377,7 +405,9 @@ export function useBoardActions(editable: boolean) {
 
     takeSnapshot();
     if (nodeIds.size > 0) {
-      setNodes((current) => current.filter((node) => !nodeIds.has(node.id)));
+      setNodes((current) =>
+        removeNodesPreservingFrameChildren(current, nodeIds),
+      );
     }
     setEdges((current) =>
       current.filter(
@@ -527,10 +557,12 @@ export function useBoardActions(editable: boolean) {
     addBlock,
     addPattern,
     placeNodeAt,
+    reparentNodeAfterDrag,
     updateSelectedNode,
     updateSelectedNodeField,
     updateSelectedTextNode,
     updateSelectedStickyNode,
+    updateSelectedFrameNode,
     updateSelectedEdgeLabel,
     selectOnlyNode,
     selectOnlyEdge,

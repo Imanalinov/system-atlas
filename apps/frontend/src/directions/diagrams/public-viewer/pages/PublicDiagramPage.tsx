@@ -7,6 +7,7 @@ import { useParams } from 'react-router-dom';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { getPublicDiagram } from '../api/publicDiagram';
 import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';
+import { FrameNode } from '@/directions/diagrams/canvas/components/nodes/FrameNode';
 import { LabeledEdge } from '@/directions/diagrams/canvas/components/edges/LabeledEdge';
 import { ShapeNode } from '@/directions/diagrams/canvas/components/nodes/ShapeNode';
 import { StickyNode } from '@/directions/diagrams/canvas/components/nodes/StickyNode';
@@ -21,6 +22,7 @@ const nodeTypes = {
   textNode: TextNode,
   stickyNode: StickyNode,
   shapeNode: ShapeNode,
+  frameNode: FrameNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
 

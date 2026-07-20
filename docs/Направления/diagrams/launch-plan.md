@@ -139,12 +139,12 @@
 - [x] Ввести лимиты размера диаграммы, количества nodes/edges и частоты сохранений.
 - [ ] Провести dependency audit и security review publish/embed flow.
 
-### 5.4. Guest mode
+### 5.4. Только зарегистрированные пользователи
 
-Guest mode заявлен в MVP, но значительно расширяет abuse surface и ownership-логику. До его реализации нужно отдельное подтверждённое бизнес-решение:
+- [x] Исключить guest mode и создание диаграмм без регистрации из MVP и текущего roadmap.
+- [x] Запускать closed beta и первый public release только для зарегистрированных пользователей.
 
-- запускать closed beta только с регистрацией и перенести guest mode в следующий релиз; или
-- реализовать anonymous draft token, TTL, лимиты, captcha/rate limiting, безопасный claim в account и автоудаление заброшенных drafts.
+Возврат к anonymous drafts возможен только при подтверждённом спросе и отдельном решении по ownership, TTL, abuse protection и безопасному claim в account.
 
 ---
 
@@ -225,6 +225,7 @@ Guest mode заявлен в MVP, но значительно расширяет
 До запуска не нужно задерживать production ради:
 
 - дальнейшего приближения редактора к FigJam;
+- swimlanes и следующие этапы контейнерной модели после базовых frames;
 - step-by-step просмотра и анимации запросов;
 - нескольких flow/scenario внутри одной диаграммы;
 - real-time collaboration;
@@ -294,6 +295,5 @@ Guest mode заявлен в MVP, но значительно расширяет
 
 До соответствующих этапов нужно отдельно подтвердить и зафиксировать в [business.md](business.md):
 
-1. Запускаем ли closed beta без guest mode.
-2. Нужен ли billing в первом public release или paid launch идёт отдельным этапом.
-3. Как именно считается лимит Free plan в пять схем.
+1. Нужен ли billing в первом public release или paid launch идёт отдельным этапом.
+2. Как именно считается лимит Free plan в пять схем.

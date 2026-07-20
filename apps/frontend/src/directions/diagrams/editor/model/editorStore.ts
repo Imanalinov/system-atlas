@@ -13,6 +13,7 @@ import type {
   CanvasFlowNode,
   EditorTool,
 } from '@/directions/diagrams/core/model/editor';
+import { removeNodesPreservingFrameChildren } from '@/directions/diagrams/editor/lib/boardNodes';
 
 // Значение или updater — повторяет сигнатуру React-сеттеров, чтобы вызовы не менялись.
 type SetValue<T> = T | ((prev: T) => T);
@@ -129,9 +130,21 @@ export const useEditorStore = create<EditorState>((set) => ({
         shouldSaveHistory && state.historyGesture !== 'nodes';
       const shouldKeepGesture = changes.some(isContinuingNodeGesture);
       const shouldEndGesture = changes.some(isEndingNodeGesture);
+      const removedNodeIds = new Set(
+        changes
+          .filter((change) => change.type === 'remove')
+          .map((change) => change.id),
+      );
+      const nodesBeforeOtherChanges =
+        removedNodeIds.size > 0
+          ? removeNodesPreservingFrameChildren(state.nodes, removedNodeIds)
+          : state.nodes;
+      const nonRemoveChanges = changes.filter(
+        (change) => change.type !== 'remove',
+      );
 
       return {
-        nodes: applyNodeChanges(changes, state.nodes),
+        nodes: applyNodeChanges(nonRemoveChanges, nodesBeforeOtherChanges),
         past: shouldStartHistory ? pushSnapshot(state) : state.past,
         future: shouldStartHistory ? [] : state.future,
         dirty: state.dirty || shouldSaveHistory,

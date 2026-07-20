@@ -1,4 +1,4 @@
-// Подмодуль diagrams: Отвечает за хоткеи редактора: инструменты (V/H/T/S) и undo/redo (Cmd/Ctrl+Z, +Shift, Ctrl+Y).
+// Подмодуль diagrams: Отвечает за хоткеи редактора: инструменты (V/H/T/S/F) и undo/redo (Cmd/Ctrl+Z, +Shift, Ctrl+Y).
 
 import { useEffect } from 'react';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
@@ -40,6 +40,7 @@ export function useEditorHotkeys(editable: boolean) {
       else if (key === 'h') setTool('hand');
       else if (key === 't') setTool('text');
       else if (key === 's') setTool('sticky');
+      else if (key === 'f') setTool('frame');
     };
 
     window.addEventListener('keydown', onKeyDown);

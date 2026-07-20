@@ -27,6 +27,11 @@ import {
   resolveEdgeColor,
 } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
+  DEFAULT_FRAME_COLOR,
+  FRAME_COLORS,
+  FRAME_COLOR_KEYS,
+} from '@/directions/diagrams/canvas/config/frameColors';
+import {
   EDGE_MARKER_KINDS,
   kindToMarker,
   markerToKind,
@@ -37,6 +42,7 @@ import type {
   CanvasEdgeData,
   CanvasFlowEdge,
   CanvasFlowNode,
+  CanvasFrameData,
   CanvasNodeData,
   CanvasStickyData,
   CanvasTextData,
@@ -55,6 +61,7 @@ type PropertiesPanelProps = {
   onUpdateNodeField: (key: string, value: unknown) => void;
   onUpdateTextNode: (patch: Partial<CanvasTextData>) => void;
   onUpdateStickyNode: (patch: Partial<CanvasStickyData>) => void;
+  onUpdateFrameNode: (patch: Partial<CanvasFrameData>) => void;
   onUpdateEdgeLabel: (label: string) => void;
   onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
   onPatchEdgeData: (patch: Partial<CanvasEdgeData>) => void;
@@ -76,6 +83,7 @@ export function PropertiesPanel({
   onUpdateNodeField,
   onUpdateTextNode,
   onUpdateStickyNode,
+  onUpdateFrameNode,
   onUpdateEdgeLabel,
   onPatchEdge,
   onPatchEdgeData,
@@ -99,6 +107,8 @@ export function PropertiesPanel({
     selectedNode?.type === 'textNode' ? selectedNode : undefined;
   const selectedStickyNode =
     selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
+  const selectedFrameNode =
+    selectedNode?.type === 'frameNode' ? selectedNode : undefined;
 
   // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
   const markerLabel = (kind: EdgeMarkerKind) => {
@@ -256,6 +266,53 @@ export function PropertiesPanel({
                 />
               );
             })}
+          </div>
+        </div>
+      ) : selectedFrameNode ? (
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="frame-title">{t('editor.frameTitle')}</Label>
+            <Input
+              id="frame-title"
+              value={selectedFrameNode.data.title}
+              onBlur={onEndEdit}
+              onChange={(event) => {
+                onBeginEdit(`node:${selectedFrameNode.id}:title`);
+                onUpdateFrameNode({ title: event.target.value });
+              }}
+              disabled={!editable}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label>{t('editor.frameColor')}</Label>
+            <div className="flex flex-wrap gap-2">
+              {FRAME_COLOR_KEYS.map((color) => {
+                const active =
+                  (selectedFrameNode.data.color ?? DEFAULT_FRAME_COLOR) ===
+                  color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => {
+                      onBeginEdit(`node:${selectedFrameNode.id}:color`);
+                      onUpdateFrameNode({ color });
+                      onEndEdit();
+                    }}
+                    aria-label={color}
+                    aria-pressed={active}
+                    className={cn(
+                      'size-7 rounded-md border transition-transform',
+                      FRAME_COLORS[color],
+                      active
+                        ? 'ring-primary scale-110 ring-2'
+                        : 'hover:scale-105',
+                    )}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : selectedEdge ? (

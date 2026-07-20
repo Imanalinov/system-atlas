@@ -47,6 +47,25 @@ describe('public diagram metadata allowlist', () => {
     });
   });
 
+  it('keeps public frame visuals and child ownership', () => {
+    expect(
+      toPublicNodeMetadata({
+        kind: 'frame',
+        parentId: 'parent-frame',
+        color: 'violet',
+        width: 720,
+        height: 420,
+        internalComment: 'private',
+      }),
+    ).toEqual({
+      kind: 'frame',
+      parentId: 'parent-frame',
+      color: 'violet',
+      width: 720,
+      height: 420,
+    });
+  });
+
   it('returns null when no public keys remain', () => {
     expect(toPublicNodeMetadata({ internal: true })).toBeNull();
     expect(toPublicEdgeMetadata({ internal: true })).toBeNull();
