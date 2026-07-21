@@ -213,6 +213,23 @@ export type BoolWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
+export type EnumWorkspaceDefaultProjectAccessFilter<$PrismaModel = never> = {
+  equals?: $Enums.WorkspaceDefaultProjectAccess | Prisma.EnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  in?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel> | $Enums.WorkspaceDefaultProjectAccess
+}
+
+export type EnumWorkspaceDefaultProjectAccessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WorkspaceDefaultProjectAccess | Prisma.EnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  in?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWorkspaceDefaultProjectAccessWithAggregatesFilter<$PrismaModel> | $Enums.WorkspaceDefaultProjectAccess
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel>
+}
+
 export type EnumWorkspaceRoleFilter<$PrismaModel = never> = {
   equals?: $Enums.WorkspaceRole | Prisma.EnumWorkspaceRoleFieldRefInput<$PrismaModel>
   in?: $Enums.WorkspaceRole[] | Prisma.ListEnumWorkspaceRoleFieldRefInput<$PrismaModel>
@@ -252,6 +269,13 @@ export type StringNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedStringNullableFilter<$PrismaModel> | string | null
 }
 
+export type EnumProjectAccessModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectAccessMode | Prisma.EnumProjectAccessModeFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel> | $Enums.ProjectAccessMode
+}
+
 export type EnumProjectTypeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.ProjectType | Prisma.EnumProjectTypeFieldRefInput<$PrismaModel>
   in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel>
@@ -278,6 +302,16 @@ export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type EnumProjectAccessModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectAccessMode | Prisma.EnumProjectAccessModeFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectAccessModeWithAggregatesFilter<$PrismaModel> | $Enums.ProjectAccessMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel>
 }
 
 export type EnumDiagramPublicationStatusFilter<$PrismaModel = never> = {
@@ -616,6 +650,23 @@ export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
+export type NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel = never> = {
+  equals?: $Enums.WorkspaceDefaultProjectAccess | Prisma.EnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  in?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel> | $Enums.WorkspaceDefaultProjectAccess
+}
+
+export type NestedEnumWorkspaceDefaultProjectAccessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WorkspaceDefaultProjectAccess | Prisma.EnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  in?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WorkspaceDefaultProjectAccess[] | Prisma.ListEnumWorkspaceDefaultProjectAccessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWorkspaceDefaultProjectAccessWithAggregatesFilter<$PrismaModel> | $Enums.WorkspaceDefaultProjectAccess
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWorkspaceDefaultProjectAccessFilter<$PrismaModel>
+}
+
 export type NestedEnumWorkspaceRoleFilter<$PrismaModel = never> = {
   equals?: $Enums.WorkspaceRole | Prisma.EnumWorkspaceRoleFieldRefInput<$PrismaModel>
   in?: $Enums.WorkspaceRole[] | Prisma.ListEnumWorkspaceRoleFieldRefInput<$PrismaModel>
@@ -638,6 +689,13 @@ export type NestedEnumProjectTypeFilter<$PrismaModel = never> = {
   in?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel>
   notIn?: $Enums.ProjectType[] | Prisma.ListEnumProjectTypeFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumProjectTypeFilter<$PrismaModel> | $Enums.ProjectType
+}
+
+export type NestedEnumProjectAccessModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectAccessMode | Prisma.EnumProjectAccessModeFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel> | $Enums.ProjectAccessMode
 }
 
 export type NestedEnumProjectTypeWithAggregatesFilter<$PrismaModel = never> = {
@@ -665,6 +723,16 @@ export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumProjectAccessModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectAccessMode | Prisma.EnumProjectAccessModeFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectAccessMode[] | Prisma.ListEnumProjectAccessModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectAccessModeWithAggregatesFilter<$PrismaModel> | $Enums.ProjectAccessMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectAccessModeFilter<$PrismaModel>
 }
 
 export type NestedEnumDiagramPublicationStatusFilter<$PrismaModel = never> = {

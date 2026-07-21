@@ -27,6 +27,23 @@ export const WorkspaceRole = {
 export type WorkspaceRole = (typeof WorkspaceRole)[keyof typeof WorkspaceRole]
 
 
+export const WorkspaceDefaultProjectAccess = {
+  ALL_MEMBERS: 'ALL_MEMBERS',
+  EXPLICIT: 'EXPLICIT'
+} as const
+
+export type WorkspaceDefaultProjectAccess = (typeof WorkspaceDefaultProjectAccess)[keyof typeof WorkspaceDefaultProjectAccess]
+
+
+export const ProjectAccessMode = {
+  INHERIT: 'INHERIT',
+  ALL_MEMBERS: 'ALL_MEMBERS',
+  RESTRICTED: 'RESTRICTED'
+} as const
+
+export type ProjectAccessMode = (typeof ProjectAccessMode)[keyof typeof ProjectAccessMode]
+
+
 export const ProjectType = {
   DIAGRAM: 'DIAGRAM',
   SYSTEM_MAP: 'SYSTEM_MAP',

@@ -28,6 +28,7 @@ export type AggregateWorkspace = {
 export type WorkspaceMinAggregateOutputType = {
   id: string | null
   name: string | null
+  defaultProjectAccess: $Enums.WorkspaceDefaultProjectAccess | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -35,6 +36,7 @@ export type WorkspaceMinAggregateOutputType = {
 export type WorkspaceMaxAggregateOutputType = {
   id: string | null
   name: string | null
+  defaultProjectAccess: $Enums.WorkspaceDefaultProjectAccess | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,6 +44,7 @@ export type WorkspaceMaxAggregateOutputType = {
 export type WorkspaceCountAggregateOutputType = {
   id: number
   name: number
+  defaultProjectAccess: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -51,6 +54,7 @@ export type WorkspaceCountAggregateOutputType = {
 export type WorkspaceMinAggregateInputType = {
   id?: true
   name?: true
+  defaultProjectAccess?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -58,6 +62,7 @@ export type WorkspaceMinAggregateInputType = {
 export type WorkspaceMaxAggregateInputType = {
   id?: true
   name?: true
+  defaultProjectAccess?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -65,6 +70,7 @@ export type WorkspaceMaxAggregateInputType = {
 export type WorkspaceCountAggregateInputType = {
   id?: true
   name?: true
+  defaultProjectAccess?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -145,6 +151,7 @@ export type WorkspaceGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
 export type WorkspaceGroupByOutputType = {
   id: string
   name: string
+  defaultProjectAccess: $Enums.WorkspaceDefaultProjectAccess
   createdAt: Date
   updatedAt: Date
   _count: WorkspaceCountAggregateOutputType | null
@@ -173,6 +180,7 @@ export type WorkspaceWhereInput = {
   NOT?: Prisma.WorkspaceWhereInput | Prisma.WorkspaceWhereInput[]
   id?: Prisma.UuidFilter<"Workspace"> | string
   name?: Prisma.StringFilter<"Workspace"> | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFilter<"Workspace"> | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFilter<"Workspace"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Workspace"> | Date | string
   members?: Prisma.WorkspaceMemberListRelationFilter
@@ -180,11 +188,13 @@ export type WorkspaceWhereInput = {
   invitations?: Prisma.WorkspaceInvitationListRelationFilter
   blockPresets?: Prisma.BlockPresetListRelationFilter
   blockPresetCategories?: Prisma.BlockPresetCategoryListRelationFilter
+  groups?: Prisma.WorkspaceGroupListRelationFilter
 }
 
 export type WorkspaceOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  defaultProjectAccess?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   members?: Prisma.WorkspaceMemberOrderByRelationAggregateInput
@@ -192,6 +202,7 @@ export type WorkspaceOrderByWithRelationInput = {
   invitations?: Prisma.WorkspaceInvitationOrderByRelationAggregateInput
   blockPresets?: Prisma.BlockPresetOrderByRelationAggregateInput
   blockPresetCategories?: Prisma.BlockPresetCategoryOrderByRelationAggregateInput
+  groups?: Prisma.WorkspaceGroupOrderByRelationAggregateInput
 }
 
 export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
@@ -200,6 +211,7 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.WorkspaceWhereInput[]
   NOT?: Prisma.WorkspaceWhereInput | Prisma.WorkspaceWhereInput[]
   name?: Prisma.StringFilter<"Workspace"> | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFilter<"Workspace"> | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFilter<"Workspace"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Workspace"> | Date | string
   members?: Prisma.WorkspaceMemberListRelationFilter
@@ -207,11 +219,13 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   invitations?: Prisma.WorkspaceInvitationListRelationFilter
   blockPresets?: Prisma.BlockPresetListRelationFilter
   blockPresetCategories?: Prisma.BlockPresetCategoryListRelationFilter
+  groups?: Prisma.WorkspaceGroupListRelationFilter
 }, "id">
 
 export type WorkspaceOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  defaultProjectAccess?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.WorkspaceCountOrderByAggregateInput
@@ -225,6 +239,7 @@ export type WorkspaceScalarWhereWithAggregatesInput = {
   NOT?: Prisma.WorkspaceScalarWhereWithAggregatesInput | Prisma.WorkspaceScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"Workspace"> | string
   name?: Prisma.StringWithAggregatesFilter<"Workspace"> | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessWithAggregatesFilter<"Workspace"> | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Workspace"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Workspace"> | Date | string
 }
@@ -232,6 +247,7 @@ export type WorkspaceScalarWhereWithAggregatesInput = {
 export type WorkspaceCreateInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -239,11 +255,13 @@ export type WorkspaceCreateInput = {
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -251,11 +269,13 @@ export type WorkspaceUncheckedCreateInput = {
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -263,11 +283,13 @@ export type WorkspaceUpdateInput = {
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -275,11 +297,13 @@ export type WorkspaceUncheckedUpdateInput = {
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateManyInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -287,6 +311,7 @@ export type WorkspaceCreateManyInput = {
 export type WorkspaceUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -294,6 +319,7 @@ export type WorkspaceUpdateManyMutationInput = {
 export type WorkspaceUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -301,6 +327,7 @@ export type WorkspaceUncheckedUpdateManyInput = {
 export type WorkspaceCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  defaultProjectAccess?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -308,6 +335,7 @@ export type WorkspaceCountOrderByAggregateInput = {
 export type WorkspaceMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  defaultProjectAccess?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -315,6 +343,7 @@ export type WorkspaceMaxOrderByAggregateInput = {
 export type WorkspaceMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  defaultProjectAccess?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -329,6 +358,10 @@ export type WorkspaceNullableScalarRelationFilter = {
   isNot?: Prisma.WorkspaceWhereInput | null
 }
 
+export type EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput = {
+  set?: $Enums.WorkspaceDefaultProjectAccess
+}
+
 export type WorkspaceCreateNestedOneWithoutMembersInput = {
   create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutMembersInput, Prisma.WorkspaceUncheckedCreateWithoutMembersInput>
   connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutMembersInput
@@ -341,6 +374,20 @@ export type WorkspaceUpdateOneRequiredWithoutMembersNestedInput = {
   upsert?: Prisma.WorkspaceUpsertWithoutMembersInput
   connect?: Prisma.WorkspaceWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutMembersInput, Prisma.WorkspaceUpdateWithoutMembersInput>, Prisma.WorkspaceUncheckedUpdateWithoutMembersInput>
+}
+
+export type WorkspaceCreateNestedOneWithoutGroupsInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutGroupsInput, Prisma.WorkspaceUncheckedCreateWithoutGroupsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutGroupsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneRequiredWithoutGroupsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutGroupsInput, Prisma.WorkspaceUncheckedCreateWithoutGroupsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutGroupsInput
+  upsert?: Prisma.WorkspaceUpsertWithoutGroupsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutGroupsInput, Prisma.WorkspaceUpdateWithoutGroupsInput>, Prisma.WorkspaceUncheckedUpdateWithoutGroupsInput>
 }
 
 export type WorkspaceCreateNestedOneWithoutInvitationsInput = {
@@ -406,23 +453,27 @@ export type WorkspaceUpdateOneWithoutBlockPresetsNestedInput = {
 export type WorkspaceCreateWithoutMembersInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutMembersInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutMembersInput = {
@@ -444,19 +495,91 @@ export type WorkspaceUpdateToOneWithWhereWithoutMembersInput = {
 export type WorkspaceUpdateWithoutMembersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutMembersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceCreateWithoutGroupsInput = {
+  id?: string
+  name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceUncheckedCreateWithoutGroupsInput = {
+  id?: string
+  name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutGroupsInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutGroupsInput, Prisma.WorkspaceUncheckedCreateWithoutGroupsInput>
+}
+
+export type WorkspaceUpsertWithoutGroupsInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutGroupsInput, Prisma.WorkspaceUncheckedUpdateWithoutGroupsInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutGroupsInput, Prisma.WorkspaceUncheckedCreateWithoutGroupsInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutGroupsInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutGroupsInput, Prisma.WorkspaceUncheckedUpdateWithoutGroupsInput>
+}
+
+export type WorkspaceUpdateWithoutGroupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutGroupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -466,23 +589,27 @@ export type WorkspaceUncheckedUpdateWithoutMembersInput = {
 export type WorkspaceCreateWithoutInvitationsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutInvitationsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutInvitationsInput = {
@@ -504,45 +631,53 @@ export type WorkspaceUpdateToOneWithWhereWithoutInvitationsInput = {
 export type WorkspaceUpdateWithoutInvitationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutInvitationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutProjectsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutProjectsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutProjectsInput = {
@@ -564,45 +699,53 @@ export type WorkspaceUpdateToOneWithWhereWithoutProjectsInput = {
 export type WorkspaceUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutBlockPresetCategoriesInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutBlockPresetCategoriesInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresets?: Prisma.BlockPresetUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutBlockPresetCategoriesInput = {
@@ -624,45 +767,53 @@ export type WorkspaceUpdateToOneWithWhereWithoutBlockPresetCategoriesInput = {
 export type WorkspaceUpdateWithoutBlockPresetCategoriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutBlockPresetCategoriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresets?: Prisma.BlockPresetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutBlockPresetsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutBlockPresetsInput = {
   id?: string
   name: string
+  defaultProjectAccess?: $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  groups?: Prisma.WorkspaceGroupUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutBlockPresetsInput = {
@@ -684,23 +835,27 @@ export type WorkspaceUpdateToOneWithWhereWithoutBlockPresetsInput = {
 export type WorkspaceUpdateWithoutBlockPresetsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutBlockPresetsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultProjectAccess?: Prisma.EnumWorkspaceDefaultProjectAccessFieldUpdateOperationsInput | $Enums.WorkspaceDefaultProjectAccess
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
   blockPresetCategories?: Prisma.BlockPresetCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  groups?: Prisma.WorkspaceGroupUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 
@@ -714,6 +869,7 @@ export type WorkspaceCountOutputType = {
   invitations: number
   blockPresets: number
   blockPresetCategories: number
+  groups: number
 }
 
 export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -722,6 +878,7 @@ export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   invitations?: boolean | WorkspaceCountOutputTypeCountInvitationsArgs
   blockPresets?: boolean | WorkspaceCountOutputTypeCountBlockPresetsArgs
   blockPresetCategories?: boolean | WorkspaceCountOutputTypeCountBlockPresetCategoriesArgs
+  groups?: boolean | WorkspaceCountOutputTypeCountGroupsArgs
 }
 
 /**
@@ -769,10 +926,18 @@ export type WorkspaceCountOutputTypeCountBlockPresetCategoriesArgs<ExtArgs exten
   where?: Prisma.BlockPresetCategoryWhereInput
 }
 
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountGroupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WorkspaceGroupWhereInput
+}
+
 
 export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  defaultProjectAccess?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   members?: boolean | Prisma.Workspace$membersArgs<ExtArgs>
@@ -780,12 +945,14 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
   blockPresets?: boolean | Prisma.Workspace$blockPresetsArgs<ExtArgs>
   blockPresetCategories?: boolean | Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>
+  groups?: boolean | Prisma.Workspace$groupsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workspace"]>
 
 export type WorkspaceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  defaultProjectAccess?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["workspace"]>
@@ -793,6 +960,7 @@ export type WorkspaceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type WorkspaceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  defaultProjectAccess?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["workspace"]>
@@ -800,17 +968,19 @@ export type WorkspaceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type WorkspaceSelectScalar = {
   id?: boolean
   name?: boolean
+  defaultProjectAccess?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type WorkspaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["workspace"]>
+export type WorkspaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "defaultProjectAccess" | "createdAt" | "updatedAt", ExtArgs["result"]["workspace"]>
 export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | Prisma.Workspace$membersArgs<ExtArgs>
   projects?: boolean | Prisma.Workspace$projectsArgs<ExtArgs>
   invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
   blockPresets?: boolean | Prisma.Workspace$blockPresetsArgs<ExtArgs>
   blockPresetCategories?: boolean | Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>
+  groups?: boolean | Prisma.Workspace$groupsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkspaceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -824,10 +994,12 @@ export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     invitations: Prisma.$WorkspaceInvitationPayload<ExtArgs>[]
     blockPresets: Prisma.$BlockPresetPayload<ExtArgs>[]
     blockPresetCategories: Prisma.$BlockPresetCategoryPayload<ExtArgs>[]
+    groups: Prisma.$WorkspaceGroupPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
+    defaultProjectAccess: $Enums.WorkspaceDefaultProjectAccess
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["workspace"]>
@@ -1229,6 +1401,7 @@ export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtim
   invitations<T extends Prisma.Workspace$invitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$invitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   blockPresets<T extends Prisma.Workspace$blockPresetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$blockPresetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   blockPresetCategories<T extends Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$blockPresetCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlockPresetCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  groups<T extends Prisma.Workspace$groupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$groupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceGroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1260,6 +1433,7 @@ export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtim
 export interface WorkspaceFieldRefs {
   readonly id: Prisma.FieldRef<"Workspace", 'String'>
   readonly name: Prisma.FieldRef<"Workspace", 'String'>
+  readonly defaultProjectAccess: Prisma.FieldRef<"Workspace", 'WorkspaceDefaultProjectAccess'>
   readonly createdAt: Prisma.FieldRef<"Workspace", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Workspace", 'DateTime'>
 }
@@ -1772,6 +1946,30 @@ export type Workspace$blockPresetCategoriesArgs<ExtArgs extends runtime.Types.Ex
   take?: number
   skip?: number
   distinct?: Prisma.BlockPresetCategoryScalarFieldEnum | Prisma.BlockPresetCategoryScalarFieldEnum[]
+}
+
+/**
+ * Workspace.groups
+ */
+export type Workspace$groupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkspaceGroup
+   */
+  select?: Prisma.WorkspaceGroupSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkspaceGroup
+   */
+  omit?: Prisma.WorkspaceGroupOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkspaceGroupInclude<ExtArgs> | null
+  where?: Prisma.WorkspaceGroupWhereInput
+  orderBy?: Prisma.WorkspaceGroupOrderByWithRelationInput | Prisma.WorkspaceGroupOrderByWithRelationInput[]
+  cursor?: Prisma.WorkspaceGroupWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WorkspaceGroupScalarFieldEnum | Prisma.WorkspaceGroupScalarFieldEnum[]
 }
 
 /**

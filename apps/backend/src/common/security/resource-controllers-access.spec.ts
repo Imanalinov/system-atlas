@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { ProjectsController } from '../../core/projects/projects.controller';
 import { WorkspaceInvitationsController } from '../../core/workspace-invitations/workspace-invitations.controller';
 import { WorkspacesController } from '../../core/workspaces/workspaces.controller';
+import { WorkspaceAccessController } from '../../core/workspaces/workspace-access.controller';
 import { BlockPresetsController } from '../../directions/diagrams/block-presets/block-presets.controller';
 import { DiagramsController } from '../../directions/diagrams/core/diagrams.controller';
 import { PublicDiagramsController } from '../../directions/diagrams/publishing/public-diagrams.controller';
@@ -13,6 +14,7 @@ import { WorkspacePublicationsController } from '../../directions/diagrams/publi
 describe('resource controller access boundary', () => {
   const protectedControllers = [
     WorkspacesController,
+    WorkspaceAccessController,
     ProjectsController,
     WorkspaceInvitationsController,
     DiagramsController,

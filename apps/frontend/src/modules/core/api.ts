@@ -13,6 +13,10 @@ import type {
   Workspace,
   WorkspaceInvitation,
   WorkspaceMember,
+  WorkspaceAccessOverview,
+  WorkspaceDefaultProjectAccess,
+  WorkspaceGroup,
+  ProjectAccessMode,
 } from './types';
 
 export const mainApi = {
@@ -112,5 +116,78 @@ export const mainApi = {
     apiRequest<AcceptInvitationResponse>('/workspace-invitations/accept', {
       method: 'POST',
       body: { token },
+    }),
+
+  getAccessOverview: (workspaceId: string) =>
+    apiRequest<WorkspaceAccessOverview>(
+      `/workspaces/${workspaceId}/access-overview`,
+    ),
+
+  updateDefaultProjectAccess: (
+    workspaceId: string,
+    defaultProjectAccess: WorkspaceDefaultProjectAccess,
+  ) =>
+    apiRequest<Workspace>(`/workspaces/${workspaceId}/project-access-default`, {
+      method: 'PATCH',
+      body: { defaultProjectAccess },
+    }),
+
+  createGroup: (workspaceId: string, name: string) =>
+    apiRequest<WorkspaceGroup>(`/workspaces/${workspaceId}/groups`, {
+      method: 'POST',
+      body: { name },
+    }),
+
+  renameGroup: (workspaceId: string, groupId: string, name: string) =>
+    apiRequest<WorkspaceGroup>(
+      `/workspaces/${workspaceId}/groups/${groupId}`,
+      { method: 'PATCH', body: { name } },
+    ),
+
+  deleteGroup: (workspaceId: string, groupId: string) =>
+    apiRequest<void>(`/workspaces/${workspaceId}/groups/${groupId}`, {
+      method: 'DELETE',
+    }),
+
+  addGroupMember: (workspaceId: string, groupId: string, userId: string) =>
+    apiRequest<void>(
+      `/workspaces/${workspaceId}/groups/${groupId}/members/${userId}`,
+      { method: 'PUT' },
+    ),
+
+  removeGroupMember: (
+    workspaceId: string,
+    groupId: string,
+    userId: string,
+  ) =>
+    apiRequest<void>(
+      `/workspaces/${workspaceId}/groups/${groupId}/members/${userId}`,
+      { method: 'DELETE' },
+    ),
+
+  updateProjectAccessMode: (projectId: string, accessMode: ProjectAccessMode) =>
+    apiRequest<Project>(`/projects/${projectId}/access`, {
+      method: 'PATCH',
+      body: { accessMode },
+    }),
+
+  addProjectMemberAccess: (projectId: string, userId: string) =>
+    apiRequest<void>(`/projects/${projectId}/access/members/${userId}`, {
+      method: 'PUT',
+    }),
+
+  removeProjectMemberAccess: (projectId: string, userId: string) =>
+    apiRequest<void>(`/projects/${projectId}/access/members/${userId}`, {
+      method: 'DELETE',
+    }),
+
+  addProjectGroupAccess: (projectId: string, groupId: string) =>
+    apiRequest<void>(`/projects/${projectId}/access/groups/${groupId}`, {
+      method: 'PUT',
+    }),
+
+  removeProjectGroupAccess: (projectId: string, groupId: string) =>
+    apiRequest<void>(`/projects/${projectId}/access/groups/${groupId}`, {
+      method: 'DELETE',
     }),
 };

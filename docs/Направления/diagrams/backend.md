@@ -393,3 +393,25 @@ Frontend-гейты используются только для UX и не сч
 - Future cron service должен вызывать existing core services или repositories для cleanup work и не должен содержать registration, login или product business logic.
 - Planned: clean expired `EmailVerificationCode` records.
 - Planned: clean expired `RefreshSession` records.
+
+## Workspace groups и project access
+
+Core-модель разделяет уровень прав и видимость проекта:
+
+- `Workspace.defaultProjectAccess`: `ALL_MEMBERS | EXPLICIT`;
+- `Project.accessMode`: `INHERIT | ALL_MEMBERS | RESTRICTED`;
+- `WorkspaceGroup` и `WorkspaceGroupMember` — группы действующих участников workspace;
+- `ProjectMemberAccess` и `ProjectGroupAccess` — direct/group grants.
+
+Эффективный доступ вычисляется динамически в общем Prisma-предикате `projectAccessWhere`: пользователь должен состоять в workspace и дополнительно быть `OWNER`/`ADMIN`, попадать под эффективный all-members режим либо иметь direct/group grant. Этот предикат применяется к project list/detail, приватным diagram read/mutation endpoints и workspace-списку опубликованных диаграмм. Поэтому изменение workspace default немедленно влияет и на ранее открывавших проект пользователей на их следующем запросе.
+
+Управлять default, overrides, группами и grants могут только `OWNER`/`ADMIN` через именованные permissions `manageGroups` и `manageProjectAccess`. API не позволяет добавить в группу или direct grant пользователя вне workspace и проверяет принадлежность project/group одному workspace. Composite foreign keys к `WorkspaceMember` с `ON DELETE CASCADE` очищают memberships и direct grants при удалении участника.
+
+Settings API:
+
+- `GET /workspaces/:workspaceId/access-overview`;
+- `PATCH /workspaces/:workspaceId/project-access-default`;
+- `POST|PATCH|DELETE /workspaces/:workspaceId/groups[/…]` и `PUT|DELETE …/members/:userId`;
+- `PATCH /projects/:projectId/access`;
+- `PUT|DELETE /projects/:projectId/access/members/:userId`;
+- `PUT|DELETE /projects/:projectId/access/groups/:groupId`.

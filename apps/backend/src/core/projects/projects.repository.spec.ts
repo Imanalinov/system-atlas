@@ -1,5 +1,6 @@
 // Проверяет membership-фильтры Prisma-запросов проектов.
 import { PrismaService } from '../../prisma/prisma.service';
+import { projectAccessWhere } from './project-access';
 import { ProjectsRepository } from './projects.repository';
 
 describe('ProjectsRepository access contracts', () => {
@@ -24,9 +25,7 @@ describe('ProjectsRepository access contracts', () => {
         expect.objectContaining({
           where: {
             id: 'project-id',
-            workspace: {
-              members: { some: { userId: 'user-id' } },
-            },
+            AND: [projectAccessWhere('user-id')],
           },
         }),
       );

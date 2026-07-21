@@ -1,16 +1,14 @@
 // Отвечает за main outlet: сайдбар (workspace switcher, навигация) и router outlet.
 
 import {
-  Boxes,
   FolderKanban,
-  Globe2,
   Hexagon,
   LogOut,
   Pencil,
   Plus,
   Search,
+  Settings,
   Trash2,
-  Users,
 } from 'lucide-react';
 import {
   useCallback,
@@ -25,9 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import {
-  canCreateDiagram,
   canDeleteWorkspace,
-  canManageInvitations,
   canRenameWorkspace,
 } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
@@ -286,27 +282,11 @@ export function MainOutlet() {
               {t('nav.projects')}
             </NavItem>
             <NavItem
-              to={`/main/workspaces/${selectedWorkspace.id}/settings/published-diagrams`}
-              icon={Globe2}
+              to={`/main/workspaces/${selectedWorkspace.id}/settings`}
+              icon={Settings}
             >
-              {t('nav.publishedDiagrams')}
+              {t('nav.settings')}
             </NavItem>
-            {canCreateDiagram(selectedWorkspace.role) ? (
-              <NavItem
-                to={`/main/workspaces/${selectedWorkspace.id}/settings/block-presets`}
-                icon={Boxes}
-              >
-                {t('nav.blockPresets')}
-              </NavItem>
-            ) : null}
-            {canManageInvitations(selectedWorkspace.role) ? (
-              <NavItem
-                to={`/main/workspaces/${selectedWorkspace.id}/settings/members`}
-                icon={Users}
-              >
-                {t('nav.members')}
-              </NavItem>
-            ) : null}
           </nav>
         ) : null}
 

@@ -11,6 +11,8 @@ export const WORKSPACE_ACTIONS = {
   deleteWorkspace: [OWNER],
   manageMembers: [OWNER, ADMIN],
   manageInvitations: [OWNER, ADMIN],
+  manageGroups: [OWNER, ADMIN],
+  manageProjectAccess: [OWNER, ADMIN],
   // Core: проекты.
   createProject: [OWNER, ADMIN],
   updateProject: [OWNER, ADMIN],

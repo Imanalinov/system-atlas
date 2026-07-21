@@ -31,6 +31,7 @@ export type ProjectMinAggregateOutputType = {
   name: string | null
   description: string | null
   createdById: string | null
+  accessMode: $Enums.ProjectAccessMode | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,6 +43,7 @@ export type ProjectMaxAggregateOutputType = {
   name: string | null
   description: string | null
   createdById: string | null
+  accessMode: $Enums.ProjectAccessMode | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -53,6 +55,7 @@ export type ProjectCountAggregateOutputType = {
   name: number
   description: number
   createdById: number
+  accessMode: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -66,6 +69,7 @@ export type ProjectMinAggregateInputType = {
   name?: true
   description?: true
   createdById?: true
+  accessMode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -77,6 +81,7 @@ export type ProjectMaxAggregateInputType = {
   name?: true
   description?: true
   createdById?: true
+  accessMode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -88,6 +93,7 @@ export type ProjectCountAggregateInputType = {
   name?: true
   description?: true
   createdById?: true
+  accessMode?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -172,6 +178,7 @@ export type ProjectGroupByOutputType = {
   name: string
   description: string | null
   createdById: string
+  accessMode: $Enums.ProjectAccessMode
   createdAt: Date
   updatedAt: Date
   _count: ProjectCountAggregateOutputType | null
@@ -204,11 +211,14 @@ export type ProjectWhereInput = {
   name?: Prisma.StringFilter<"Project"> | string
   description?: Prisma.StringNullableFilter<"Project"> | string | null
   createdById?: Prisma.UuidFilter<"Project"> | string
+  accessMode?: Prisma.EnumProjectAccessModeFilter<"Project"> | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   workspace?: Prisma.XOR<Prisma.WorkspaceScalarRelationFilter, Prisma.WorkspaceWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   diagrams?: Prisma.DiagramListRelationFilter
+  memberAccesses?: Prisma.ProjectMemberAccessListRelationFilter
+  groupAccesses?: Prisma.ProjectGroupAccessListRelationFilter
 }
 
 export type ProjectOrderByWithRelationInput = {
@@ -218,11 +228,14 @@ export type ProjectOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
+  accessMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   workspace?: Prisma.WorkspaceOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   diagrams?: Prisma.DiagramOrderByRelationAggregateInput
+  memberAccesses?: Prisma.ProjectMemberAccessOrderByRelationAggregateInput
+  groupAccesses?: Prisma.ProjectGroupAccessOrderByRelationAggregateInput
 }
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
@@ -235,11 +248,14 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"Project"> | string
   description?: Prisma.StringNullableFilter<"Project"> | string | null
   createdById?: Prisma.UuidFilter<"Project"> | string
+  accessMode?: Prisma.EnumProjectAccessModeFilter<"Project"> | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   workspace?: Prisma.XOR<Prisma.WorkspaceScalarRelationFilter, Prisma.WorkspaceWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   diagrams?: Prisma.DiagramListRelationFilter
+  memberAccesses?: Prisma.ProjectMemberAccessListRelationFilter
+  groupAccesses?: Prisma.ProjectGroupAccessListRelationFilter
 }, "id">
 
 export type ProjectOrderByWithAggregationInput = {
@@ -249,6 +265,7 @@ export type ProjectOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
+  accessMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ProjectCountOrderByAggregateInput
@@ -266,6 +283,7 @@ export type ProjectScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Project"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
   createdById?: Prisma.UuidWithAggregatesFilter<"Project"> | string
+  accessMode?: Prisma.EnumProjectAccessModeWithAggregatesFilter<"Project"> | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Project"> | Date | string
 }
@@ -275,11 +293,14 @@ export type ProjectCreateInput = {
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace: Prisma.WorkspaceCreateNestedOneWithoutProjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   diagrams?: Prisma.DiagramCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateInput = {
@@ -289,9 +310,12 @@ export type ProjectUncheckedCreateInput = {
   name: string
   description?: string | null
   createdById: string
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   diagrams?: Prisma.DiagramUncheckedCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUpdateInput = {
@@ -299,11 +323,14 @@ export type ProjectUpdateInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutProjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   diagrams?: Prisma.DiagramUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateInput = {
@@ -313,9 +340,12 @@ export type ProjectUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagrams?: Prisma.DiagramUncheckedUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyInput = {
@@ -325,6 +355,7 @@ export type ProjectCreateManyInput = {
   name: string
   description?: string | null
   createdById: string
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -334,6 +365,7 @@ export type ProjectUpdateManyMutationInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -345,6 +377,7 @@ export type ProjectUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -366,6 +399,7 @@ export type ProjectCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
+  accessMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -377,6 +411,7 @@ export type ProjectMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
+  accessMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -388,6 +423,7 @@ export type ProjectMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
+  accessMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -485,6 +521,38 @@ export type EnumProjectTypeFieldUpdateOperationsInput = {
   set?: $Enums.ProjectType
 }
 
+export type EnumProjectAccessModeFieldUpdateOperationsInput = {
+  set?: $Enums.ProjectAccessMode
+}
+
+export type ProjectCreateNestedOneWithoutMemberAccessesInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutMemberAccessesInput, Prisma.ProjectUncheckedCreateWithoutMemberAccessesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutMemberAccessesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutMemberAccessesNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutMemberAccessesInput, Prisma.ProjectUncheckedCreateWithoutMemberAccessesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutMemberAccessesInput
+  upsert?: Prisma.ProjectUpsertWithoutMemberAccessesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutMemberAccessesInput, Prisma.ProjectUpdateWithoutMemberAccessesInput>, Prisma.ProjectUncheckedUpdateWithoutMemberAccessesInput>
+}
+
+export type ProjectCreateNestedOneWithoutGroupAccessesInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutGroupAccessesInput, Prisma.ProjectUncheckedCreateWithoutGroupAccessesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutGroupAccessesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutGroupAccessesNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutGroupAccessesInput, Prisma.ProjectUncheckedCreateWithoutGroupAccessesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutGroupAccessesInput
+  upsert?: Prisma.ProjectUpsertWithoutGroupAccessesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutGroupAccessesInput, Prisma.ProjectUpdateWithoutGroupAccessesInput>, Prisma.ProjectUncheckedUpdateWithoutGroupAccessesInput>
+}
+
 export type ProjectCreateNestedOneWithoutDiagramsInput = {
   create?: Prisma.XOR<Prisma.ProjectCreateWithoutDiagramsInput, Prisma.ProjectUncheckedCreateWithoutDiagramsInput>
   connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutDiagramsInput
@@ -504,10 +572,13 @@ export type ProjectCreateWithoutCreatedByInput = {
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace: Prisma.WorkspaceCreateNestedOneWithoutProjectsInput
   diagrams?: Prisma.DiagramCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutCreatedByInput = {
@@ -516,9 +587,12 @@ export type ProjectUncheckedCreateWithoutCreatedByInput = {
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   diagrams?: Prisma.DiagramUncheckedCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutCreatedByInput = {
@@ -557,6 +631,7 @@ export type ProjectScalarWhereInput = {
   name?: Prisma.StringFilter<"Project"> | string
   description?: Prisma.StringNullableFilter<"Project"> | string | null
   createdById?: Prisma.UuidFilter<"Project"> | string
+  accessMode?: Prisma.EnumProjectAccessModeFilter<"Project"> | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Project"> | Date | string
 }
@@ -566,10 +641,13 @@ export type ProjectCreateWithoutWorkspaceInput = {
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   diagrams?: Prisma.DiagramCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutWorkspaceInput = {
@@ -578,9 +656,12 @@ export type ProjectUncheckedCreateWithoutWorkspaceInput = {
   name: string
   description?: string | null
   createdById: string
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   diagrams?: Prisma.DiagramUncheckedCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutWorkspaceInput = {
@@ -609,15 +690,162 @@ export type ProjectUpdateManyWithWhereWithoutWorkspaceInput = {
   data: Prisma.XOR<Prisma.ProjectUpdateManyMutationInput, Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceInput>
 }
 
+export type ProjectCreateWithoutMemberAccessesInput = {
+  id?: string
+  type?: $Enums.ProjectType
+  name: string
+  description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  workspace: Prisma.WorkspaceCreateNestedOneWithoutProjectsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
+  diagrams?: Prisma.DiagramCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutMemberAccessesInput = {
+  id?: string
+  workspaceId: string
+  type?: $Enums.ProjectType
+  name: string
+  description?: string | null
+  createdById: string
+  accessMode?: $Enums.ProjectAccessMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  diagrams?: Prisma.DiagramUncheckedCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutMemberAccessesInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutMemberAccessesInput, Prisma.ProjectUncheckedCreateWithoutMemberAccessesInput>
+}
+
+export type ProjectUpsertWithoutMemberAccessesInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutMemberAccessesInput, Prisma.ProjectUncheckedUpdateWithoutMemberAccessesInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutMemberAccessesInput, Prisma.ProjectUncheckedCreateWithoutMemberAccessesInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutMemberAccessesInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutMemberAccessesInput, Prisma.ProjectUncheckedUpdateWithoutMemberAccessesInput>
+}
+
+export type ProjectUpdateWithoutMemberAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutProjectsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
+  diagrams?: Prisma.DiagramUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutMemberAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  diagrams?: Prisma.DiagramUncheckedUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutGroupAccessesInput = {
+  id?: string
+  type?: $Enums.ProjectType
+  name: string
+  description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  workspace: Prisma.WorkspaceCreateNestedOneWithoutProjectsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
+  diagrams?: Prisma.DiagramCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutGroupAccessesInput = {
+  id?: string
+  workspaceId: string
+  type?: $Enums.ProjectType
+  name: string
+  description?: string | null
+  createdById: string
+  accessMode?: $Enums.ProjectAccessMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  diagrams?: Prisma.DiagramUncheckedCreateNestedManyWithoutProjectInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutGroupAccessesInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutGroupAccessesInput, Prisma.ProjectUncheckedCreateWithoutGroupAccessesInput>
+}
+
+export type ProjectUpsertWithoutGroupAccessesInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutGroupAccessesInput, Prisma.ProjectUncheckedUpdateWithoutGroupAccessesInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutGroupAccessesInput, Prisma.ProjectUncheckedCreateWithoutGroupAccessesInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutGroupAccessesInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutGroupAccessesInput, Prisma.ProjectUncheckedUpdateWithoutGroupAccessesInput>
+}
+
+export type ProjectUpdateWithoutGroupAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutProjectsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
+  diagrams?: Prisma.DiagramUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutGroupAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  diagrams?: Prisma.DiagramUncheckedUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedUpdateManyWithoutProjectNestedInput
+}
+
 export type ProjectCreateWithoutDiagramsInput = {
   id?: string
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
   workspace: Prisma.WorkspaceCreateNestedOneWithoutProjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
+  memberAccesses?: Prisma.ProjectMemberAccessCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutDiagramsInput = {
@@ -627,8 +855,11 @@ export type ProjectUncheckedCreateWithoutDiagramsInput = {
   name: string
   description?: string | null
   createdById: string
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedCreateNestedManyWithoutProjectInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutDiagramsInput = {
@@ -652,10 +883,13 @@ export type ProjectUpdateWithoutDiagramsInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutProjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutDiagramsInput = {
@@ -665,8 +899,11 @@ export type ProjectUncheckedUpdateWithoutDiagramsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyCreatedByInput = {
@@ -675,6 +912,7 @@ export type ProjectCreateManyCreatedByInput = {
   type?: $Enums.ProjectType
   name: string
   description?: string | null
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -684,10 +922,13 @@ export type ProjectUpdateWithoutCreatedByInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutProjectsNestedInput
   diagrams?: Prisma.DiagramUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutCreatedByInput = {
@@ -696,9 +937,12 @@ export type ProjectUncheckedUpdateWithoutCreatedByInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagrams?: Prisma.DiagramUncheckedUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutCreatedByInput = {
@@ -707,6 +951,7 @@ export type ProjectUncheckedUpdateManyWithoutCreatedByInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -717,6 +962,7 @@ export type ProjectCreateManyWorkspaceInput = {
   name: string
   description?: string | null
   createdById: string
+  accessMode?: $Enums.ProjectAccessMode
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -726,10 +972,13 @@ export type ProjectUpdateWithoutWorkspaceInput = {
   type?: Prisma.EnumProjectTypeFieldUpdateOperationsInput | $Enums.ProjectType
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   diagrams?: Prisma.DiagramUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutWorkspaceInput = {
@@ -738,9 +987,12 @@ export type ProjectUncheckedUpdateWithoutWorkspaceInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   diagrams?: Prisma.DiagramUncheckedUpdateManyWithoutProjectNestedInput
+  memberAccesses?: Prisma.ProjectMemberAccessUncheckedUpdateManyWithoutProjectNestedInput
+  groupAccesses?: Prisma.ProjectGroupAccessUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutWorkspaceInput = {
@@ -749,6 +1001,7 @@ export type ProjectUncheckedUpdateManyWithoutWorkspaceInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  accessMode?: Prisma.EnumProjectAccessModeFieldUpdateOperationsInput | $Enums.ProjectAccessMode
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -760,10 +1013,14 @@ export type ProjectUncheckedUpdateManyWithoutWorkspaceInput = {
 
 export type ProjectCountOutputType = {
   diagrams: number
+  memberAccesses: number
+  groupAccesses: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   diagrams?: boolean | ProjectCountOutputTypeCountDiagramsArgs
+  memberAccesses?: boolean | ProjectCountOutputTypeCountMemberAccessesArgs
+  groupAccesses?: boolean | ProjectCountOutputTypeCountGroupAccessesArgs
 }
 
 /**
@@ -783,6 +1040,20 @@ export type ProjectCountOutputTypeCountDiagramsArgs<ExtArgs extends runtime.Type
   where?: Prisma.DiagramWhereInput
 }
 
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountMemberAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectMemberAccessWhereInput
+}
+
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountGroupAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectGroupAccessWhereInput
+}
+
 
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -791,11 +1062,14 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name?: boolean
   description?: boolean
   createdById?: boolean
+  accessMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   diagrams?: boolean | Prisma.Project$diagramsArgs<ExtArgs>
+  memberAccesses?: boolean | Prisma.Project$memberAccessesArgs<ExtArgs>
+  groupAccesses?: boolean | Prisma.Project$groupAccessesArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
@@ -806,6 +1080,7 @@ export type ProjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   name?: boolean
   description?: boolean
   createdById?: boolean
+  accessMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
@@ -819,6 +1094,7 @@ export type ProjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   name?: boolean
   description?: boolean
   createdById?: boolean
+  accessMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
@@ -832,15 +1108,18 @@ export type ProjectSelectScalar = {
   name?: boolean
   description?: boolean
   createdById?: boolean
+  accessMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "type" | "name" | "description" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
+export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "type" | "name" | "description" | "createdById" | "accessMode" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
 export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   diagrams?: boolean | Prisma.Project$diagramsArgs<ExtArgs>
+  memberAccesses?: boolean | Prisma.Project$memberAccessesArgs<ExtArgs>
+  groupAccesses?: boolean | Prisma.Project$groupAccessesArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -858,6 +1137,8 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     workspace: Prisma.$WorkspacePayload<ExtArgs>
     createdBy: Prisma.$UserPayload<ExtArgs>
     diagrams: Prisma.$DiagramPayload<ExtArgs>[]
+    memberAccesses: Prisma.$ProjectMemberAccessPayload<ExtArgs>[]
+    groupAccesses: Prisma.$ProjectGroupAccessPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -866,6 +1147,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     name: string
     description: string | null
     createdById: string
+    accessMode: $Enums.ProjectAccessMode
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["project"]>
@@ -1265,6 +1547,8 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
   workspace<T extends Prisma.WorkspaceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkspaceDefaultArgs<ExtArgs>>): Prisma.Prisma__WorkspaceClient<runtime.Types.Result.GetResult<Prisma.$WorkspacePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   diagrams<T extends Prisma.Project$diagramsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$diagramsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DiagramPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  memberAccesses<T extends Prisma.Project$memberAccessesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$memberAccessesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectMemberAccessPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  groupAccesses<T extends Prisma.Project$groupAccessesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$groupAccessesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectGroupAccessPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1300,6 +1584,7 @@ export interface ProjectFieldRefs {
   readonly name: Prisma.FieldRef<"Project", 'String'>
   readonly description: Prisma.FieldRef<"Project", 'String'>
   readonly createdById: Prisma.FieldRef<"Project", 'String'>
+  readonly accessMode: Prisma.FieldRef<"Project", 'ProjectAccessMode'>
   readonly createdAt: Prisma.FieldRef<"Project", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Project", 'DateTime'>
 }
@@ -1724,6 +2009,54 @@ export type Project$diagramsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.DiagramScalarFieldEnum | Prisma.DiagramScalarFieldEnum[]
+}
+
+/**
+ * Project.memberAccesses
+ */
+export type Project$memberAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectMemberAccess
+   */
+  select?: Prisma.ProjectMemberAccessSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectMemberAccess
+   */
+  omit?: Prisma.ProjectMemberAccessOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectMemberAccessInclude<ExtArgs> | null
+  where?: Prisma.ProjectMemberAccessWhereInput
+  orderBy?: Prisma.ProjectMemberAccessOrderByWithRelationInput | Prisma.ProjectMemberAccessOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectMemberAccessWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectMemberAccessScalarFieldEnum | Prisma.ProjectMemberAccessScalarFieldEnum[]
+}
+
+/**
+ * Project.groupAccesses
+ */
+export type Project$groupAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectGroupAccess
+   */
+  select?: Prisma.ProjectGroupAccessSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectGroupAccess
+   */
+  omit?: Prisma.ProjectGroupAccessOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectGroupAccessInclude<ExtArgs> | null
+  where?: Prisma.ProjectGroupAccessWhereInput
+  orderBy?: Prisma.ProjectGroupAccessOrderByWithRelationInput | Prisma.ProjectGroupAccessOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectGroupAccessWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectGroupAccessScalarFieldEnum | Prisma.ProjectGroupAccessScalarFieldEnum[]
 }
 
 /**

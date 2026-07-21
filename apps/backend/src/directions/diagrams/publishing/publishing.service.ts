@@ -75,7 +75,10 @@ export class PublishingService {
   async findPublishedForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
     const diagrams =
-      await this.diagramsRepository.findPublishedForWorkspace(workspaceId);
+      await this.diagramsRepository.findPublishedForWorkspace(
+        workspaceId,
+        userId,
+      );
     return diagrams.map((diagram) => ({
       id: diagram.id,
       projectId: diagram.projectId,

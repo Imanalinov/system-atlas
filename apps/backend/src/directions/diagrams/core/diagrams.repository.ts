@@ -2,6 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { projectAccessWhere } from '../../../core/projects/project-access';
 
 type ReplaceNodeInput = {
   id: string;
@@ -263,11 +264,14 @@ export class DiagramsRepository {
     });
   }
 
-  findPublishedForWorkspace(workspaceId: string) {
+  findPublishedForWorkspace(workspaceId: string, userId: string) {
     return this.prisma.diagram.findMany({
       where: {
         publicationStatus: 'PUBLISHED',
-        project: { workspaceId },
+        project: {
+          workspaceId,
+          AND: [projectAccessWhere(userId)],
+        },
       },
       orderBy: { publishedAt: 'desc' },
       select: {
@@ -299,13 +303,7 @@ export class DiagramsRepository {
     return this.prisma.diagram.findFirst({
       where: {
         id,
-        project: {
-          workspace: {
-            members: {
-              some: { userId },
-            },
-          },
-        },
+        project: projectAccessWhere(userId),
       },
       include: {
         layout: true,
@@ -321,13 +319,7 @@ export class DiagramsRepository {
     const diagram = await this.prisma.diagram.findFirst({
       where: {
         id,
-        project: {
-          workspace: {
-            members: {
-              some: { userId },
-            },
-          },
-        },
+        project: projectAccessWhere(userId),
       },
       select: {
         id: true,

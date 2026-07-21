@@ -1,5 +1,6 @@
 // Подмодуль diagrams: Проверяет security-фильтры Prisma-запросов диаграмм и публичный allowlist.
 import { PrismaService } from '../../../prisma/prisma.service';
+import { projectAccessWhere } from '../../../core/projects/project-access';
 import { DiagramsRepository } from './diagrams.repository';
 
 describe('DiagramsRepository access contracts', () => {
@@ -8,6 +9,9 @@ describe('DiagramsRepository access contracts', () => {
     diagram: {
       findFirst,
     },
+    $transaction: jest.fn(async (callback) =>
+      callback({ diagram: { findFirst } }),
+    ),
   };
   const repository = new DiagramsRepository(prisma as unknown as PrismaService);
 
@@ -24,13 +28,7 @@ describe('DiagramsRepository access contracts', () => {
       expect.objectContaining({
         where: {
           id: 'diagram-id',
-          project: {
-            workspace: {
-              members: {
-                some: { userId: 'user-id' },
-              },
-            },
-          },
+          project: projectAccessWhere('user-id'),
         },
       }),
     );
@@ -45,13 +43,7 @@ describe('DiagramsRepository access contracts', () => {
       expect.objectContaining({
         where: {
           id: 'diagram-id',
-          project: {
-            workspace: {
-              members: {
-                some: { userId: 'user-id' },
-              },
-            },
-          },
+          project: projectAccessWhere('user-id'),
         },
       }),
     );
@@ -60,7 +52,7 @@ describe('DiagramsRepository access contracts', () => {
   it('returns public content only for an explicitly published public id', async () => {
     findFirst.mockResolvedValue(null);
 
-    await repository.findPublishedByPublicId('public-id');
+    await repository.findPublishedByPublicId('public-id', false);
 
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -68,12 +60,12 @@ describe('DiagramsRepository access contracts', () => {
           publicId: 'public-id',
           publicationStatus: 'PUBLISHED',
         },
-        select: {
+        select: expect.objectContaining({
           name: true,
           description: true,
           nodes: expect.any(Object),
           edges: expect.any(Object),
-        },
+        }),
       }),
     );
 

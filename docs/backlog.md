@@ -250,3 +250,13 @@
 - Publish dialog показывает и меняет `showTitle`/`allowPanZoom`, отображает lifetime `viewCount` и `lastViewedAt`; branding остаётся обязательным.
 - У workspace появилась страница Published diagrams со всеми публичными диаграммами, проектами, настройками, датами и просмотрами. Список доступен всем участникам, изменения — только ролям с `editDiagrams` через редактор.
 - Каждый успешный public view/iframe считается просмотром один раз на загрузку страницы. Авторский iframe-preview не учитывается; IP, user agent, fingerprint и visitor id не собираются.
+
+### 32. Настройки workspace, группы и доступ к проектам — сделано
+
+- Статус: сделано (фаза 4 списка улучшений от 2026-07-21).
+- Добавлен единый Workspace settings hub с разделами Members, Groups, Project access, Published diagrams и Block presets; sidebar упрощён до Projects и Workspace settings.
+- Workspace default: `ALL_MEMBERS` (совместимое значение по умолчанию) или `EXPLICIT`. Project override: `INHERIT`, `ALL_MEMBERS`, `RESTRICTED`.
+- `OWNER`/`ADMIN` всегда видят все проекты; для `MEMBER`/`VIEWER` видимость задают effective default, direct grant или group grant, а workspace-роль продолжает определять edit/read-only.
+- Groups поддерживают CRUD и состав из действующих участников workspace. При удалении участника group memberships и direct grants удаляются каскадно.
+- Изменение default динамическое: ранее открывавший наследуемый проект пользователь и новый пользователь без grants получают отказ на следующем backend-запросе после переключения на `EXPLICIT`. Сценарий покрыт регрессионным тестом.
+- Детали — [business.md](Направления/diagrams/business.md), [frontend.md](Направления/diagrams/frontend.md), [backend.md](Направления/diagrams/backend.md).

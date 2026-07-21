@@ -68,6 +68,16 @@ export type Workspace = Prisma.WorkspaceModel
  */
 export type WorkspaceMember = Prisma.WorkspaceMemberModel
 /**
+ * Model WorkspaceGroup
+ * Именованная группа участников внутри workspace; роль участников не меняет.
+ */
+export type WorkspaceGroup = Prisma.WorkspaceGroupModel
+/**
+ * Model WorkspaceGroupMember
+ * Связывает группу только с действующим участником того же workspace.
+ */
+export type WorkspaceGroupMember = Prisma.WorkspaceGroupMemberModel
+/**
  * Model WorkspaceInvitation
  * Хранит приглашение пользователя в workspace с hash invite token.
  */
@@ -77,6 +87,16 @@ export type WorkspaceInvitation = Prisma.WorkspaceInvitationModel
  * Хранит общий проект внутри workspace, поверх которого направления строят свои модели.
  */
 export type Project = Prisma.ProjectModel
+/**
+ * Model ProjectMemberAccess
+ * Явный доступ участника workspace к конкретному проекту.
+ */
+export type ProjectMemberAccess = Prisma.ProjectMemberAccessModel
+/**
+ * Model ProjectGroupAccess
+ * Даёт проекту доступ всем текущим участникам выбранной workspace-группы.
+ */
+export type ProjectGroupAccess = Prisma.ProjectGroupAccessModel
 /**
  * Model Diagram
  * Хранит диаграмму внутри проекта без узлов, связей и layout.

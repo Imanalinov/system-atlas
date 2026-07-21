@@ -58,6 +58,10 @@ export class WorkspacesService {
     return this.assertAction(id, userId, 'viewWorkspace');
   }
 
+  findMember(id: string, userId: string) {
+    return this.workspacesRepository.findMember(id, userId);
+  }
+
   async rename(id: string, updateWorkspaceDto: UpdateWorkspaceDto, actorId: string) {
     const role = await this.assertAction(id, actorId, 'renameWorkspace');
 

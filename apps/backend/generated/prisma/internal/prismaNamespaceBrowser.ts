@@ -56,8 +56,12 @@ export const ModelName = {
   User: 'User',
   Workspace: 'Workspace',
   WorkspaceMember: 'WorkspaceMember',
+  WorkspaceGroup: 'WorkspaceGroup',
+  WorkspaceGroupMember: 'WorkspaceGroupMember',
   WorkspaceInvitation: 'WorkspaceInvitation',
   Project: 'Project',
+  ProjectMemberAccess: 'ProjectMemberAccess',
+  ProjectGroupAccess: 'ProjectGroupAccess',
   Diagram: 'Diagram',
   DiagramNode: 'DiagramNode',
   BlockPresetCategory: 'BlockPresetCategory',
@@ -130,6 +134,7 @@ export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof User
 export const WorkspaceScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  defaultProjectAccess: 'defaultProjectAccess',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -147,6 +152,28 @@ export const WorkspaceMemberScalarFieldEnum = {
 } as const
 
 export type WorkspaceMemberScalarFieldEnum = (typeof WorkspaceMemberScalarFieldEnum)[keyof typeof WorkspaceMemberScalarFieldEnum]
+
+
+export const WorkspaceGroupScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  name: 'name',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WorkspaceGroupScalarFieldEnum = (typeof WorkspaceGroupScalarFieldEnum)[keyof typeof WorkspaceGroupScalarFieldEnum]
+
+
+export const WorkspaceGroupMemberScalarFieldEnum = {
+  id: 'id',
+  groupId: 'groupId',
+  workspaceId: 'workspaceId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type WorkspaceGroupMemberScalarFieldEnum = (typeof WorkspaceGroupMemberScalarFieldEnum)[keyof typeof WorkspaceGroupMemberScalarFieldEnum]
 
 
 export const WorkspaceInvitationScalarFieldEnum = {
@@ -171,11 +198,33 @@ export const ProjectScalarFieldEnum = {
   name: 'name',
   description: 'description',
   createdById: 'createdById',
+  accessMode: 'accessMode',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ProjectMemberAccessScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  workspaceId: 'workspaceId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectMemberAccessScalarFieldEnum = (typeof ProjectMemberAccessScalarFieldEnum)[keyof typeof ProjectMemberAccessScalarFieldEnum]
+
+
+export const ProjectGroupAccessScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  groupId: 'groupId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectGroupAccessScalarFieldEnum = (typeof ProjectGroupAccessScalarFieldEnum)[keyof typeof ProjectGroupAccessScalarFieldEnum]
 
 
 export const DiagramScalarFieldEnum = {

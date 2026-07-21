@@ -29,6 +29,13 @@ export const mainRoutes: RouteObject = {
               path: 'settings',
               children: [
                 {
+                  index: true,
+                  lazy: async () => ({
+                    Component: (await import('./pages/WorkspaceSettingsPage'))
+                      .WorkspaceSettingsPage,
+                  }),
+                },
+                {
                   // Приглашения объединены со страницей Members; старые ссылки редиректим.
                   path: 'invitations',
                   element: <Navigate to="../members" replace />,
@@ -38,6 +45,21 @@ export const mainRoutes: RouteObject = {
                   lazy: async () => ({
                     Component: (await import('./pages/WorkspaceMembersPage'))
                       .WorkspaceMembersPage,
+                  }),
+                },
+                {
+                  path: 'groups',
+                  lazy: async () => ({
+                    Component: (await import('./pages/WorkspaceGroupsPage'))
+                      .WorkspaceGroupsPage,
+                  }),
+                },
+                {
+                  path: 'project-access',
+                  lazy: async () => ({
+                    Component: (
+                      await import('./pages/WorkspaceProjectAccessPage')
+                    ).WorkspaceProjectAccessPage,
                   }),
                 },
                 {

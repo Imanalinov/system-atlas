@@ -6,6 +6,7 @@ export type Workspace = {
   id: string;
   name: string;
   role: WorkspaceRole;
+  defaultProjectAccess: WorkspaceDefaultProjectAccess;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -16,6 +17,7 @@ export type Project = {
   type?: ProjectType;
   name: string;
   description?: string | null;
+  accessMode: ProjectAccessMode;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -82,3 +84,26 @@ export type ProjectType =
   | 'INFRASTRUCTURE'
   | 'ENTITY_DETAILS'
   | 'AI_ASSISTANT';
+
+export type WorkspaceDefaultProjectAccess = 'ALL_MEMBERS' | 'EXPLICIT';
+export type ProjectAccessMode = 'INHERIT' | 'ALL_MEMBERS' | 'RESTRICTED';
+
+export type WorkspaceGroup = {
+  id: string;
+  name: string;
+  memberIds: string[];
+};
+
+export type ProjectAccessOverviewItem = {
+  id: string;
+  name: string;
+  accessMode: ProjectAccessMode;
+  directMemberIds: string[];
+  groupIds: string[];
+};
+
+export type WorkspaceAccessOverview = {
+  defaultProjectAccess: WorkspaceDefaultProjectAccess;
+  groups: WorkspaceGroup[];
+  projects: ProjectAccessOverviewItem[];
+};

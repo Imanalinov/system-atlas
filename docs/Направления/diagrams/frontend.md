@@ -558,4 +558,19 @@ UX создания diagram project должен быть похож на быс
 
 - Компонент `modules/core/components/CommandPalette.tsx` на Radix Dialog (без новых зависимостей); клавиатура: стрелки/Enter/Esc, фильтр по названию.
 - Команды: `New diagram` (по роли), навигация Projects / Block presets / Members (по роли), открытие проектов (резолв первой диаграммы → редактор), переключение между workspace. Проекты догружаются при открытии палитры.
+
+## Единые настройки workspace и доступ к проектам
+
+Маршрут `/main/workspaces/:workspaceId/settings` — единый settings hub. Он показывает доступные текущей роли разделы: Members, Groups, Project access, Published diagrams и Block presets. Основной sidebar оставляет только Projects и Workspace settings, чтобы настройки не были разбросаны по нескольким равноправным пунктам.
+
+`Groups` доступен `OWNER`/`ADMIN`: создание, переименование и удаление групп, а также изменение состава из существующих участников workspace. Группа не меняет workspace-роль.
+
+`Project access` доступен `OWNER`/`ADMIN` и показывает:
+
+- workspace default (`ALL_MEMBERS` или `EXPLICIT`);
+- override каждого проекта (`INHERIT`, `ALL_MEMBERS`, `RESTRICTED`);
+- direct grants и group grants;
+- для каждого участника видимый источник эффективного доступа: `OWNER / ADMIN`, весь workspace, direct grant или конкретная группа.
+
+Переход workspace в `EXPLICIT` и проекта в `RESTRICTED` требует подтверждения с предупреждением о немедленной потере доступа. Frontend-гейты служат для UX; список проектов, открытие проекта и все diagram API повторно проверяются backend.
 - Палитра живёт в общем шелле `/main`; экран редактора (`/diagrams/editor/:id`) — отдельный, там палитры пока нет (кандидат на расширение).

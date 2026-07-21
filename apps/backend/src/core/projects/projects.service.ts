@@ -78,7 +78,7 @@ export class ProjectsService {
   async findManyForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
 
-    return this.projectsRepository.findManyForWorkspace(workspaceId);
+    return this.projectsRepository.findManyForWorkspace(workspaceId, userId);
   }
 
   async findByIdForUser(id: string, userId: string) {

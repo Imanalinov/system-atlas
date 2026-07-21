@@ -11,6 +11,8 @@ describe('workspace permissions matrix', () => {
     deleteWorkspace: [OWNER],
     manageMembers: [OWNER, ADMIN],
     manageInvitations: [OWNER, ADMIN],
+    manageGroups: [OWNER, ADMIN],
+    manageProjectAccess: [OWNER, ADMIN],
     createProject: [OWNER, ADMIN],
     updateProject: [OWNER, ADMIN],
     deleteProject: [OWNER, ADMIN],

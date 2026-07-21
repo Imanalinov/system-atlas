@@ -2,6 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { ProjectType } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
+import { projectAccessWhere } from './project-access';
 
 @Injectable()
 export class ProjectsRepository {
@@ -25,9 +26,9 @@ export class ProjectsRepository {
     });
   }
 
-  findManyForWorkspace(workspaceId: string) {
+  findManyForWorkspace(workspaceId: string, userId: string) {
     return this.prisma.project.findMany({
-      where: { workspaceId },
+      where: { workspaceId, AND: [projectAccessWhere(userId)] },
       orderBy: {
         createdAt: 'desc',
       },
@@ -38,11 +39,7 @@ export class ProjectsRepository {
     return this.prisma.project.findFirst({
       where: {
         id,
-        workspace: {
-          members: {
-            some: { userId },
-          },
-        },
+        AND: [projectAccessWhere(userId)],
       },
     });
   }
@@ -53,11 +50,7 @@ export class ProjectsRepository {
     const project = await this.prisma.project.findFirst({
       where: {
         id,
-        workspace: {
-          members: {
-            some: { userId },
-          },
-        },
+        AND: [projectAccessWhere(userId)],
       },
       include: {
         workspace: {

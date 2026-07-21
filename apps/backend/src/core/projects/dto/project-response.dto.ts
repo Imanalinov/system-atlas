@@ -1,6 +1,9 @@
 // Описывает Swagger-схему ответа project API.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProjectType } from '../../../../generated/prisma/enums';
+import {
+  ProjectAccessMode,
+  ProjectType,
+} from '../../../../generated/prisma/enums';
 
 export class ProjectResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -14,6 +17,12 @@ export class ProjectResponseDto {
 
   @ApiProperty({ enum: ProjectType, example: ProjectType.DIAGRAM })
   type: ProjectType;
+
+  @ApiProperty({
+    enum: ProjectAccessMode,
+    example: ProjectAccessMode.INHERIT,
+  })
+  accessMode: ProjectAccessMode;
 
   @ApiPropertyOptional({
     example: 'Architecture diagrams for the MVP backend.',

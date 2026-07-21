@@ -2,25 +2,25 @@
 
 /// Хранит диаграмму внутри проекта без узлов, связей и layout.
 model Diagram {
-  id          String               @id @default(uuid(7)) @db.Uuid
-  projectId   String               @db.Uuid
-  project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  name        String
-  description String?
-  publicationStatus DiagramPublicationStatus @default(DRAFT)
+  id                 String                   @id @default(uuid(7)) @db.Uuid
+  projectId          String                   @db.Uuid
+  project            Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name               String
+  description        String?
+  publicationStatus  DiagramPublicationStatus @default(DRAFT)
   publicId           String?                  @unique
-  publishedAt       DateTime?
+  publishedAt        DateTime?
   publicShowTitle    Boolean                  @default(true)
   publicAllowPanZoom Boolean                  @default(true)
   viewCount          Int                      @default(0)
   lastViewedAt       DateTime?
   // Снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта.
-  previewImage String?             @db.Text
-  nodes       DiagramNode[]
-  edges       DiagramEdge[]
-  layout      DiagramCanvasLayout?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  previewImage       String?                  @db.Text
+  nodes              DiagramNode[]
+  edges              DiagramEdge[]
+  layout             DiagramCanvasLayout?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
 
   @@index([projectId])
   @@schema("diagrams")
@@ -78,23 +78,23 @@ model BlockPresetCategory {
 
 /// Хранит переиспользуемый пресет блока: системный (workspaceId = null) или кастомный внутри workspace.
 model BlockPreset {
-  id          String               @id @default(uuid(7)) @db.Uuid
-  workspaceId String?              @db.Uuid
-  workspace   Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  categoryId  String?              @db.Uuid
-  category    BlockPresetCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  id          String                @id @default(uuid(7)) @db.Uuid
+  workspaceId String?               @db.Uuid
+  workspace   Workspace?            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  categoryId  String?               @db.Uuid
+  category    BlockPresetCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   key         String
   name        String
   icon        String
   accent      String?
-  isSystem    Boolean              @default(false)
-  createdById String?              @db.Uuid
-  createdBy   User?                @relation(fields: [createdById], references: [id])
+  isSystem    Boolean               @default(false)
+  createdById String?               @db.Uuid
+  createdBy   User?                 @relation(fields: [createdById], references: [id])
   fields      BlockPresetField[]
   nodes       DiagramNode[]
   favorites   BlockPresetFavorite[]
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
 
   @@unique([workspaceId, key])
   @@index([workspaceId])
@@ -119,17 +119,17 @@ model BlockPresetFavorite {
 
 /// Хранит определение кастомного поля пресета блока.
 model BlockPresetField {
-  id         String         @id @default(uuid(7)) @db.Uuid
-  presetId   String         @db.Uuid
-  preset     BlockPreset    @relation(fields: [presetId], references: [id], onDelete: Cascade)
-  key        String
-  label      String
-  icon       String?
-  type       BlockFieldType @default(TEXT)
-  options    Json?
-  order      Int            @default(0)
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  id        String         @id @default(uuid(7)) @db.Uuid
+  presetId  String         @db.Uuid
+  preset    BlockPreset    @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  key       String
+  label     String
+  icon      String?
+  type      BlockFieldType @default(TEXT)
+  options   Json?
+  order     Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@unique([presetId, key])
   @@index([presetId])
