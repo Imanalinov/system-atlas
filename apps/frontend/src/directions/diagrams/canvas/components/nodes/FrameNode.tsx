@@ -1,7 +1,13 @@
 // Подмодуль diagrams: Отображает resizable frame-контейнер; дочерние ноды перемещаются через parentId React Flow.
 
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { NodeResizer, type NodeProps } from '@xyflow/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasFrameNode } from '@/directions/diagrams/core/model/editor';
 import { useCanvasEditable } from '@/directions/diagrams/canvas/context/editableContext';
@@ -16,11 +22,35 @@ const FRAME_MIN_WIDTH = 280;
 const FRAME_MIN_HEIGHT = 180;
 
 export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
+  const { t } = useTranslation('diagrams');
   const editable = useCanvasEditable();
   const setNodes = useEditorStore((state) => state.setNodes);
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const frameRef = useRef<HTMLDivElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(data.title);
   const lanes = data.layout === 'free' ? [] : (data.lanes ?? []);
+
+  useEffect(() => {
+    if (!editingTitle) return;
+    titleInputRef.current?.focus();
+    titleInputRef.current?.select();
+  }, [editingTitle]);
+
+  const commitTitle = () => {
+    setEditingTitle(false);
+    const nextTitle = titleDraft.trim();
+    if (!nextTitle || nextTitle === data.title) return;
+    takeSnapshot();
+    setNodes((nodes) =>
+      nodes.map((node) =>
+        node.id === id && node.type === 'frameNode'
+          ? { ...node, data: { ...node.data, title: nextTitle } }
+          : node,
+      ),
+    );
+  };
 
   const startDividerDrag = (
     event: ReactPointerEvent<HTMLDivElement>,
@@ -77,8 +107,41 @@ export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
         lineClassName="!border-primary"
         handleClassName="!size-2 !rounded-sm !border-background !bg-primary"
       />
-      <div className="text-foreground/80 pointer-events-none px-3 py-2 text-xs font-semibold tracking-wide">
-        {data.title}
+      <div
+        className="px-3 py-2"
+        onDoubleClick={(event) => {
+          if (!editable) return;
+          event.stopPropagation();
+          setTitleDraft(data.title);
+          setEditingTitle(true);
+        }}
+      >
+        {editingTitle ? (
+          <input
+            ref={titleInputRef}
+            aria-label={t('editor.frameTitle')}
+            className="nodrag nowheel text-foreground ring-primary/50 w-full max-w-48 rounded-sm bg-background px-1 py-0.5 text-xs font-semibold tracking-wide outline-none ring-1"
+            value={titleDraft}
+            onChange={(event) => setTitleDraft(event.target.value)}
+            onBlur={commitTitle}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                commitTitle();
+              }
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setTitleDraft(data.title);
+                setEditingTitle(false);
+              }
+            }}
+          />
+        ) : (
+          <span className="text-foreground/80 pointer-events-none text-xs font-semibold tracking-wide">
+            {data.title}
+          </span>
+        )}
       </div>
       {lanes.length >= 2 ? (
         <div

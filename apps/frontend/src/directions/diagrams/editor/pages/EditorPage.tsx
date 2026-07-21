@@ -52,6 +52,10 @@ import { useEditorSave } from '@/directions/diagrams/editor/hooks/useEditorSave'
 import { useUnsavedChangesGuard } from '@/directions/diagrams/editor/hooks/useUnsavedChangesGuard';
 import { useNodeSnapping } from '@/directions/diagrams/editor/hooks/useNodeSnapping';
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
+import {
+  EDGE_Z_INDEX,
+  withElementLayers,
+} from '@/directions/diagrams/canvas/config/elementLayers';
 import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
 import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
@@ -239,9 +243,17 @@ export function EditorPage() {
   // Производный слой рендера: канон хранит токен цвета, маркерам React Flow нужен
   // конкретный цвет текущей темы — подкрашиваем связи перед передачей в canvas.
   const { resolvedTheme } = useTheme();
-  const themedEdges = useMemo(
-    () => board.edges.map((edge) => withEdgeMarkerColors(edge, resolvedTheme)),
+  const themedEdges = useMemo<CanvasFlowEdge[]>(
+    () =>
+      board.edges.map((edge) => ({
+        ...withEdgeMarkerColors(edge, resolvedTheme),
+        zIndex: EDGE_Z_INDEX,
+      })),
     [board.edges, resolvedTheme],
+  );
+  const layeredNodes = useMemo(
+    () => withElementLayers(board.nodes),
+    [board.nodes],
   );
 
   const selectedBlockNode =
@@ -615,7 +627,7 @@ export function EditorPage() {
               className="relative flex min-w-0 flex-1"
             >
               <AtlasCanvas
-                nodes={board.nodes}
+                nodes={layeredNodes}
                 edges={themedEdges}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
@@ -652,6 +664,7 @@ export function EditorPage() {
                 defaultEdgeOptions={{
                   type: 'labeled',
                   markerEnd: kindToMarker(DEFAULT_MARKER_END),
+                  zIndex: EDGE_Z_INDEX,
                 }}
                 {...toolCanvasProps}
               >

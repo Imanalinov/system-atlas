@@ -501,6 +501,7 @@ export const toUpdatePayload = (
 });
 
 export const fromPublicDetail = (detail: PublicDiagramDetail) => {
+  const publicNodesById = new Map(detail.nodes.map((node) => [node.id, node]));
   const diagram = fromDetail({
     id: '',
     projectId: '',
@@ -524,8 +525,8 @@ export const fromPublicDetail = (detail: PublicDiagramDetail) => {
 
   return {
     ...diagram,
-    nodes: diagram.nodes.map((node, index) => {
-      const publicNode = detail.nodes[index];
+    nodes: diagram.nodes.map((node) => {
+      const publicNode = publicNodesById.get(node.id);
       return node.type === 'diagramNode'
         ? {
             ...node,

@@ -1,6 +1,7 @@
 // Подмодуль diagrams: Отвечает за публичный view-only рендер опубликованной диаграммы без workspace-данных и editor controls.
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ConnectionMode } from '@xyflow/react';
 import { FileQuestion, Hexagon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -13,9 +14,14 @@ import { ShapeNode } from '@/directions/diagrams/canvas/components/nodes/ShapeNo
 import { StickyNode } from '@/directions/diagrams/canvas/components/nodes/StickyNode';
 import { TextNode } from '@/directions/diagrams/canvas/components/nodes/TextNode';
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
+import {
+  EDGE_Z_INDEX,
+  withElementLayers,
+} from '@/directions/diagrams/canvas/config/elementLayers';
 import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
 import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
 import { useTheme } from '@/shared/ui/theme-provider';
+import type { CanvasFlowEdge } from '@/directions/diagrams/core/model/editor';
 
 const nodeTypes = {
   diagramNode: DiagramNode,
@@ -37,15 +43,22 @@ export function PublicDiagramPage() {
     retry: false,
   });
   const diagram = query.data ?? null;
-  const edges = useMemo(
+  const edges = useMemo<CanvasFlowEdge[]>(
     () =>
       (diagram?.edges ?? []).map((edge) =>
-        withEdgeMarkerColors(
-          { ...edge, data: { ...edge.data, editable: false } },
-          resolvedTheme,
-        ),
+        ({
+          ...withEdgeMarkerColors(
+            { ...edge, data: { ...edge.data, editable: false } },
+            resolvedTheme,
+          ),
+          zIndex: EDGE_Z_INDEX,
+        }),
       ),
     [diagram?.edges, resolvedTheme],
+  );
+  const nodes = useMemo(
+    () => withElementLayers(diagram?.nodes ?? []),
+    [diagram?.nodes],
   );
 
   if (query.isPending) {
@@ -93,16 +106,19 @@ export function PublicDiagramPage() {
             <h1 className="truncate text-sm font-semibold">{diagram.title}</h1>
           </header>
           <AtlasCanvas
-            nodes={diagram.nodes}
+            nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
+            connectionMode={ConnectionMode.Loose}
             nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable={false}
             selectionOnDrag={false}
             fitView
             fitViewOptions={{ padding: 0.18 }}
+            defaultEdgeOptions={{ zIndex: EDGE_Z_INDEX }}
+            showControls={false}
             showMiniMap={false}
           />
           <a

@@ -1,8 +1,8 @@
 // Проверяет сохранение и восстановление frame-контейнеров через metadata диаграммы.
 
 import { describe, expect, it } from 'vitest';
-import { fromDetail, toUpdatePayload } from './diagramMapper';
-import type { DiagramDetail } from './editor';
+import { fromDetail, fromPublicDetail, toUpdatePayload } from './diagramMapper';
+import type { DiagramDetail, PublicDiagramDetail } from './editor';
 
 const detail: DiagramDetail = {
   id: 'diagram',
@@ -91,6 +91,81 @@ describe('diagramMapper frames', () => {
     });
     expect(payload.nodes.find((node) => node.id === 'child')?.metadata).toEqual({
       parentId: 'frame',
+    });
+  });
+});
+
+describe('diagramMapper public view', () => {
+  it('keeps connections and preset fallbacks after frames are sorted first', () => {
+    const publicDetail: PublicDiagramDetail = {
+      name: 'Published flow',
+      nodes: [
+        {
+          id: 'block',
+          type: 'service',
+          title: 'Payment API',
+          positionX: 40,
+          positionY: 60,
+          metadata: { parentId: 'frame' },
+          presetIcon: 'server',
+          presetAccent: 'blue',
+        },
+        {
+          id: 'frame',
+          type: 'frame',
+          title: 'Provider',
+          positionX: 0,
+          positionY: 0,
+          metadata: {
+            kind: 'frame',
+            width: 600,
+            height: 360,
+          },
+        },
+        {
+          id: 'external',
+          type: 'external',
+          title: 'Bank',
+          positionX: 720,
+          positionY: 100,
+          presetIcon: 'landmark',
+          presetAccent: 'green',
+        },
+      ],
+      edges: [
+        {
+          id: 'connection',
+          sourceNodeId: 'block',
+          targetNodeId: 'external',
+          label: 'Authorize',
+          metadata: {
+            sourceHandle: 'right',
+            targetHandle: 'left',
+          },
+        },
+      ],
+    };
+
+    const diagram = fromPublicDetail(publicDetail);
+
+    expect(diagram.edges).toHaveLength(1);
+    expect(diagram.edges[0]).toMatchObject({
+      id: 'connection',
+      source: 'block',
+      target: 'external',
+      data: { label: 'Authorize' },
+    });
+    expect(diagram.nodes.find((node) => node.id === 'block')?.data).toMatchObject(
+      {
+        presetIcon: 'server',
+        presetAccent: 'blue',
+      },
+    );
+    expect(
+      diagram.nodes.find((node) => node.id === 'external')?.data,
+    ).toMatchObject({
+      presetIcon: 'landmark',
+      presetAccent: 'green',
     });
   });
 });
