@@ -1669,6 +1669,10 @@ export const DiagramScalarFieldEnum = {
   publicationStatus: 'publicationStatus',
   publicId: 'publicId',
   publishedAt: 'publishedAt',
+  publicShowTitle: 'publicShowTitle',
+  publicAllowPanZoom: 'publicAllowPanZoom',
+  viewCount: 'viewCount',
+  lastViewedAt: 'lastViewedAt',
   previewImage: 'previewImage',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

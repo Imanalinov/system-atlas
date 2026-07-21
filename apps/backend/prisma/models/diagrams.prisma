@@ -10,6 +10,10 @@ model Diagram {
   publicationStatus DiagramPublicationStatus @default(DRAFT)
   publicId           String?                  @unique
   publishedAt       DateTime?
+  publicShowTitle    Boolean                  @default(true)
+  publicAllowPanZoom Boolean                  @default(true)
+  viewCount          Int                      @default(0)
+  lastViewedAt       DateTime?
   // Снапшот-тамбнейл диаграммы (data URL PNG) для preview в карточке проекта.
   previewImage String?             @db.Text
   nodes       DiagramNode[]

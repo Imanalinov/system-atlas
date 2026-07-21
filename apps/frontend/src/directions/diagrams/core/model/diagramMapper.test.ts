@@ -111,6 +111,8 @@ describe('diagramMapper public view', () => {
   it('keeps connections and preset fallbacks after frames are sorted first', () => {
     const publicDetail: PublicDiagramDetail = {
       name: 'Published flow',
+      showTitle: false,
+      allowPanZoom: false,
       nodes: [
         {
           id: 'block',
@@ -161,6 +163,10 @@ describe('diagramMapper public view', () => {
     const diagram = fromPublicDetail(publicDetail);
 
     expect(diagram.edges).toHaveLength(1);
+    expect(diagram).toMatchObject({
+      publicShowTitle: false,
+      publicAllowPanZoom: false,
+    });
     expect(diagram.edges[0]).toMatchObject({
       id: 'connection',
       source: 'block',

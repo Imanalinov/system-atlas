@@ -2,6 +2,7 @@
 
 import { NotFoundException } from '@nestjs/common';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { DiagramsRepository } from '../core/diagrams.repository';
 import { DiagramsService } from '../core/diagrams.service';
 import { PublishingService } from './publishing.service';
@@ -10,13 +11,18 @@ describe('PublishingService', () => {
   const repository = {
     publish: jest.fn(),
     unpublish: jest.fn(),
+    updatePublicationSettings: jest.fn(),
     findPublishedByPublicId: jest.fn(),
+    findPublishedForWorkspace: jest.fn(),
   };
   const diagramsService = {
     assertEditAccess: jest.fn(),
   };
   const projectsService = {
     touch: jest.fn(),
+  };
+  const workspacesService = {
+    assertMembership: jest.fn(),
   };
   let service: PublishingService;
 
@@ -26,6 +32,7 @@ describe('PublishingService', () => {
       repository as unknown as DiagramsRepository,
       diagramsService as unknown as DiagramsService,
       projectsService as unknown as ProjectsService,
+      workspacesService as unknown as WorkspacesService,
     );
   });
 
@@ -76,6 +83,8 @@ describe('PublishingService', () => {
     repository.findPublishedByPublicId.mockResolvedValue({
       name: 'Published',
       description: null,
+      publicShowTitle: true,
+      publicAllowPanZoom: true,
       nodes: [
         {
           id: 'visible',
@@ -125,5 +134,84 @@ describe('PublishingService', () => {
 
     expect(result.nodes.map((node) => node.id)).toEqual(['visible']);
     expect(result.edges.map((edge) => edge.id)).toEqual(['visible-edge']);
+    expect(result).toMatchObject({ showTitle: true, allowPanZoom: true });
+    expect(repository.findPublishedByPublicId).toHaveBeenCalledWith(
+      'a'.repeat(43),
+      true,
+    );
+  });
+
+  it('updates public display settings after edit access check', async () => {
+    diagramsService.assertEditAccess.mockResolvedValue({ projectId: 'project' });
+    repository.updatePublicationSettings.mockResolvedValue({
+      publicationStatus: 'PUBLISHED',
+      publicId: 'public-id',
+      publishedAt: new Date(),
+      publicShowTitle: false,
+      publicAllowPanZoom: false,
+      viewCount: 3,
+      lastViewedAt: new Date(),
+    });
+
+    await expect(
+      service.updateSettings('diagram-id', 'user-id', {
+        showTitle: false,
+        allowPanZoom: false,
+      }),
+    ).resolves.toMatchObject({
+      showTitle: false,
+      allowPanZoom: false,
+      viewCount: 3,
+    });
+  });
+
+  it('does not record an author iframe preview as a view', async () => {
+    repository.findPublishedByPublicId.mockResolvedValue({
+      name: 'Preview',
+      description: null,
+      publicShowTitle: true,
+      publicAllowPanZoom: true,
+      nodes: [],
+      edges: [],
+    });
+
+    await service.findPublished('a'.repeat(43), false);
+
+    expect(repository.findPublishedByPublicId).toHaveBeenCalledWith(
+      'a'.repeat(43),
+      false,
+    );
+  });
+
+  it('lists published diagrams for workspace members', async () => {
+    repository.findPublishedForWorkspace.mockResolvedValue([
+      {
+        id: 'diagram-id',
+        projectId: 'project-id',
+        name: 'Payment flow',
+        project: { name: 'Docs' },
+        publicationStatus: 'PUBLISHED',
+        publicId: 'public-id',
+        publishedAt: new Date(),
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: 12,
+        lastViewedAt: null,
+      },
+    ]);
+
+    await expect(
+      service.findPublishedForWorkspace('workspace-id', 'user-id'),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        id: 'diagram-id',
+        projectName: 'Docs',
+        viewCount: 12,
+      }),
+    ]);
+    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
   });
 });

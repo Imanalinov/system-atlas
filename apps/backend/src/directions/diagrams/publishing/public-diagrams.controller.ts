@@ -1,5 +1,5 @@
 // Подмодуль diagrams: Отвечает только за публичную allowlist-выдачу опубликованных диаграмм без auth.
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -18,7 +18,10 @@ export class PublicDiagramsController {
   @ApiOperation({ summary: 'Get a published diagram by its public id' })
   @ApiOkResponse({ type: PublicDiagramResponseDto })
   @ApiNotFoundResponse({ description: 'Published diagram not found' })
-  findPublished(@Param('publicId') publicId: string) {
-    return this.publishingService.findPublished(publicId);
+  findPublished(
+    @Param('publicId') publicId: string,
+    @Query('preview') preview?: string,
+  ) {
+    return this.publishingService.findPublished(publicId, preview !== '1');
   }
 }

@@ -41,6 +41,14 @@ export const mainRoutes: RouteObject = {
                   }),
                 },
                 {
+                  path: 'published-diagrams',
+                  lazy: async () => ({
+                    Component: (
+                      await import('@/directions/diagrams/publishing/pages/WorkspacePublishedDiagramsPage')
+                    ).WorkspacePublishedDiagramsPage,
+                  }),
+                },
+                {
                   // Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
                   path: 'block-presets',
                   lazy: async () => ({

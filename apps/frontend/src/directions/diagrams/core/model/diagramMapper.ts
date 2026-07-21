@@ -132,6 +132,10 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   publicationStatus: detail.publicationStatus,
   publicId: detail.publicId,
   publishedAt: detail.publishedAt,
+  publicShowTitle: detail.publicShowTitle,
+  publicAllowPanZoom: detail.publicAllowPanZoom,
+  viewCount: detail.viewCount,
+  lastViewedAt: detail.lastViewedAt,
   nodes: detail.nodes.map((node) => {
     const parentId =
       typeof node.metadata?.parentId === 'string'
@@ -572,6 +576,8 @@ export const fromPublicDetail = (detail: PublicDiagramDetail) => {
 
   return {
     ...diagram,
+    publicShowTitle: detail.showTitle ?? true,
+    publicAllowPanZoom: detail.allowPanZoom ?? true,
     nodes: diagram.nodes.map((node) => {
       const publicNode = publicNodesById.get(node.id);
       return node.type === 'diagramNode'

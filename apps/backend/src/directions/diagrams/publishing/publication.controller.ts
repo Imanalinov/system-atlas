@@ -1,6 +1,6 @@
 // Обслуживает защищённые команды публикации диаграммы.
 
-import { Controller, Delete, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -16,6 +16,7 @@ import { RequestUser } from '../../../auth/types/request-user.type';
 import { UuidV7Param } from '../../../common/http/uuid-v7-param.decorator';
 import { DiagramPublicationResponseDto } from '../core/dto/diagram-response.dto';
 import { PublishingService } from './publishing.service';
+import { UpdatePublicationSettingsDto } from './dto/update-publication-settings.dto';
 
 type AuthenticatedRequest = Request & { user: RequestUser };
 
@@ -59,5 +60,20 @@ export class PublicationController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.publishingService.unpublish(diagramId, request.user.id);
+  }
+
+  @Patch()
+  @ApiOperation({ summary: 'Update public diagram display settings' })
+  @ApiOkResponse({ type: DiagramPublicationResponseDto })
+  updateSettings(
+    @UuidV7Param('diagramId') diagramId: string,
+    @Body() body: UpdatePublicationSettingsDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.publishingService.updateSettings(
+      diagramId,
+      request.user.id,
+      body,
+    );
   }
 }

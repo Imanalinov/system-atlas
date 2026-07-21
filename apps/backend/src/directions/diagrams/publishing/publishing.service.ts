@@ -3,6 +3,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { DiagramsRepository } from '../core/diagrams.repository';
 import { DiagramsService } from '../core/diagrams.service';
 import {
@@ -16,6 +17,7 @@ export class PublishingService {
     private readonly diagramsRepository: DiagramsRepository,
     private readonly diagramsService: DiagramsService,
     private readonly projectsService: ProjectsService,
+    private readonly workspacesService: WorkspacesService,
   ) {}
 
   async publish(diagramId: string, userId: string) {
@@ -24,18 +26,14 @@ export class PublishingService {
       userId,
     );
     if (access.publicationStatus === 'PUBLISHED' && access.publicId) {
-      return {
-        publicationStatus: access.publicationStatus,
-        publicId: access.publicId,
-        publishedAt: access.publishedAt,
-      };
+      return this.toPublication(access);
     }
     const publication = await this.diagramsRepository.publish(
       diagramId,
       this.createPublicId(),
     );
     await this.projectsService.touch(access.projectId);
-    return publication;
+    return this.toPublication(publication);
   }
 
   async rotatePublicId(diagramId: string, userId: string) {
@@ -48,7 +46,7 @@ export class PublishingService {
       this.createPublicId(),
     );
     await this.projectsService.touch(access.projectId);
-    return publication;
+    return this.toPublication(publication);
   }
 
   async unpublish(diagramId: string, userId: string) {
@@ -58,16 +56,45 @@ export class PublishingService {
     );
     const publication = await this.diagramsRepository.unpublish(diagramId);
     await this.projectsService.touch(access.projectId);
-    return publication;
+    return this.toPublication(publication);
   }
 
-  async findPublished(publicId: string) {
+  async updateSettings(
+    diagramId: string,
+    userId: string,
+    settings: { showTitle?: boolean; allowPanZoom?: boolean },
+  ) {
+    await this.diagramsService.assertEditAccess(diagramId, userId);
+    const publication = await this.diagramsRepository.updatePublicationSettings(
+      diagramId,
+      settings,
+    );
+    return this.toPublication(publication);
+  }
+
+  async findPublishedForWorkspace(workspaceId: string, userId: string) {
+    await this.workspacesService.assertMembership(workspaceId, userId);
+    const diagrams =
+      await this.diagramsRepository.findPublishedForWorkspace(workspaceId);
+    return diagrams.map((diagram) => ({
+      id: diagram.id,
+      projectId: diagram.projectId,
+      name: diagram.name,
+      projectName: diagram.project.name,
+      ...this.toPublication(diagram),
+    }));
+  }
+
+  async findPublished(publicId: string, recordView = true) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(publicId)) {
       throw new NotFoundException('Published diagram not found');
     }
 
     const diagram =
-      await this.diagramsRepository.findPublishedByPublicId(publicId);
+      await this.diagramsRepository.findPublishedByPublicId(
+        publicId,
+        recordView,
+      );
     if (!diagram) {
       throw new NotFoundException('Published diagram not found');
     }
@@ -106,6 +133,8 @@ export class PublishingService {
     return {
       name: diagram.name,
       description: diagram.description,
+      showTitle: diagram.publicShowTitle,
+      allowPanZoom: diagram.publicAllowPanZoom,
       nodes: visibleNodes.map((node) => ({
         id: node.id,
         presetId: node.presetId,
@@ -130,6 +159,26 @@ export class PublishingService {
 
   private createPublicId() {
     return randomBytes(32).toString('base64url');
+  }
+
+  private toPublication(publication: {
+    publicationStatus: 'DRAFT' | 'PUBLISHED';
+    publicId: string | null;
+    publishedAt: Date | null;
+    publicShowTitle: boolean;
+    publicAllowPanZoom: boolean;
+    viewCount: number;
+    lastViewedAt: Date | null;
+  }) {
+    return {
+      publicationStatus: publication.publicationStatus,
+      publicId: publication.publicId,
+      publishedAt: publication.publishedAt,
+      showTitle: publication.publicShowTitle,
+      allowPanZoom: publication.publicAllowPanZoom,
+      viewCount: publication.viewCount,
+      lastViewedAt: publication.lastViewedAt,
+    };
   }
 
   private isHidden(value: unknown) {

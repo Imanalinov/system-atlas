@@ -69,6 +69,10 @@ export type DiagramDetail = {
   publicationStatus: 'DRAFT' | 'PUBLISHED';
   publicId?: string | null;
   publishedAt?: string | null;
+  publicShowTitle?: boolean;
+  publicAllowPanZoom?: boolean;
+  viewCount?: number;
+  lastViewedAt?: string | null;
   previewImage?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -210,17 +214,27 @@ export type EditorDiagram = {
   publicationStatus?: 'DRAFT' | 'PUBLISHED';
   publicId?: string | null;
   publishedAt?: string | null;
+  publicShowTitle?: boolean;
+  publicAllowPanZoom?: boolean;
+  viewCount?: number;
+  lastViewedAt?: string | null;
 };
 
 export type DiagramPublication = {
   publicationStatus: 'DRAFT' | 'PUBLISHED';
   publicId: string | null;
   publishedAt: string | null;
+  showTitle: boolean;
+  allowPanZoom: boolean;
+  viewCount: number;
+  lastViewedAt: string | null;
 };
 
 export type PublicDiagramDetail = {
   name: string;
   description?: string | null;
+  showTitle?: boolean;
+  allowPanZoom?: boolean;
   nodes: Array<
     Pick<
       DiagramNode,

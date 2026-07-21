@@ -8,6 +8,7 @@ import { BlockPresetsController } from '../../directions/diagrams/block-presets/
 import { DiagramsController } from '../../directions/diagrams/core/diagrams.controller';
 import { PublicDiagramsController } from '../../directions/diagrams/publishing/public-diagrams.controller';
 import { PublicationController } from '../../directions/diagrams/publishing/publication.controller';
+import { WorkspacePublicationsController } from '../../directions/diagrams/publishing/workspace-publications.controller';
 
 describe('resource controller access boundary', () => {
   const protectedControllers = [
@@ -16,6 +17,7 @@ describe('resource controller access boundary', () => {
     WorkspaceInvitationsController,
     DiagramsController,
     PublicationController,
+    WorkspacePublicationsController,
     BlockPresetsController,
   ];
 

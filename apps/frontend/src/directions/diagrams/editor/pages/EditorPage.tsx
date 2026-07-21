@@ -486,11 +486,24 @@ export function EditorPage() {
             publicationStatus: diagramMeta.publicationStatus ?? 'DRAFT',
             publicId: diagramMeta.publicId ?? null,
             publishedAt: diagramMeta.publishedAt ?? null,
+            showTitle: diagramMeta.publicShowTitle ?? true,
+            allowPanZoom: diagramMeta.publicAllowPanZoom ?? true,
+            viewCount: diagramMeta.viewCount ?? 0,
+            lastViewedAt: diagramMeta.lastViewedAt ?? null,
           }}
           open={isPublishOpen}
           onOpenChange={setIsPublishOpen}
           onPublicationChange={(publication) =>
-            setDiagramMeta({ ...diagramMeta, ...publication })
+            setDiagramMeta({
+              ...diagramMeta,
+              publicationStatus: publication.publicationStatus,
+              publicId: publication.publicId,
+              publishedAt: publication.publishedAt,
+              publicShowTitle: publication.showTitle,
+              publicAllowPanZoom: publication.allowPanZoom,
+              viewCount: publication.viewCount,
+              lastViewedAt: publication.lastViewedAt,
+            })
           }
         />
       ) : null}

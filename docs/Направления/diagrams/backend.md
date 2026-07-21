@@ -367,12 +367,15 @@ Frontend-гейты используются только для UX и не сч
 
 ## Diagram publishing
 
-- `Diagram` хранит `publicationStatus: DRAFT | PUBLISHED`, nullable unique `publicId` и `publishedAt`; новая диаграмма всегда `DRAFT`. Миграция — `20260711120000_diagram_publication`.
+- `Diagram` хранит `publicationStatus: DRAFT | PUBLISHED`, nullable unique `publicId`, `publishedAt`, настройки `publicShowTitle`/`publicAllowPanZoom`, агрегаты `viewCount`/`lastViewedAt`; новая диаграмма всегда `DRAFT`. Базовая миграция публикации — `20260711120000_diagram_publication`, настройки и аналитика — `20260721190000_diagram_publication_settings_and_views`.
 - `POST /diagrams/:diagramId/publication` — явно публикует диаграмму; повторный publish идемпотентен и не меняет ссылку.
 - `POST /diagrams/:diagramId/publication/rotate` — выдаёт новый 256-bit base64url `publicId`, старая ссылка перестаёт работать.
 - `DELETE /diagrams/:diagramId/publication` — переводит диаграмму в `DRAFT` и удаляет public identifier.
 - Все три мутации требуют auth и `editDiagrams`; не-участник получает `404`, роль без права — `403`.
+- `PATCH /diagrams/:diagramId/publication` меняет `showTitle`/`allowPanZoom` и также требует `editDiagrams`.
+- `GET /workspaces/:workspaceId/published-diagrams` требует membership (`viewWorkspace`) и возвращает список публикаций с project name, настройками и агрегированной статистикой.
 - `GET /public/diagrams/:publicId` не требует auth, но возвращает только `PUBLISHED` диаграмму и только allowlist-контент canvas. `projectId`, workspace/project metadata, preview и служебные timestamps нод/связей в public response не попадают.
+- Успешная обычная public-загрузка атомарно увеличивает `viewCount` и обновляет `lastViewedAt`. `?preview=1` используется только авторским iframe-preview и не меняет статистику. Идентификаторы, IP, user agent и fingerprint посетителя не хранятся; счётчик lifetime и не сбрасывается при rotation/unpublish.
 - Вложенный `node.metadata`/`edge.metadata` также проходит отдельный public allowlist mapper: публичны только текущие visual keys, `layerOrder` и значения `metadata.fields`; неизвестные будущие или внутренние ключи отбрасываются. Waypoints нормализуются до массива `{ x, y }`. Скрытые элементы фильтруются до маппинга и поэтому не попадают в public response.
 - CSP/frame policy настроена на слое, который отдаёт frontend HTML: production `apps/frontend/nginx.conf` и dev `Caddyfile`. Весь app запрещено встраивать; исключение — public route `/p/*`. App и embed имеют отдельные CSP: оба запрещают сторонние scripts, objects и изменение base URI, а embed дополнительно запрещает form submissions. API не управляет frame-политикой HTML.
 

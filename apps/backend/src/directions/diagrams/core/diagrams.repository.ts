@@ -154,6 +154,10 @@ export class DiagramsRepository {
         publicationStatus: true,
         publicId: true,
         publishedAt: true,
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: true,
+        lastViewedAt: true,
       },
     });
   }
@@ -170,46 +174,114 @@ export class DiagramsRepository {
         publicationStatus: true,
         publicId: true,
         publishedAt: true,
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: true,
+        lastViewedAt: true,
       },
     });
   }
 
-  findPublishedByPublicId(publicId: string) {
-    return this.prisma.diagram.findFirst({
-      where: {
-        publicId,
-        publicationStatus: 'PUBLISHED',
+  updatePublicationSettings(
+    diagramId: string,
+    settings: { showTitle?: boolean; allowPanZoom?: boolean },
+  ) {
+    return this.prisma.diagram.update({
+      where: { id: diagramId },
+      data: {
+        ...(settings.showTitle !== undefined
+          ? { publicShowTitle: settings.showTitle }
+          : {}),
+        ...(settings.allowPanZoom !== undefined
+          ? { publicAllowPanZoom: settings.allowPanZoom }
+          : {}),
       },
       select: {
-        name: true,
-        description: true,
-        nodes: {
-          select: {
-            id: true,
-            presetId: true,
-            type: true,
-            title: true,
-            description: true,
-            positionX: true,
-            positionY: true,
-            metadata: true,
-            preset: {
-              select: {
-                icon: true,
-                accent: true,
+        publicationStatus: true,
+        publicId: true,
+        publishedAt: true,
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: true,
+        lastViewedAt: true,
+      },
+    });
+  }
+
+  findPublishedByPublicId(publicId: string, recordView: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      if (recordView) {
+        const updated = await tx.diagram.updateMany({
+          where: {
+            publicId,
+            publicationStatus: 'PUBLISHED',
+          },
+          data: {
+            viewCount: { increment: 1 },
+            lastViewedAt: new Date(),
+          },
+        });
+        if (updated.count !== 1) return null;
+      }
+
+      return tx.diagram.findFirst({
+        where: { publicId, publicationStatus: 'PUBLISHED' },
+        select: {
+          name: true,
+          description: true,
+          publicShowTitle: true,
+          publicAllowPanZoom: true,
+          nodes: {
+            select: {
+              id: true,
+              presetId: true,
+              type: true,
+              title: true,
+              description: true,
+              positionX: true,
+              positionY: true,
+              metadata: true,
+              preset: {
+                select: {
+                  icon: true,
+                  accent: true,
+                },
               },
             },
           },
-        },
-        edges: {
-          select: {
-            id: true,
-            sourceNodeId: true,
-            targetNodeId: true,
-            label: true,
-            metadata: true,
+          edges: {
+            select: {
+              id: true,
+              sourceNodeId: true,
+              targetNodeId: true,
+              label: true,
+              metadata: true,
+            },
           },
         },
+      });
+    });
+  }
+
+  findPublishedForWorkspace(workspaceId: string) {
+    return this.prisma.diagram.findMany({
+      where: {
+        publicationStatus: 'PUBLISHED',
+        project: { workspaceId },
+      },
+      orderBy: { publishedAt: 'desc' },
+      select: {
+        id: true,
+        projectId: true,
+        name: true,
+        publicationStatus: true,
+        publicId: true,
+        publishedAt: true,
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: true,
+        lastViewedAt: true,
+        project: { select: { name: true } },
       },
     });
   }
@@ -264,6 +336,10 @@ export class DiagramsRepository {
         publicationStatus: true,
         publicId: true,
         publishedAt: true,
+        publicShowTitle: true,
+        publicAllowPanZoom: true,
+        viewCount: true,
+        lastViewedAt: true,
         project: {
           select: {
             workspaceId: true,
@@ -291,6 +367,10 @@ export class DiagramsRepository {
       publicationStatus: diagram.publicationStatus,
       publicId: diagram.publicId,
       publishedAt: diagram.publishedAt,
+      publicShowTitle: diagram.publicShowTitle,
+      publicAllowPanZoom: diagram.publicAllowPanZoom,
+      viewCount: diagram.viewCount,
+      lastViewedAt: diagram.lastViewedAt,
       workspaceId: diagram.project.workspaceId,
       role: diagram.project.workspace.members[0]?.role,
     };

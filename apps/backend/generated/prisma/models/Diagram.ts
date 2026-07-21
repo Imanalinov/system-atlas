@@ -20,8 +20,18 @@ export type DiagramModel = runtime.Types.Result.DefaultSelection<Prisma.$Diagram
 
 export type AggregateDiagram = {
   _count: DiagramCountAggregateOutputType | null
+  _avg: DiagramAvgAggregateOutputType | null
+  _sum: DiagramSumAggregateOutputType | null
   _min: DiagramMinAggregateOutputType | null
   _max: DiagramMaxAggregateOutputType | null
+}
+
+export type DiagramAvgAggregateOutputType = {
+  viewCount: number | null
+}
+
+export type DiagramSumAggregateOutputType = {
+  viewCount: number | null
 }
 
 export type DiagramMinAggregateOutputType = {
@@ -32,6 +42,10 @@ export type DiagramMinAggregateOutputType = {
   publicationStatus: $Enums.DiagramPublicationStatus | null
   publicId: string | null
   publishedAt: Date | null
+  publicShowTitle: boolean | null
+  publicAllowPanZoom: boolean | null
+  viewCount: number | null
+  lastViewedAt: Date | null
   previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -45,6 +59,10 @@ export type DiagramMaxAggregateOutputType = {
   publicationStatus: $Enums.DiagramPublicationStatus | null
   publicId: string | null
   publishedAt: Date | null
+  publicShowTitle: boolean | null
+  publicAllowPanZoom: boolean | null
+  viewCount: number | null
+  lastViewedAt: Date | null
   previewImage: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -58,12 +76,24 @@ export type DiagramCountAggregateOutputType = {
   publicationStatus: number
   publicId: number
   publishedAt: number
+  publicShowTitle: number
+  publicAllowPanZoom: number
+  viewCount: number
+  lastViewedAt: number
   previewImage: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type DiagramAvgAggregateInputType = {
+  viewCount?: true
+}
+
+export type DiagramSumAggregateInputType = {
+  viewCount?: true
+}
 
 export type DiagramMinAggregateInputType = {
   id?: true
@@ -73,6 +103,10 @@ export type DiagramMinAggregateInputType = {
   publicationStatus?: true
   publicId?: true
   publishedAt?: true
+  publicShowTitle?: true
+  publicAllowPanZoom?: true
+  viewCount?: true
+  lastViewedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -86,6 +120,10 @@ export type DiagramMaxAggregateInputType = {
   publicationStatus?: true
   publicId?: true
   publishedAt?: true
+  publicShowTitle?: true
+  publicAllowPanZoom?: true
+  viewCount?: true
+  lastViewedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +137,10 @@ export type DiagramCountAggregateInputType = {
   publicationStatus?: true
   publicId?: true
   publishedAt?: true
+  publicShowTitle?: true
+  publicAllowPanZoom?: true
+  viewCount?: true
+  lastViewedAt?: true
   previewImage?: true
   createdAt?: true
   updatedAt?: true
@@ -112,25 +154,25 @@ export type DiagramAggregateArgs<ExtArgs extends runtime.Types.Extensions.Intern
   where?: Prisma.DiagramWhereInput
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-   * 
+   *
    * Determine the order of Diagrams to fetch.
    */
   orderBy?: Prisma.DiagramOrderByWithRelationInput | Prisma.DiagramOrderByWithRelationInput[]
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-   * 
+   *
    * Sets the start position
    */
   cursor?: Prisma.DiagramWhereUniqueInput
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-   * 
+   *
    * Take `±n` Diagrams from the position of the cursor.
    */
   take?: number
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-   * 
+   *
    * Skip the first `n` Diagrams.
    */
   skip?: number
@@ -143,6 +185,18 @@ export type DiagramAggregateArgs<ExtArgs extends runtime.Types.Extensions.Intern
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: DiagramAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+  **/
+  _sum?: DiagramSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
   **/
   _min?: DiagramMinAggregateInputType
@@ -173,6 +227,8 @@ export type DiagramGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   _count?: DiagramCountAggregateInputType | true
+  _avg?: DiagramAvgAggregateInputType
+  _sum?: DiagramSumAggregateInputType
   _min?: DiagramMinAggregateInputType
   _max?: DiagramMaxAggregateInputType
 }
@@ -185,10 +241,16 @@ export type DiagramGroupByOutputType = {
   publicationStatus: $Enums.DiagramPublicationStatus
   publicId: string | null
   publishedAt: Date | null
+  publicShowTitle: boolean
+  publicAllowPanZoom: boolean
+  viewCount: number
+  lastViewedAt: Date | null
   previewImage: string | null
   createdAt: Date
   updatedAt: Date
   _count: DiagramCountAggregateOutputType | null
+  _avg: DiagramAvgAggregateOutputType | null
+  _sum: DiagramSumAggregateOutputType | null
   _min: DiagramMinAggregateOutputType | null
   _max: DiagramMaxAggregateOutputType | null
 }
@@ -219,6 +281,10 @@ export type DiagramWhereInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
   publicId?: Prisma.StringNullableFilter<"Diagram"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
+  publicShowTitle?: Prisma.BoolFilter<"Diagram"> | boolean
+  publicAllowPanZoom?: Prisma.BoolFilter<"Diagram"> | boolean
+  viewCount?: Prisma.IntFilter<"Diagram"> | number
+  lastViewedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -236,6 +302,10 @@ export type DiagramOrderByWithRelationInput = {
   publicationStatus?: Prisma.SortOrder
   publicId?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  publicShowTitle?: Prisma.SortOrder
+  publicAllowPanZoom?: Prisma.SortOrder
+  viewCount?: Prisma.SortOrder
+  lastViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -256,6 +326,10 @@ export type DiagramWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringNullableFilter<"Diagram"> | string | null
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
+  publicShowTitle?: Prisma.BoolFilter<"Diagram"> | boolean
+  publicAllowPanZoom?: Prisma.BoolFilter<"Diagram"> | boolean
+  viewCount?: Prisma.IntFilter<"Diagram"> | number
+  lastViewedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -273,12 +347,18 @@ export type DiagramOrderByWithAggregationInput = {
   publicationStatus?: Prisma.SortOrder
   publicId?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  publicShowTitle?: Prisma.SortOrder
+  publicAllowPanZoom?: Prisma.SortOrder
+  viewCount?: Prisma.SortOrder
+  lastViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   previewImage?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DiagramCountOrderByAggregateInput
+  _avg?: Prisma.DiagramAvgOrderByAggregateInput
   _max?: Prisma.DiagramMaxOrderByAggregateInput
   _min?: Prisma.DiagramMinOrderByAggregateInput
+  _sum?: Prisma.DiagramSumOrderByAggregateInput
 }
 
 export type DiagramScalarWhereWithAggregatesInput = {
@@ -292,6 +372,10 @@ export type DiagramScalarWhereWithAggregatesInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusWithAggregatesFilter<"Diagram"> | $Enums.DiagramPublicationStatus
   publicId?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Diagram"> | Date | string | null
+  publicShowTitle?: Prisma.BoolWithAggregatesFilter<"Diagram"> | boolean
+  publicAllowPanZoom?: Prisma.BoolWithAggregatesFilter<"Diagram"> | boolean
+  viewCount?: Prisma.IntWithAggregatesFilter<"Diagram"> | number
+  lastViewedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableWithAggregatesFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Diagram"> | Date | string
@@ -304,6 +388,10 @@ export type DiagramCreateInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -321,6 +409,10 @@ export type DiagramUncheckedCreateInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -336,6 +428,10 @@ export type DiagramUpdateInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -353,6 +449,10 @@ export type DiagramUncheckedUpdateInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -369,6 +469,10 @@ export type DiagramCreateManyInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -381,6 +485,10 @@ export type DiagramUpdateManyMutationInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -394,6 +502,10 @@ export type DiagramUncheckedUpdateManyInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -417,9 +529,17 @@ export type DiagramCountOrderByAggregateInput = {
   publicationStatus?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  publicShowTitle?: Prisma.SortOrder
+  publicAllowPanZoom?: Prisma.SortOrder
+  viewCount?: Prisma.SortOrder
+  lastViewedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type DiagramAvgOrderByAggregateInput = {
+  viewCount?: Prisma.SortOrder
 }
 
 export type DiagramMaxOrderByAggregateInput = {
@@ -430,6 +550,10 @@ export type DiagramMaxOrderByAggregateInput = {
   publicationStatus?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  publicShowTitle?: Prisma.SortOrder
+  publicAllowPanZoom?: Prisma.SortOrder
+  viewCount?: Prisma.SortOrder
+  lastViewedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -443,9 +567,17 @@ export type DiagramMinOrderByAggregateInput = {
   publicationStatus?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  publicShowTitle?: Prisma.SortOrder
+  publicAllowPanZoom?: Prisma.SortOrder
+  viewCount?: Prisma.SortOrder
+  lastViewedAt?: Prisma.SortOrder
   previewImage?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type DiagramSumOrderByAggregateInput = {
+  viewCount?: Prisma.SortOrder
 }
 
 export type DiagramScalarRelationFilter = {
@@ -548,6 +680,10 @@ export type DiagramCreateWithoutProjectInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -563,6 +699,10 @@ export type DiagramUncheckedCreateWithoutProjectInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -608,6 +748,10 @@ export type DiagramScalarWhereInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFilter<"Diagram"> | $Enums.DiagramPublicationStatus
   publicId?: Prisma.StringNullableFilter<"Diagram"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
+  publicShowTitle?: Prisma.BoolFilter<"Diagram"> | boolean
+  publicAllowPanZoom?: Prisma.BoolFilter<"Diagram"> | boolean
+  viewCount?: Prisma.IntFilter<"Diagram"> | number
+  lastViewedAt?: Prisma.DateTimeNullableFilter<"Diagram"> | Date | string | null
   previewImage?: Prisma.StringNullableFilter<"Diagram"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Diagram"> | Date | string
@@ -620,6 +764,10 @@ export type DiagramCreateWithoutNodesInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -636,6 +784,10 @@ export type DiagramUncheckedCreateWithoutNodesInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -666,6 +818,10 @@ export type DiagramUpdateWithoutNodesInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -682,6 +838,10 @@ export type DiagramUncheckedUpdateWithoutNodesInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -696,6 +856,10 @@ export type DiagramCreateWithoutEdgesInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -712,6 +876,10 @@ export type DiagramUncheckedCreateWithoutEdgesInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -742,6 +910,10 @@ export type DiagramUpdateWithoutEdgesInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -758,6 +930,10 @@ export type DiagramUncheckedUpdateWithoutEdgesInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -772,6 +948,10 @@ export type DiagramCreateWithoutLayoutInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -788,6 +968,10 @@ export type DiagramUncheckedCreateWithoutLayoutInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -818,6 +1002,10 @@ export type DiagramUpdateWithoutLayoutInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -834,6 +1022,10 @@ export type DiagramUncheckedUpdateWithoutLayoutInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -848,6 +1040,10 @@ export type DiagramCreateManyProjectInput = {
   publicationStatus?: $Enums.DiagramPublicationStatus
   publicId?: string | null
   publishedAt?: Date | string | null
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: number
+  lastViewedAt?: Date | string | null
   previewImage?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -860,6 +1056,10 @@ export type DiagramUpdateWithoutProjectInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -875,6 +1075,10 @@ export type DiagramUncheckedUpdateWithoutProjectInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -890,6 +1094,10 @@ export type DiagramUncheckedUpdateManyWithoutProjectInput = {
   publicationStatus?: Prisma.EnumDiagramPublicationStatusFieldUpdateOperationsInput | $Enums.DiagramPublicationStatus
   publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publicShowTitle?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicAllowPanZoom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  viewCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   previewImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -943,6 +1151,10 @@ export type DiagramSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   publicationStatus?: boolean
   publicId?: boolean
   publishedAt?: boolean
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: boolean
+  lastViewedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -961,6 +1173,10 @@ export type DiagramSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   publicationStatus?: boolean
   publicId?: boolean
   publishedAt?: boolean
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: boolean
+  lastViewedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -975,6 +1191,10 @@ export type DiagramSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   publicationStatus?: boolean
   publicId?: boolean
   publishedAt?: boolean
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: boolean
+  lastViewedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -989,12 +1209,16 @@ export type DiagramSelectScalar = {
   publicationStatus?: boolean
   publicId?: boolean
   publishedAt?: boolean
+  publicShowTitle?: boolean
+  publicAllowPanZoom?: boolean
+  viewCount?: boolean
+  lastViewedAt?: boolean
   previewImage?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "publicationStatus" | "publicId" | "publishedAt" | "previewImage" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
+export type DiagramOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "description" | "publicationStatus" | "publicId" | "publishedAt" | "publicShowTitle" | "publicAllowPanZoom" | "viewCount" | "lastViewedAt" | "previewImage" | "createdAt" | "updatedAt", ExtArgs["result"]["diagram"]>
 export type DiagramInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   nodes?: boolean | Prisma.Diagram$nodesArgs<ExtArgs>
@@ -1025,6 +1249,10 @@ export type $DiagramPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     publicationStatus: $Enums.DiagramPublicationStatus
     publicId: string | null
     publishedAt: Date | null
+    publicShowTitle: boolean
+    publicAllowPanZoom: boolean
+    viewCount: number
+    lastViewedAt: Date | null
     previewImage: string | null
     createdAt: Date
     updatedAt: Date
@@ -1462,6 +1690,10 @@ export interface DiagramFieldRefs {
   readonly publicationStatus: Prisma.FieldRef<"Diagram", 'DiagramPublicationStatus'>
   readonly publicId: Prisma.FieldRef<"Diagram", 'String'>
   readonly publishedAt: Prisma.FieldRef<"Diagram", 'DateTime'>
+  readonly publicShowTitle: Prisma.FieldRef<"Diagram", 'Boolean'>
+  readonly publicAllowPanZoom: Prisma.FieldRef<"Diagram", 'Boolean'>
+  readonly viewCount: Prisma.FieldRef<"Diagram", 'Int'>
+  readonly lastViewedAt: Prisma.FieldRef<"Diagram", 'DateTime'>
   readonly previewImage: Prisma.FieldRef<"Diagram", 'String'>
   readonly createdAt: Prisma.FieldRef<"Diagram", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Diagram", 'DateTime'>

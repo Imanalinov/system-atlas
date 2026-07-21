@@ -3,6 +3,7 @@
 import {
   Boxes,
   FolderKanban,
+  Globe2,
   Hexagon,
   LogOut,
   Pencil,
@@ -283,6 +284,12 @@ export function MainOutlet() {
           <nav className="grid gap-1">
             <NavItem to={`/main/workspaces/${selectedWorkspace.id}/projects`} icon={FolderKanban}>
               {t('nav.projects')}
+            </NavItem>
+            <NavItem
+              to={`/main/workspaces/${selectedWorkspace.id}/settings/published-diagrams`}
+              icon={Globe2}
+            >
+              {t('nav.publishedDiagrams')}
             </NavItem>
             {canCreateDiagram(selectedWorkspace.role) ? (
               <NavItem

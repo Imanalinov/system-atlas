@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ConnectionMode } from '@xyflow/react';
 import { FileQuestion, Hexagon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { getPublicDiagram } from '../api/publicDiagram';
 import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';
@@ -36,12 +36,16 @@ const edgeTypes = { labeled: LabeledEdge };
 export function PublicDiagramPage() {
   const { t } = useTranslation('diagrams');
   const { publicId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const preview = searchParams.get('preview') === '1';
   const { resolvedTheme } = useTheme();
   const query = useQuery({
-    queryKey: ['public-diagram', publicId],
-    queryFn: () => getPublicDiagram(publicId),
+    queryKey: ['public-diagram', publicId, preview],
+    queryFn: () => getPublicDiagram(publicId, preview),
     enabled: Boolean(publicId),
     retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
   });
   const diagram = query.data ?? null;
   const edges = useMemo<CanvasFlowEdge[]>(
@@ -103,9 +107,13 @@ export function PublicDiagramPage() {
     <EditableProvider value={false}>
       <PresetsProvider value={new Map()}>
         <main className="bg-background flex h-dvh min-h-0 flex-col">
-          <header className="flex shrink-0 items-center gap-3 border-b px-3 py-2.5 sm:px-4 sm:py-3">
-            <h1 className="truncate text-sm font-semibold">{diagram.title}</h1>
-          </header>
+          {diagram.publicShowTitle ? (
+            <header className="flex shrink-0 items-center gap-3 border-b px-3 py-2.5 sm:px-4 sm:py-3">
+              <h1 className="truncate text-sm font-semibold">
+                {diagram.title}
+              </h1>
+            </header>
+          ) : null}
           <AtlasCanvas
             nodes={nodes}
             edges={edges}
@@ -116,6 +124,14 @@ export function PublicDiagramPage() {
             nodesConnectable={false}
             elementsSelectable={false}
             selectionOnDrag={false}
+            panOnScroll={diagram.publicAllowPanZoom}
+            panOnDrag={diagram.publicAllowPanZoom ? [1, 2] : false}
+            panActivationKeyCode={
+              diagram.publicAllowPanZoom ? 'Space' : null
+            }
+            zoomOnPinch={diagram.publicAllowPanZoom}
+            zoomOnScroll={false}
+            zoomOnDoubleClick={false}
             fitView
             fitViewOptions={{ padding: 0.18 }}
             defaultEdgeOptions={{ zIndex: EDGE_Z_INDEX }}

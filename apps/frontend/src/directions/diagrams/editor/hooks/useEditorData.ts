@@ -27,6 +27,10 @@ export type DiagramMeta = Pick<
   | 'publicationStatus'
   | 'publicId'
   | 'publishedAt'
+  | 'publicShowTitle'
+  | 'publicAllowPanZoom'
+  | 'viewCount'
+  | 'lastViewedAt'
 >;
 
 export type AccessMeta = {

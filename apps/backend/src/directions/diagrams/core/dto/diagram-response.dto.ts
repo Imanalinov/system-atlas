@@ -164,6 +164,32 @@ export class DiagramPublicationResponseDto {
 
   @ApiPropertyOptional({ format: 'date-time', nullable: true })
   publishedAt: Date | null;
+
+  @ApiProperty()
+  showTitle: boolean;
+
+  @ApiProperty()
+  allowPanZoom: boolean;
+
+  @ApiProperty()
+  viewCount: number;
+
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  lastViewedAt: Date | null;
+}
+
+export class PublishedDiagramResponseDto extends DiagramPublicationResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid' })
+  projectId: string;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty()
+  projectName: string;
 }
 
 export class PublicDiagramNodeResponseDto {
@@ -229,6 +255,12 @@ export class PublicDiagramResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   description?: string | null;
+
+  @ApiProperty()
+  showTitle: boolean;
+
+  @ApiProperty()
+  allowPanZoom: boolean;
 
   @ApiProperty({ type: [PublicDiagramNodeResponseDto] })
   nodes: PublicDiagramNodeResponseDto[];

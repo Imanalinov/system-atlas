@@ -17,6 +17,7 @@ import {
   publishDiagram,
   rotateDiagramPublicId,
   unpublishDiagram,
+  updateDiagramPublicationSettings,
 } from '../api/publication';
 import type { DiagramPublication } from '@/directions/diagrams/core/model/editor';
 
@@ -66,6 +67,9 @@ export function PublishDialog({
 
   const published =
     publication.publicationStatus === 'PUBLISHED' && Boolean(publicUrl);
+  const lastViewed = publication.lastViewedAt
+    ? new Date(publication.lastViewedAt).toLocaleString()
+    : t('publication.neverViewed');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -83,10 +87,67 @@ export function PublishDialog({
           <div className="grid gap-4">
             <div className="bg-muted/30 overflow-hidden rounded-lg border">
               <iframe
-                src={publicUrl}
+                key={`${publication.showTitle}-${publication.allowPanZoom}`}
+                src={`${publicUrl}?preview=1`}
                 title={t('publication.previewTitle')}
                 className="h-72 w-full bg-background"
               />
+            </div>
+            <div className="grid gap-3 rounded-lg border p-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-muted-foreground text-xs">
+                    {t('publication.views')}
+                  </p>
+                  <p className="text-lg font-semibold">
+                    {publication.viewCount}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">
+                    {t('publication.lastViewed')}
+                  </p>
+                  <p className="text-sm font-medium">{lastViewed}</p>
+                </div>
+              </div>
+              <div className="border-t pt-3">
+                <p className="mb-2 text-sm font-medium">
+                  {t('publication.viewerSettings')}
+                </p>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={publication.showTitle}
+                    disabled={pending}
+                    onChange={(event) =>
+                      run(() =>
+                        updateDiagramPublicationSettings(diagramId, {
+                          showTitle: event.target.checked,
+                        }),
+                      )
+                    }
+                  />
+                  {t('publication.showTitle')}
+                </label>
+                <label className="mt-2 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={publication.allowPanZoom}
+                    disabled={pending}
+                    onChange={(event) =>
+                      run(() =>
+                        updateDiagramPublicationSettings(diagramId, {
+                          allowPanZoom: event.target.checked,
+                        }),
+                      )
+                    }
+                  />
+                  {t('publication.allowPanZoom')}
+                </label>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                {t('publication.analyticsPrivacy')}
+              </p>
             </div>
             <div className="grid gap-2">
               <span className="text-sm font-medium">

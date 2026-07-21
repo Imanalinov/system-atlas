@@ -522,10 +522,11 @@ React Flow как слой рендера:
 ## Публикация и public view
 
 - В шапке сохранённой редактируемой диаграммы есть явная кнопка `Publish`; `VIEWER` не видит publish controls.
-- `publishing/components/PublishDialog.tsx` предупреждает о пубичности, показывает public URL и iframe-сниппет, копирует их, открывает public view, ротирует ссылку и снимает диаграмму с публикации.
+- `publishing/components/PublishDialog.tsx` предупреждает о публичности, показывает public URL, iframe-сниппет, общий счётчик/последний просмотр, копирует ссылки, открывает public view, меняет видимость заголовка и pan/zoom, ротирует ссылку и снимает диаграмму с публикации.
 - Пубичный route `/p/:publicId` живёт вне `RequireAuth`, лениво грузит React Flow и рисует тот же canvas в view-only режиме с `fitView`, без editor panels и workspace-метаданных.
 - В public view есть loading и общее unavailable-состояние для invalid/unpublished ссылки, а также Free-plan branding справа снизу.
-- Publish-диалог показывает живой iframe-preview. Production nginx и dev Caddy запрещают встраивание всего app через `frame-ancestors 'none'` + `X-Frame-Options: DENY`, но для `/p/*` выдают `frame-ancestors *` без `X-Frame-Options`. Mobile QA остаётся открытым пунктом [launch-plan.md](launch-plan.md).
+- Publish-диалог показывает живой iframe-preview с query `preview=1`, поэтому авторский preview не увеличивает аналитику. Обычный public viewer отключает автоматический refetch при focus и считает один просмотр на загрузку страницы. Production nginx и dev Caddy запрещают встраивание всего app через `frame-ancestors 'none'` + `X-Frame-Options: DENY`, но для `/p/*` выдают `frame-ancestors *` без `X-Frame-Options`. Mobile QA остаётся открытым пунктом [launch-plan.md](launch-plan.md).
+- Страница `/main/workspaces/:workspaceId/settings/published-diagrams` доступна всем участникам workspace и показывает опубликованные диаграммы, project, public settings, дату публикации, `viewCount` и `lastViewedAt`; изменения выполняются из редактора только ролью с `editDiagrams`.
 
 ---
 
