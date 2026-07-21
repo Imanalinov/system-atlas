@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
 import {
   alignNodes,
+  arrangeFlowNodes,
   distributeNodes,
   equalizeNodeSizes,
   snapNodePosition,
 } from './nodeLayout';
+import type { CanvasFlowEdge } from '@/directions/diagrams/core/model/editor';
 
 const node = (
   id: string,
@@ -22,6 +24,14 @@ const node = (
   width,
   height,
   data: { type: 'service', title: id },
+});
+
+const edge = (id: string, source: string, target: string): CanvasFlowEdge => ({
+  id,
+  type: 'labeled',
+  source,
+  target,
+  data: {},
 });
 
 describe('nodeLayout', () => {
@@ -100,5 +110,38 @@ describe('nodeLayout', () => {
       first,
       second,
     ]);
+  });
+
+  it('arranges a branching flow in left-to-right layers', () => {
+    const result = arrangeFlowNodes(
+      [
+        node('source', 20, 100),
+        node('success', 400, 0),
+        node('failure', 350, 250),
+      ],
+      [
+        edge('e1', 'source', 'success'),
+        edge('e2', 'source', 'failure'),
+      ],
+      ['source', 'success', 'failure'],
+    );
+    const source = result.find((item) => item.id === 'source')!;
+    const success = result.find((item) => item.id === 'success')!;
+    const failure = result.find((item) => item.id === 'failure')!;
+
+    expect(success.position.x).toBeGreaterThan(source.position.x);
+    expect(failure.position.x).toBe(success.position.x);
+    expect(failure.position.y).toBeGreaterThan(success.position.y);
+  });
+
+  it('arranges an unconnected selection into a horizontal row', () => {
+    const result = arrangeFlowNodes(
+      [node('a', 0, 0), node('b', 20, 200)],
+      [],
+      ['a', 'b'],
+    );
+
+    expect(result[1]?.position.x).toBeGreaterThan(result[0]?.position.x ?? 0);
+    expect(result[1]?.position.y).toBe(result[0]?.position.y);
   });
 });

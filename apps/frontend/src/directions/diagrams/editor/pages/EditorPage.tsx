@@ -678,6 +678,7 @@ export function EditorPage() {
               isGroupSelection={board.isGroupSelection}
               canAlignSelection={board.canAlignSelection}
               canDistributeSelection={board.canDistributeSelection}
+              canArrangeFlowSelection={board.canArrangeFlowSelection}
               selectedNode={board.selectedNode}
               selectedEdge={board.selectedEdge}
               selectedPreset={selectedPreset}
@@ -690,6 +691,7 @@ export function EditorPage() {
               onAlignSelected={board.alignSelectedNodes}
               onDistributeSelected={board.distributeSelectedNodes}
               onEqualizeSelected={board.equalizeSelectedNodeSizes}
+              onArrangeSelectedFlow={board.arrangeSelectedFlow}
               onUpdateEdgeLabel={board.updateSelectedEdgeLabel}
               onPatchEdge={board.patchSelectedEdge}
               onPatchEdgeData={board.patchSelectedEdgeData}

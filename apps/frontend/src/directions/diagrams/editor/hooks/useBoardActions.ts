@@ -44,6 +44,8 @@ import {
 import { useFlowActions } from './useFlowActions';
 import {
   alignNodes,
+  arrangeFlowNodes,
+  canArrangeFlowNodes,
   canLayoutNodes,
   distributeNodes,
   equalizeNodeSizes,
@@ -71,6 +73,7 @@ export function useBoardActions(editable: boolean) {
   const isGroupSelection = totalSelected > 1;
   const canAlignSelection = canLayoutNodes(nodes, selectedNodeIds);
   const canDistributeSelection = canLayoutNodes(nodes, selectedNodeIds, 3);
+  const canArrangeFlowSelection = canArrangeFlowNodes(nodes, selectedNodeIds);
   const selectedNodeId =
     totalSelected === 1 && selectedNodeIds.length === 1
       ? selectedNodeIds[0]
@@ -341,6 +344,14 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
+  const arrangeSelectedFlow = () => {
+    if (!canArrangeFlowSelection) return;
+    takeSnapshot();
+    setNodes((current) =>
+      arrangeFlowNodes(current, edges, selectedNodeIds),
+    );
+  };
+
   const updateSelectedEdgeLabel = (label: string) => {
     if (!selectedEdgeId) return;
     setEdges((current) =>
@@ -579,6 +590,7 @@ export function useBoardActions(editable: boolean) {
     isGroupSelection,
     canAlignSelection,
     canDistributeSelection,
+    canArrangeFlowSelection,
     selectedNodeId,
     selectedEdgeId,
     selectedNode,
@@ -599,6 +611,7 @@ export function useBoardActions(editable: boolean) {
     alignSelectedNodes,
     distributeSelectedNodes,
     equalizeSelectedNodeSizes,
+    arrangeSelectedFlow,
     updateSelectedEdgeLabel,
     selectOnlyNode,
     selectOnlyEdge,

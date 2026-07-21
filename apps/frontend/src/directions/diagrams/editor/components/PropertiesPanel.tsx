@@ -67,6 +67,7 @@ type PropertiesPanelProps = {
   isGroupSelection: boolean;
   canAlignSelection: boolean;
   canDistributeSelection: boolean;
+  canArrangeFlowSelection: boolean;
   selectedNode?: CanvasFlowNode;
   selectedEdge?: CanvasFlowEdge;
   selectedPreset?: BlockPreset;
@@ -79,6 +80,7 @@ type PropertiesPanelProps = {
   onAlignSelected: (action: NodeAlignAction) => void;
   onDistributeSelected: (axis: NodeDistributeAxis) => void;
   onEqualizeSelected: (dimension: NodeEqualSize) => void;
+  onArrangeSelectedFlow: () => void;
   onUpdateEdgeLabel: (label: string) => void;
   onPatchEdge: (patch: Partial<CanvasFlowEdge>) => void;
   onPatchEdgeData: (patch: Partial<CanvasEdgeData>) => void;
@@ -94,6 +96,7 @@ export function PropertiesPanel({
   isGroupSelection,
   canAlignSelection,
   canDistributeSelection,
+  canArrangeFlowSelection,
   selectedNode,
   selectedEdge,
   selectedPreset,
@@ -106,6 +109,7 @@ export function PropertiesPanel({
   onAlignSelected,
   onDistributeSelected,
   onEqualizeSelected,
+  onArrangeSelectedFlow,
   onUpdateEdgeLabel,
   onPatchEdge,
   onPatchEdgeData,
@@ -169,6 +173,15 @@ export function PropertiesPanel({
           <p className="text-muted-foreground text-sm">
             {t('editor.selectedCount', { count: totalSelected })}
           </p>
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            disabled={!editable || !canArrangeFlowSelection}
+            onClick={onArrangeSelectedFlow}
+          >
+            {t('editor.arrangeFlow')}
+          </Button>
           <div className="grid gap-2">
             <Label>{t('editor.layoutAlign')}</Label>
             <div className="grid grid-cols-3 gap-1.5">

@@ -328,6 +328,7 @@ export const ru: typeof en = {
       frameLaneName: 'Название полосы {{number}}',
       frameResizeLanesHint: 'Перетащите разделитель на полотне, чтобы изменить размеры.',
       layoutAlign: 'Выровнять',
+      arrangeFlow: 'Разложить flow',
       alignLeft: 'Слева',
       alignCenter: 'Центр',
       alignRight: 'Справа',

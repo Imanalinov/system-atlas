@@ -1,6 +1,9 @@
 // Подмодуль diagrams: Чистая геометрия magnetic snapping и групповой компоновки нод.
 
-import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+} from '@/directions/diagrams/core/model/editor';
 
 export type NodeAlignAction =
   | 'left'
@@ -217,4 +220,151 @@ export function equalizeNodeSizes(
   return nodes.map((node) =>
     selectedSet.has(node.id) ? { ...node, [dimension]: target } : node,
   ) as CanvasFlowNode[];
+}
+
+const FLOW_COLUMN_GAP = 120;
+const FLOW_ROW_GAP = 72;
+
+const arrangeableSelection = (
+  nodes: CanvasFlowNode[],
+  selectedIds: string[],
+) => {
+  const ids = new Set(selectedIds);
+  const selected = nodes.filter(
+    (node) => ids.has(node.id) && node.type !== 'frameNode',
+  );
+  if (selected.length < 2) return [];
+  const parentId = selected[0]?.parentId;
+  return selected.every((node) => node.parentId === parentId) ? selected : [];
+};
+
+export const canArrangeFlowNodes = (
+  nodes: CanvasFlowNode[],
+  selectedIds: string[],
+) => arrangeableSelection(nodes, selectedIds).length >= 2;
+
+// Небольшой layered layout для MVP: связи задают колонки, ветки внутри колонки идут по вертикали.
+export function arrangeFlowNodes(
+  nodes: CanvasFlowNode[],
+  edges: CanvasFlowEdge[],
+  selectedIds: string[],
+): CanvasFlowNode[] {
+  const selected = arrangeableSelection(nodes, selectedIds);
+  if (selected.length < 2) return nodes;
+  const ids = new Set(selected.map((node) => node.id));
+  const flowEdges = edges.filter(
+    (edge) => ids.has(edge.source) && ids.has(edge.target),
+  );
+  const minX = Math.min(...selected.map((node) => node.position.x));
+  const minY = Math.min(...selected.map((node) => node.position.y));
+  const maxY = Math.max(
+    ...selected.map((node) => node.position.y + nodeSize(node).height),
+  );
+  const centerY = (minY + maxY) / 2;
+
+  // Без связей даём предсказуемый горизонтальный ряд в текущем визуальном порядке.
+  if (flowEdges.length === 0) {
+    const sorted = [...selected].sort(
+      (left, right) =>
+        left.position.x - right.position.x ||
+        left.position.y - right.position.y,
+    );
+    let cursor = minX;
+    const positions = new Map<string, { x: number; y: number }>();
+    for (const node of sorted) {
+      const size = nodeSize(node);
+      positions.set(node.id, {
+        x: cursor,
+        y: centerY - size.height / 2,
+      });
+      cursor += size.width + FLOW_COLUMN_GAP;
+    }
+    return nodes.map((node) =>
+      positions.has(node.id)
+        ? { ...node, position: positions.get(node.id)! }
+        : node,
+    );
+  }
+
+  const indegree = new Map(selected.map((node) => [node.id, 0]));
+  const outgoing = new Map(selected.map((node) => [node.id, [] as string[]]));
+  for (const edge of flowEdges) {
+    outgoing.get(edge.source)?.push(edge.target);
+    indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1);
+  }
+  const byCurrentPosition = (leftId: string, rightId: string) => {
+    const left = selected.find((node) => node.id === leftId)!;
+    const right = selected.find((node) => node.id === rightId)!;
+    return (
+      left.position.x - right.position.x || left.position.y - right.position.y
+    );
+  };
+  const queue = selected
+    .filter((node) => indegree.get(node.id) === 0)
+    .map((node) => node.id)
+    .sort(byCurrentPosition);
+  const depth = new Map(selected.map((node) => [node.id, 0]));
+  const processed = new Set<string>();
+
+  while (queue.length > 0) {
+    const source = queue.shift()!;
+    processed.add(source);
+    for (const target of outgoing.get(source) ?? []) {
+      depth.set(
+        target,
+        Math.max(depth.get(target) ?? 0, (depth.get(source) ?? 0) + 1),
+      );
+      const nextIndegree = (indegree.get(target) ?? 1) - 1;
+      indegree.set(target, nextIndegree);
+      if (nextIndegree === 0) {
+        queue.push(target);
+        queue.sort(byCurrentPosition);
+      }
+    }
+  }
+
+  // Циклы (часто request/response между теми же блоками) сохраняют текущий порядок слева направо.
+  const cyclic = selected
+    .filter((node) => !processed.has(node.id))
+    .sort((left, right) => byCurrentPosition(left.id, right.id));
+  const deepest = Math.max(0, ...depth.values());
+  cyclic.forEach((node, index) => depth.set(node.id, deepest + index));
+
+  const layers = new Map<number, CanvasFlowNode[]>();
+  for (const node of selected) {
+    const layer = depth.get(node.id) ?? 0;
+    layers.set(layer, [...(layers.get(layer) ?? []), node]);
+  }
+  const layerEntries = [...layers.entries()].sort(
+    ([left], [right]) => left - right,
+  );
+  const positions = new Map<string, { x: number; y: number }>();
+  let x = minX;
+  for (const [, layerNodes] of layerEntries) {
+    layerNodes.sort(
+      (left, right) => left.position.y - right.position.y,
+    );
+    const layerWidth = Math.max(
+      ...layerNodes.map((node) => nodeSize(node).width),
+    );
+    const layerHeight =
+      layerNodes.reduce((sum, node) => sum + nodeSize(node).height, 0) +
+      FLOW_ROW_GAP * (layerNodes.length - 1);
+    let y = centerY - layerHeight / 2;
+    for (const node of layerNodes) {
+      const size = nodeSize(node);
+      positions.set(node.id, {
+        x: x + (layerWidth - size.width) / 2,
+        y,
+      });
+      y += size.height + FLOW_ROW_GAP;
+    }
+    x += layerWidth + FLOW_COLUMN_GAP;
+  }
+
+  return nodes.map((node) =>
+    positions.has(node.id)
+      ? { ...node, position: positions.get(node.id)! }
+      : node,
+  );
 }

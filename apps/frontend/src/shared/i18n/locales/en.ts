@@ -324,6 +324,7 @@ export const en = {
       frameLaneName: 'Lane {{number}} name',
       frameResizeLanesHint: 'Drag a divider on the canvas to resize lanes.',
       layoutAlign: 'Align',
+      arrangeFlow: 'Arrange flow',
       alignLeft: 'Left',
       alignCenter: 'Center',
       alignRight: 'Right',
