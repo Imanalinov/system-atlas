@@ -58,6 +58,10 @@ import {
   type NodeDistributeAxis,
   type NodeEqualSize,
 } from '../lib/nodeLayout';
+import {
+  movableSelectedNodeIds,
+  nudgeNodes,
+} from '../lib/nodeMovement';
 
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
@@ -74,6 +78,7 @@ export function useBoardActions(editable: boolean) {
   const propertyEditSnapshotRef = useRef<string | null>(null);
   const clipboardRef = useRef<BoardClipboard | null>(null);
   const pasteCountRef = useRef(0);
+  const nudgeGestureActiveRef = useRef(false);
 
   // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
   const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
@@ -478,6 +483,24 @@ export function useBoardActions(editable: boolean) {
     insertClipboard(clipboard, 1);
   };
 
+  const nudgeSelectedNodes = (delta: { x: number; y: number }) => {
+    if (
+      !editable ||
+      movableSelectedNodeIds(nodes, selectedNodeIds).length === 0
+    )
+      return false;
+    if (!nudgeGestureActiveRef.current) {
+      takeSnapshot();
+      nudgeGestureActiveRef.current = true;
+    }
+    setNodes((current) => nudgeNodes(current, selectedNodeIds, delta));
+    return true;
+  };
+
+  const endNudgeGesture = () => {
+    nudgeGestureActiveRef.current = false;
+  };
+
   const deleteNodeById = (nodeId: string) => {
     takeSnapshot();
     setNodes((current) =>
@@ -677,6 +700,8 @@ export function useBoardActions(editable: boolean) {
     copySelected,
     pasteClipboard,
     duplicateSelected,
+    nudgeSelectedNodes,
+    endNudgeGesture,
     deleteNodeById,
     deleteEdgeById,
     deleteSelected,

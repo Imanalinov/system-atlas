@@ -4,24 +4,28 @@ import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 import { isInputLikeTarget } from '@/directions/diagrams/editor/lib/dom';
 
-type EditorClipboardActions = {
+type EditorKeyboardActions = {
   copy: () => void;
   paste: () => void;
   duplicate: () => void;
+  nudge: (delta: { x: number; y: number }) => boolean;
+  endNudge: () => void;
 };
 
 export function useEditorHotkeys(
   editable: boolean,
-  clipboard: EditorClipboardActions,
+  actions: EditorKeyboardActions,
 ) {
-  const clipboardRef = useRef(clipboard);
-  clipboardRef.current = clipboard;
+  const actionsRef = useRef(actions);
+  const pressedArrowKeysRef = useRef(new Set<string>());
+  actionsRef.current = actions;
   const setTool = useEditorStore((state) => state.setTool);
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
 
   useEffect(() => {
     if (!editable) return;
+    const pressedArrowKeys = pressedArrowKeysRef.current;
 
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -32,17 +36,17 @@ export function useEditorHotkeys(
         const lower = event.key.toLowerCase();
         if (lower === 'c' && !event.shiftKey) {
           event.preventDefault();
-          clipboardRef.current.copy();
+          actionsRef.current.copy();
           return;
         }
         if (lower === 'v' && !event.shiftKey) {
           event.preventDefault();
-          clipboardRef.current.paste();
+          actionsRef.current.paste();
           return;
         }
         if (lower === 'd' && !event.shiftKey) {
           event.preventDefault();
-          clipboardRef.current.duplicate();
+          actionsRef.current.duplicate();
           return;
         }
         if (lower === 'z') {
@@ -61,6 +65,24 @@ export function useEditorHotkeys(
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (inField) return;
 
+      const step = event.shiftKey ? 16 : 1;
+      const delta =
+        event.key === 'ArrowLeft'
+          ? { x: -step, y: 0 }
+          : event.key === 'ArrowRight'
+            ? { x: step, y: 0 }
+            : event.key === 'ArrowUp'
+              ? { x: 0, y: -step }
+              : event.key === 'ArrowDown'
+                ? { x: 0, y: step }
+                : null;
+      if (delta && actionsRef.current.nudge(delta)) {
+        pressedArrowKeys.add(event.key);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
       const key = event.key.toLowerCase();
       if (key === 'v') setTool('select');
       else if (key === 'h') setTool('hand');
@@ -69,7 +91,29 @@ export function useEditorHotkeys(
       else if (key === 'f') setTool('frame');
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!event.key.startsWith('Arrow')) return;
+      pressedArrowKeys.delete(event.key);
+      if (pressedArrowKeys.size === 0) {
+        actionsRef.current.endNudge();
+      }
+    };
+    const onBlur = () => {
+      pressedArrowKeys.clear();
+      actionsRef.current.endNudge();
+    };
+
+    // Capture нужен, чтобы custom nudge опередил встроенное arrow-перемещение React Flow,
+    // не отключая остальные keyboard-a11y возможности библиотеки.
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      pressedArrowKeys.clear();
+      actionsRef.current.endNudge();
+    };
   }, [editable, setTool, undo, redo]);
 }

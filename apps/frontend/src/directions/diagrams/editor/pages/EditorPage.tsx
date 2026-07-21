@@ -213,6 +213,8 @@ export function EditorPage() {
     copy: board.copySelected,
     paste: board.pasteClipboard,
     duplicate: board.duplicateSelected,
+    nudge: board.nudgeSelectedNodes,
+    endNudge: board.endNudgeGesture,
   });
 
   // Защита от потери работы: beforeunload + блокировка внутренней навигации при dirty.
