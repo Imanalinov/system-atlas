@@ -209,7 +209,11 @@ export function EditorPage() {
     autosaveEnabled: editable && loadState === 'ready',
   });
 
-  useEditorHotkeys(editable);
+  useEditorHotkeys(editable, {
+    copy: board.copySelected,
+    paste: board.pasteClipboard,
+    duplicate: board.duplicateSelected,
+  });
 
   // Защита от потери работы: beforeunload + блокировка внутренней навигации при dirty.
   const blocker = useUnsavedChangesGuard(editable);
@@ -659,7 +663,16 @@ export function EditorPage() {
                   node={contextMenuNode}
                   edge={contextMenuEdge}
                   onDuplicateNode={(nodeId) => {
-                    board.duplicateNode(nodeId);
+                    if (
+                      board.selectedNodeIds.includes(nodeId) &&
+                      (board.selectedNodeIds.length > 1 ||
+                        board.nodes.find((node) => node.id === nodeId)?.type ===
+                          'frameNode')
+                    ) {
+                      board.duplicateSelected();
+                    } else {
+                      board.duplicateNode(nodeId);
+                    }
                     setCanvasContextMenu(null);
                   }}
                   onSwapEdgeDirection={(edgeId) => {

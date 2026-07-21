@@ -43,6 +43,11 @@ import {
 } from '../lib/boardNodes';
 import { useFlowActions } from './useFlowActions';
 import {
+  createBoardClipboard,
+  instantiateBoardClipboard,
+  type BoardClipboard,
+} from '../lib/boardClipboard';
+import {
   alignNodes,
   arrangeFlowNodes,
   canArrangeFlowNodes,
@@ -67,6 +72,8 @@ export function useBoardActions(editable: boolean) {
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   // Снимок перед редактированием поля в Properties: один шаг истории на один фокус поля.
   const propertyEditSnapshotRef = useRef<string | null>(null);
+  const clipboardRef = useRef<BoardClipboard | null>(null);
+  const pasteCountRef = useRef(0);
 
   // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
   const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
@@ -420,6 +427,57 @@ export function useBoardActions(editable: boolean) {
     setSelection([duplicatedId], []);
   };
 
+  const copySelected = () => {
+    if (!editable) return;
+    const clipboard = createBoardClipboard(
+      nodes,
+      edges,
+      selectedNodeIds,
+    );
+    if (!clipboard) return;
+    clipboardRef.current = clipboard;
+    pasteCountRef.current = 0;
+  };
+
+  const insertClipboard = (clipboard: BoardClipboard, step: number) => {
+    const instance = instantiateBoardClipboard(clipboard, {
+      x: 32 * step,
+      y: 32 * step,
+    });
+    const insertedIds = instance.nodes.map((node) => node.id);
+    takeSnapshot();
+    setNodes((current) => [
+      ...current.map((node) =>
+        node.selected ? { ...node, selected: false } : node,
+      ),
+      ...instance.nodes,
+    ]);
+    setEdges((current) => [
+      ...current.map((edge) =>
+        edge.selected ? { ...edge, selected: false } : edge,
+      ),
+      ...instance.edges,
+    ]);
+    setSelection(insertedIds, []);
+  };
+
+  const pasteClipboard = () => {
+    if (!editable || !clipboardRef.current) return;
+    pasteCountRef.current += 1;
+    insertClipboard(clipboardRef.current, pasteCountRef.current);
+  };
+
+  const duplicateSelected = () => {
+    if (!editable) return;
+    const clipboard = createBoardClipboard(
+      nodes,
+      edges,
+      selectedNodeIds,
+    );
+    if (!clipboard) return;
+    insertClipboard(clipboard, 1);
+  };
+
   const deleteNodeById = (nodeId: string) => {
     takeSnapshot();
     setNodes((current) =>
@@ -616,6 +674,9 @@ export function useBoardActions(editable: boolean) {
     selectOnlyNode,
     selectOnlyEdge,
     duplicateNode,
+    copySelected,
+    pasteClipboard,
+    duplicateSelected,
     deleteNodeById,
     deleteEdgeById,
     deleteSelected,

@@ -1,10 +1,21 @@
-// Подмодуль diagrams: Отвечает за хоткеи редактора: инструменты (V/H/T/S/F) и undo/redo (Cmd/Ctrl+Z, +Shift, Ctrl+Y).
+// Подмодуль diagrams: Отвечает за хоткеи инструментов, clipboard/duplicate и undo/redo редактора.
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 import { isInputLikeTarget } from '@/directions/diagrams/editor/lib/dom';
 
-export function useEditorHotkeys(editable: boolean) {
+type EditorClipboardActions = {
+  copy: () => void;
+  paste: () => void;
+  duplicate: () => void;
+};
+
+export function useEditorHotkeys(
+  editable: boolean,
+  clipboard: EditorClipboardActions,
+) {
+  const clipboardRef = useRef(clipboard);
+  clipboardRef.current = clipboard;
   const setTool = useEditorStore((state) => state.setTool);
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
@@ -19,6 +30,21 @@ export function useEditorHotkeys(editable: boolean) {
       // Undo/redo: Cmd/Ctrl+Z (redo — +Shift или Ctrl+Y). В полях не трогаем — там нативный undo.
       if ((event.metaKey || event.ctrlKey) && !inField) {
         const lower = event.key.toLowerCase();
+        if (lower === 'c' && !event.shiftKey) {
+          event.preventDefault();
+          clipboardRef.current.copy();
+          return;
+        }
+        if (lower === 'v' && !event.shiftKey) {
+          event.preventDefault();
+          clipboardRef.current.paste();
+          return;
+        }
+        if (lower === 'd' && !event.shiftKey) {
+          event.preventDefault();
+          clipboardRef.current.duplicate();
+          return;
+        }
         if (lower === 'z') {
           event.preventDefault();
           if (event.shiftKey) redo();
