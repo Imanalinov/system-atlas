@@ -96,6 +96,9 @@ const toWaypoints = (value: unknown): CanvasEdgePoint[] | undefined => {
 
 const FRAME_LAYOUTS: FrameLayout[] = ['free', 'horizontal', 'vertical'];
 
+const toLayerOrder = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
 const toFrameLanes = (value: unknown): CanvasFrameLane[] | undefined => {
   if (!Array.isArray(value)) return undefined;
   const lanes = value
@@ -135,6 +138,16 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         ? node.metadata.parentId
         : undefined;
     const parentProps = parentId ? { parentId, zIndex: 1 } : {};
+    const locked = node.metadata?.locked === true;
+    const layerProps = {
+      hidden: node.metadata?.hidden === true,
+      draggable: !locked,
+      connectable: !locked,
+    };
+    const layerData = {
+      layerOrder: toLayerOrder(node.metadata?.layerOrder),
+      locked,
+    };
 
     if (node.metadata?.kind === 'frame') {
       const color = node.metadata.color;
@@ -156,6 +169,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         id: node.id,
         type: 'frameNode',
         position: { x: node.positionX, y: node.positionY },
+        ...layerProps,
         width:
           typeof node.metadata.width === 'number'
             ? node.metadata.width
@@ -165,6 +179,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
             ? node.metadata.height
             : FRAME_DEFAULT_HEIGHT,
         data: {
+          ...layerData,
           title: node.title,
           color: FRAME_COLOR_KEYS.includes(color as FrameColor)
             ? (color as FrameColor)
@@ -183,7 +198,9 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         type: 'textNode',
         position: { x: node.positionX, y: node.positionY },
         ...parentProps,
+        ...layerProps,
         data: {
+          ...layerData,
           text:
             typeof node.metadata?.text === 'string'
               ? node.metadata.text
@@ -208,6 +225,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         type: 'stickyNode',
         position: { x: node.positionX, y: node.positionY },
         ...parentProps,
+        ...layerProps,
         ...(typeof node.metadata?.width === 'number'
           ? { width: node.metadata.width }
           : {}),
@@ -215,6 +233,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           ? { height: node.metadata.height }
           : {}),
         data: {
+          ...layerData,
           text:
             typeof node.metadata?.text === 'string'
               ? node.metadata.text
@@ -235,6 +254,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         type: 'shapeNode',
         position: { x: node.positionX, y: node.positionY },
         ...parentProps,
+        ...layerProps,
         ...(typeof node.metadata?.width === 'number'
           ? { width: node.metadata.width }
           : {}),
@@ -242,6 +262,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
           ? { height: node.metadata.height }
           : {}),
         data: {
+          ...layerData,
           shape: SHAPE_KINDS.includes(shape as ShapeKind)
             ? (shape as ShapeKind)
             : DEFAULT_SHAPE_KIND,
@@ -257,6 +278,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
       type: 'diagramNode',
       position: { x: node.positionX, y: node.positionY },
       ...parentProps,
+      ...layerProps,
       // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
       ...(typeof node.metadata?.width === 'number'
         ? { width: node.metadata.width }
@@ -265,6 +287,7 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         ? { height: node.metadata.height }
         : {}),
       data: {
+        ...layerData,
         presetId: node.presetId ?? undefined,
         type: node.type,
         title: node.title,
@@ -294,7 +317,10 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
     markerEnd: kindToMarker(
       toMarkerKind(edge.metadata?.markerEnd, DEFAULT_MARKER_END),
     ),
+    hidden: edge.metadata?.hidden === true,
     data: {
+      layerOrder: toLayerOrder(edge.metadata?.layerOrder),
+      locked: edge.metadata?.locked === true,
       label: edge.label ?? undefined,
       labelPosition:
         typeof edge.metadata?.labelPosition === 'number'
@@ -330,6 +356,11 @@ const buildEdgeMetadata = (
   edge: CanvasFlowEdge,
 ): Record<string, unknown> | undefined => {
   const metadata: Record<string, unknown> = {};
+  if (typeof edge.data?.layerOrder === 'number') {
+    metadata.layerOrder = edge.data.layerOrder;
+  }
+  if (edge.hidden) metadata.hidden = true;
+  if (edge.data?.locked) metadata.locked = true;
   if (typeof edge.data?.labelPosition === 'number') {
     metadata.labelPosition = edge.data.labelPosition;
   }
@@ -370,6 +401,11 @@ const buildNodeMetadata = (
   node: CanvasBlockNode,
 ): Record<string, unknown> | undefined => {
   const metadata: Record<string, unknown> = {};
+  if (typeof node.data.layerOrder === 'number') {
+    metadata.layerOrder = node.data.layerOrder;
+  }
+  if (node.hidden) metadata.hidden = true;
+  if (node.data.locked) metadata.locked = true;
   if (node.data.fields && Object.keys(node.data.fields).length > 0) {
     metadata.fields = node.data.fields;
   }
@@ -391,6 +427,13 @@ const buildNodeMetadata = (
 const toNodePayload = (
   node: CanvasFlowNode,
 ): UpdateDiagramPayload['nodes'][number] => {
+  const layerMetadata = {
+    ...(typeof node.data.layerOrder === 'number'
+      ? { layerOrder: node.data.layerOrder }
+      : {}),
+    ...(node.hidden ? { hidden: true } : {}),
+    ...(node.data.locked ? { locked: true } : {}),
+  };
   if (node.type === 'textNode') {
     const text = node.data.text ?? '';
     return {
@@ -401,6 +444,7 @@ const toNodePayload = (
       positionX: node.position.x,
       positionY: node.position.y,
       metadata: {
+        ...layerMetadata,
         kind: 'text',
         text,
         ...(typeof node.data.fontSize === 'number'
@@ -421,6 +465,7 @@ const toNodePayload = (
       positionX: node.position.x,
       positionY: node.position.y,
       metadata: {
+        ...layerMetadata,
         kind: 'sticky',
         text,
         ...(node.data.color ? { color: node.data.color } : {}),
@@ -440,6 +485,7 @@ const toNodePayload = (
       positionX: node.position.x,
       positionY: node.position.y,
       metadata: {
+        ...layerMetadata,
         kind: 'frame',
         color: node.data.color ?? DEFAULT_FRAME_COLOR,
         layout: node.data.layout ?? 'free',
@@ -461,6 +507,7 @@ const toNodePayload = (
       positionX: node.position.x,
       positionY: node.position.y,
       metadata: {
+        ...layerMetadata,
         kind: 'shape',
         shape: node.data.shape,
         ...(node.data.color ? { color: node.data.color } : {}),

@@ -19,7 +19,12 @@ const detail: DiagramDetail = {
       title: 'Payment API',
       positionX: 40,
       positionY: 60,
-      metadata: { parentId: 'frame' },
+      metadata: {
+        parentId: 'frame',
+        layerOrder: 4,
+        hidden: true,
+        locked: true,
+      },
       createdAt: '2026-07-20T00:00:00.000Z',
       updatedAt: '2026-07-20T00:00:00.000Z',
     },
@@ -71,6 +76,10 @@ describe('diagramMapper frames', () => {
       id: 'child',
       parentId: 'frame',
       position: { x: 40, y: 60 },
+      hidden: true,
+      draggable: false,
+      connectable: false,
+      data: { layerOrder: 4, locked: true },
     });
   });
 
@@ -91,6 +100,9 @@ describe('diagramMapper frames', () => {
     });
     expect(payload.nodes.find((node) => node.id === 'child')?.metadata).toEqual({
       parentId: 'frame',
+      layerOrder: 4,
+      hidden: true,
+      locked: true,
     });
   });
 });

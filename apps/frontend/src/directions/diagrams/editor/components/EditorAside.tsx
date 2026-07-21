@@ -4,6 +4,7 @@
 import {
   Files,
   LayoutTemplate,
+  Layers3,
   ListOrdered,
   PanelLeftClose,
   PanelLeftOpen,
@@ -13,7 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
-export type EditorPanel = 'diagrams' | 'patterns' | 'blocks' | 'flow';
+export type EditorPanel = 'diagrams' | 'layers' | 'patterns' | 'blocks' | 'flow';
 type SelectEditorPanel = (panel: EditorPanel) => void;
 type EditorPanelContent =
   | ReactNode
@@ -22,10 +23,17 @@ type EditorPanelContent =
 const ASIDE_PANEL_KEY = 'editor:aside:panel';
 const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 
-const PANEL_ORDER: EditorPanel[] = ['diagrams', 'patterns', 'blocks', 'flow'];
+const PANEL_ORDER: EditorPanel[] = [
+  'diagrams',
+  'layers',
+  'patterns',
+  'blocks',
+  'flow',
+];
 
 const PANEL_ICONS = {
   diagrams: Files,
+  layers: Layers3,
   patterns: LayoutTemplate,
   blocks: Shapes,
   flow: ListOrdered,
@@ -34,7 +42,10 @@ const PANEL_ICONS = {
 // Читает сохранённую активную секцию rail-панели (между сессиями).
 const readStoredPanel = (): EditorPanel => {
   const value = localStorage.getItem(ASIDE_PANEL_KEY);
-  return value === 'patterns' || value === 'blocks' || value === 'flow'
+  return value === 'layers' ||
+    value === 'patterns' ||
+    value === 'blocks' ||
+    value === 'flow'
     ? value
     : 'diagrams';
 };
@@ -82,7 +93,9 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
   const panelLabel = (panel: EditorPanel) =>
     panel === 'diagrams'
       ? t('editor.diagrams')
-      : panel === 'patterns'
+      : panel === 'layers'
+        ? t('editor.layers')
+        : panel === 'patterns'
         ? t('editor.patterns')
         : panel === 'blocks'
           ? t('editor.blocks')

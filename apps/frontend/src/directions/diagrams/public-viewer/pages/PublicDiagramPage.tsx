@@ -16,6 +16,7 @@ import { TextNode } from '@/directions/diagrams/canvas/components/nodes/TextNode
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
   EDGE_Z_INDEX,
+  withEdgeLayers,
   withElementLayers,
 } from '@/directions/diagrams/canvas/config/elementLayers';
 import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
@@ -45,16 +46,16 @@ export function PublicDiagramPage() {
   const diagram = query.data ?? null;
   const edges = useMemo<CanvasFlowEdge[]>(
     () =>
-      (diagram?.edges ?? []).map((edge) =>
-        ({
-          ...withEdgeMarkerColors(
+      withEdgeLayers(
+        (diagram?.edges ?? []).map((edge) =>
+          withEdgeMarkerColors(
             { ...edge, data: { ...edge.data, editable: false } },
             resolvedTheme,
           ),
-          zIndex: EDGE_Z_INDEX,
-        }),
+        ),
+        diagram?.nodes ?? [],
       ),
-    [diagram?.edges, resolvedTheme],
+    [diagram?.edges, diagram?.nodes, resolvedTheme],
   );
   const nodes = useMemo(
     () => withElementLayers(diagram?.nodes ?? []),

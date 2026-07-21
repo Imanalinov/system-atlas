@@ -12,6 +12,7 @@ describe('public diagram metadata allowlist', () => {
         text: 'Public note',
         color: 'yellow',
         width: 240,
+        layerOrder: 3,
         fields: { provider: 'Acquirer' },
         internalComment: 'private',
       }),
@@ -20,6 +21,7 @@ describe('public diagram metadata allowlist', () => {
       text: 'Public note',
       color: 'yellow',
       width: 240,
+      layerOrder: 3,
       fields: { provider: 'Acquirer' },
     });
   });
@@ -28,6 +30,7 @@ describe('public diagram metadata allowlist', () => {
     expect(
       toPublicEdgeMetadata({
         sourceHandle: 'right',
+        layerOrder: 4,
         targetHandle: 'invalid',
         markerEnd: 'arrowclosed',
         lineStyle: 'dashed',
@@ -40,6 +43,7 @@ describe('public diagram metadata allowlist', () => {
       }),
     ).toEqual({
       sourceHandle: 'right',
+      layerOrder: 4,
       markerEnd: 'arrowclosed',
       lineStyle: 'dashed',
       color: 'blue',

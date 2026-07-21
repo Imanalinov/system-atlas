@@ -40,7 +40,7 @@ function ShapeGeometry({ shape }: { shape: CanvasShapeNode['data']['shape'] }) {
 }
 
 export function ShapeNode({ data, selected }: NodeProps<CanvasShapeNode>) {
-  const editable = useCanvasEditable();
+  const editable = useCanvasEditable() && !data.locked;
   const colorClass = SHAPE_STROKE[data.color ?? DEFAULT_SHAPE_COLOR];
 
   return (

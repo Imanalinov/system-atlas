@@ -6,6 +6,7 @@ import {
   CONTENT_NODE_Z_INDEX,
   EDGE_Z_INDEX,
   FRAME_Z_INDEX,
+  withEdgeLayers,
   withElementLayers,
 } from './elementLayers';
 
@@ -32,7 +33,7 @@ describe('elementLayers', () => {
       FRAME_Z_INDEX,
     );
     expect(layered.find((node) => node.id === 'block')?.zIndex).toBe(
-      CONTENT_NODE_Z_INDEX,
+      CONTENT_NODE_Z_INDEX + 1,
     );
     expect(FRAME_Z_INDEX).toBeLessThan(EDGE_Z_INDEX);
     expect(EDGE_Z_INDEX).toBeLessThan(CONTENT_NODE_Z_INDEX);
@@ -49,5 +50,40 @@ describe('elementLayers', () => {
     withElementLayers([node]);
 
     expect(node.zIndex).toBeUndefined();
+  });
+
+  it('keeps edge order and hides connections attached to hidden nodes', () => {
+    const nodes: CanvasFlowNode[] = [
+      {
+        id: 'source',
+        type: 'diagramNode',
+        position: { x: 0, y: 0 },
+        hidden: true,
+        data: { type: 'service', title: 'Source' },
+      },
+      {
+        id: 'target',
+        type: 'diagramNode',
+        position: { x: 200, y: 0 },
+        data: { type: 'service', title: 'Target' },
+      },
+    ];
+    const edges = withEdgeLayers(
+      [
+        {
+          id: 'edge',
+          type: 'labeled',
+          source: 'source',
+          target: 'target',
+          data: { layerOrder: 7 },
+        },
+      ],
+      nodes,
+    );
+
+    expect(edges[0]).toMatchObject({
+      hidden: true,
+      zIndex: EDGE_Z_INDEX + 7,
+    });
   });
 });

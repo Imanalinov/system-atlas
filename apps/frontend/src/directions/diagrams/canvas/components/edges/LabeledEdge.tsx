@@ -113,7 +113,7 @@ export function LabeledEdge({
   const waypoints = useMemo(() => data?.waypoints ?? [], [data?.waypoints]);
   const label = data?.label ?? '';
   const labelPosition = clamp01(data?.labelPosition ?? DEFAULT_LABEL_POSITION);
-  const editable = data?.editable ?? true;
+  const editable = (data?.editable ?? true) && !data?.locked;
   const showHandles = Boolean(selected && editable);
 
   // Стиль линии: цвет из курируемой палитры (конкретное значение темы) и пунктир.

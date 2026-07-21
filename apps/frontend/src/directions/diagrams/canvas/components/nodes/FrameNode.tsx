@@ -23,7 +23,7 @@ const FRAME_MIN_HEIGHT = 180;
 
 export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
   const { t } = useTranslation('diagrams');
-  const editable = useCanvasEditable();
+  const editable = useCanvasEditable() && !data.locked;
   const setNodes = useEditorStore((state) => state.setNodes);
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const frameRef = useRef<HTMLDivElement>(null);

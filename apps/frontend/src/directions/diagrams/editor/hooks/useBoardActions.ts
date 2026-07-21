@@ -62,6 +62,12 @@ import {
   movableSelectedNodeIds,
   nudgeNodes,
 } from '../lib/nodeMovement';
+import {
+  reorderEdgeLayers,
+  reorderNodeLayers,
+  setNodeLayersHidden,
+  setNodeLayersLocked,
+} from '../lib/layerModel';
 
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
@@ -83,9 +89,15 @@ export function useBoardActions(editable: boolean) {
   // Properties-панель показывает один элемент; группа (>1) даёт bbox и групповые действия.
   const totalSelected = selectedNodeIds.length + selectedEdgeIds.length;
   const isGroupSelection = totalSelected > 1;
-  const canAlignSelection = canLayoutNodes(nodes, selectedNodeIds);
-  const canDistributeSelection = canLayoutNodes(nodes, selectedNodeIds, 3);
-  const canArrangeFlowSelection = canArrangeFlowNodes(nodes, selectedNodeIds);
+  const selectedHasLockedNode = selectedNodeIds.some(
+    (id) => nodes.find((node) => node.id === id)?.data.locked,
+  );
+  const canAlignSelection =
+    !selectedHasLockedNode && canLayoutNodes(nodes, selectedNodeIds);
+  const canDistributeSelection =
+    !selectedHasLockedNode && canLayoutNodes(nodes, selectedNodeIds, 3);
+  const canArrangeFlowSelection =
+    !selectedHasLockedNode && canArrangeFlowNodes(nodes, selectedNodeIds);
   const selectedNodeId =
     totalSelected === 1 && selectedNodeIds.length === 1
       ? selectedNodeIds[0]
@@ -109,6 +121,9 @@ export function useBoardActions(editable: boolean) {
         ? edges.find((edge) => edge.id === selectedEdgeId)
         : undefined,
     [edges, selectedEdgeId],
+  );
+  const selectedLayerLocked = Boolean(
+    selectedNode?.data.locked || selectedEdge?.data?.locked,
   );
 
   const onConnect = useCallback(
@@ -411,6 +426,109 @@ export function useBoardActions(editable: boolean) {
     setSelection([], [edgeId]);
   };
 
+  const renameLayerNode = (nodeId: string, name: string) => {
+    if (!editable) return;
+    const target = nodes.find((node) => node.id === nodeId);
+    if (!target || target.data.locked || target.type === 'shapeNode') return;
+    takeSnapshot();
+    setNodes((current) =>
+      current.map((node) => {
+        if (node.id !== nodeId) return node;
+        switch (node.type) {
+          case 'diagramNode':
+            return { ...node, data: { ...node.data, title: name } };
+          case 'frameNode':
+            return { ...node, data: { ...node.data, title: name } };
+          case 'textNode':
+            return { ...node, data: { ...node.data, text: name } };
+          case 'stickyNode':
+            return { ...node, data: { ...node.data, text: name } };
+          case 'shapeNode':
+            return node;
+        }
+      }),
+    );
+  };
+
+  const renameLayerEdge = (edgeId: string, name: string) => {
+    if (!editable) return;
+    const target = edges.find((edge) => edge.id === edgeId);
+    if (!target || target.data?.locked) return;
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? { ...edge, data: { ...edge.data, label: name } }
+          : edge,
+      ),
+    );
+  };
+
+  const toggleLayerNodeHidden = (nodeId: string) => {
+    if (!editable) return;
+    const node = nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    takeSnapshot();
+    setNodes((current) => setNodeLayersHidden(current, nodeId, !node.hidden));
+    clearSelection();
+  };
+
+  const toggleLayerNodeLocked = (nodeId: string) => {
+    if (!editable) return;
+    const node = nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    takeSnapshot();
+    setNodes((current) =>
+      setNodeLayersLocked(current, nodeId, !node.data.locked),
+    );
+  };
+
+  const toggleLayerEdgeHidden = (edgeId: string) => {
+    if (!editable) return;
+    const edge = edges.find((item) => item.id === edgeId);
+    if (!edge) return;
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((item) =>
+        item.id === edgeId
+          ? { ...item, hidden: !edge.hidden, selected: false }
+          : item,
+      ),
+    );
+    clearSelection();
+  };
+
+  const toggleLayerEdgeLocked = (edgeId: string) => {
+    if (!editable) return;
+    const edge = edges.find((item) => item.id === edgeId);
+    if (!edge) return;
+    takeSnapshot();
+    setEdges((current) =>
+      current.map((item) =>
+        item.id === edgeId
+          ? {
+              ...item,
+              data: { ...item.data, locked: !edge.data?.locked },
+            }
+          : item,
+      ),
+    );
+  };
+
+  const reorderLayerNode = (draggedId: string, targetId: string) => {
+    if (!editable) return;
+    if (nodes.find((node) => node.id === draggedId)?.data.locked) return;
+    takeSnapshot();
+    setNodes((current) => reorderNodeLayers(current, draggedId, targetId));
+  };
+
+  const reorderLayerEdge = (draggedId: string, targetId: string) => {
+    if (!editable) return;
+    if (edges.find((edge) => edge.id === draggedId)?.data?.locked) return;
+    takeSnapshot();
+    setEdges((current) => reorderEdgeLayers(current, draggedId, targetId));
+  };
+
   const duplicateNode = (nodeId: string) => {
     const node = nodes.find((item) => item.id === nodeId);
     if (!node) return;
@@ -484,16 +602,19 @@ export function useBoardActions(editable: boolean) {
   };
 
   const nudgeSelectedNodes = (delta: { x: number; y: number }) => {
+    const unlockedSelectedNodeIds = selectedNodeIds.filter(
+      (id) => !nodes.find((node) => node.id === id)?.data.locked,
+    );
     if (
       !editable ||
-      movableSelectedNodeIds(nodes, selectedNodeIds).length === 0
+      movableSelectedNodeIds(nodes, unlockedSelectedNodeIds).length === 0
     )
       return false;
     if (!nudgeGestureActiveRef.current) {
       takeSnapshot();
       nudgeGestureActiveRef.current = true;
     }
-    setNodes((current) => nudgeNodes(current, selectedNodeIds, delta));
+    setNodes((current) => nudgeNodes(current, unlockedSelectedNodeIds, delta));
     return true;
   };
 
@@ -502,6 +623,7 @@ export function useBoardActions(editable: boolean) {
   };
 
   const deleteNodeById = (nodeId: string) => {
+    if (nodes.find((node) => node.id === nodeId)?.data.locked) return;
     takeSnapshot();
     setNodes((current) =>
       removeNodesPreservingFrameChildren(current, new Set([nodeId])),
@@ -515,6 +637,7 @@ export function useBoardActions(editable: boolean) {
   };
 
   const deleteEdgeById = (edgeId: string) => {
+    if (edges.find((edge) => edge.id === edgeId)?.data?.locked) return;
     takeSnapshot();
     setEdges((current) => current.filter((edge) => edge.id !== edgeId));
     clearSelection();
@@ -522,8 +645,16 @@ export function useBoardActions(editable: boolean) {
 
   // Удаляет весь выбор: ноды + связи, привязанные к ним, + явно выбранные связи.
   const deleteSelected = () => {
-    const nodeIds = new Set(selectedNodeIds);
-    const edgeIds = new Set(selectedEdgeIds);
+    const nodeIds = new Set(
+      selectedNodeIds.filter(
+        (id) => !nodes.find((node) => node.id === id)?.data.locked,
+      ),
+    );
+    const edgeIds = new Set(
+      selectedEdgeIds.filter(
+        (id) => !edges.find((edge) => edge.id === id)?.data?.locked,
+      ),
+    );
     if (nodeIds.size === 0 && edgeIds.size === 0) return;
 
     takeSnapshot();
@@ -557,7 +688,7 @@ export function useBoardActions(editable: boolean) {
 
   // Точечный патч выбранной связи (сторона привязки, маркеры) — дискретное действие.
   const patchSelectedEdge = (patch: Partial<CanvasFlowEdge>) => {
-    if (!selectedEdgeId) return;
+    if (!selectedEdgeId || selectedEdge?.data?.locked) return;
     takeSnapshot();
     setEdges((current) =>
       current.map((edge) =>
@@ -568,7 +699,7 @@ export function useBoardActions(editable: boolean) {
 
   // Точечный патч data выбранной связи (стиль линии, цвет) — дискретное действие.
   const patchSelectedEdgeData = (patch: Partial<CanvasEdgeData>) => {
-    if (!selectedEdgeId) return;
+    if (!selectedEdgeId || selectedEdge?.data?.locked) return;
     takeSnapshot();
     setEdges((current) =>
       current.map((edge) =>
@@ -581,6 +712,7 @@ export function useBoardActions(editable: boolean) {
 
   // Меняет местами начало и конец связи: узлы, стороны привязки, auto-флаги и маркеры.
   const swapEdgeDirection = (edgeId: string) => {
+    if (edges.find((edge) => edge.id === edgeId)?.data?.locked) return;
     takeSnapshot();
     setEdges((current) =>
       current.map((edge) =>
@@ -612,7 +744,7 @@ export function useBoardActions(editable: boolean) {
   // Тогл авто-привязки выбранной связи: включение делает оба конца «магнитными»,
   // выключение фиксирует текущие вычисленные стороны в sourceHandle/targetHandle.
   const setSelectedEdgeAutoAttach = (enabled: boolean) => {
-    if (!selectedEdge) return;
+    if (!selectedEdge || selectedEdge.data?.locked) return;
     takeSnapshot();
 
     if (enabled) {
@@ -676,6 +808,7 @@ export function useBoardActions(editable: boolean) {
     selectedEdgeId,
     selectedNode,
     selectedEdge,
+    selectedLayerLocked,
     onConnect,
     connectNodesAt,
     onReconnect,
@@ -696,6 +829,14 @@ export function useBoardActions(editable: boolean) {
     updateSelectedEdgeLabel,
     selectOnlyNode,
     selectOnlyEdge,
+    renameLayerNode,
+    renameLayerEdge,
+    toggleLayerNodeHidden,
+    toggleLayerNodeLocked,
+    toggleLayerEdgeHidden,
+    toggleLayerEdgeLocked,
+    reorderLayerNode,
+    reorderLayerEdge,
     duplicateNode,
     copySelected,
     pasteClipboard,

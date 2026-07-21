@@ -48,6 +48,7 @@ export function toPublicNodeMetadata(value: unknown) {
   if (!isRecord(value)) return null;
 
   const metadata: Record<string, unknown> = {};
+  assignNumber(metadata, value, 'layerOrder');
   assignEnum(metadata, value, 'kind', NODE_KINDS);
   assignString(metadata, value, 'parentId');
   assignString(metadata, value, 'text');
@@ -90,6 +91,7 @@ export function toPublicEdgeMetadata(value: unknown) {
   if (!isRecord(value)) return null;
 
   const metadata: Record<string, unknown> = {};
+  assignNumber(metadata, value, 'layerOrder');
   assignNumber(metadata, value, 'labelPosition');
   assignNumber(metadata, value, 'flowOrder');
   assignString(metadata, value, 'flowTitle');

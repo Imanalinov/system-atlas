@@ -20,7 +20,7 @@ export function StickyNode({
   data,
   selected,
 }: NodeProps<CanvasStickyNode>) {
-  const editable = useCanvasEditable();
+  const editable = useCanvasEditable() && !data.locked;
   const setNodes = useEditorStore((state) => state.setNodes);
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

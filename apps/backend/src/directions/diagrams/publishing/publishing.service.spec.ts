@@ -71,4 +71,59 @@ describe('PublishingService', () => {
     );
     expect(repository.findPublishedByPublicId).not.toHaveBeenCalled();
   });
+
+  it('removes hidden nodes and their connections from the public response', async () => {
+    repository.findPublishedByPublicId.mockResolvedValue({
+      name: 'Published',
+      description: null,
+      nodes: [
+        {
+          id: 'visible',
+          metadata: null,
+          preset: null,
+        },
+        {
+          id: 'hidden',
+          metadata: { hidden: true },
+          preset: null,
+        },
+        {
+          id: 'hidden-child',
+          metadata: { parentId: 'hidden' },
+          preset: null,
+        },
+      ],
+      edges: [
+        {
+          id: 'visible-edge',
+          sourceNodeId: 'visible',
+          targetNodeId: 'visible',
+          metadata: null,
+        },
+        {
+          id: 'attached-to-hidden',
+          sourceNodeId: 'visible',
+          targetNodeId: 'hidden',
+          metadata: null,
+        },
+        {
+          id: 'explicitly-hidden',
+          sourceNodeId: 'visible',
+          targetNodeId: 'visible',
+          metadata: { hidden: true },
+        },
+        {
+          id: 'attached-to-hidden-child',
+          sourceNodeId: 'visible',
+          targetNodeId: 'hidden-child',
+          metadata: null,
+        },
+      ],
+    } as never);
+
+    const result = await service.findPublished('a'.repeat(43));
+
+    expect(result.nodes.map((node) => node.id)).toEqual(['visible']);
+    expect(result.edges.map((edge) => edge.id)).toEqual(['visible-edge']);
+  });
 });

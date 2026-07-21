@@ -2,6 +2,11 @@
 
 import type { Edge, Node } from '@xyflow/react';
 
+export type CanvasLayerData = {
+  layerOrder?: number;
+  locked?: boolean;
+};
+
 // Каноничная генеричная таксономия типов блоков (вместо payment-видов).
 export type DiagramNodeKind =
   | 'service'
@@ -72,7 +77,7 @@ export type DiagramDetail = {
   edges: DiagramEdge[];
 };
 
-export type CanvasNodeData = Record<string, unknown> & {
+export type CanvasNodeData = Record<string, unknown> & CanvasLayerData & {
   // Ссылка на пресет блока; иконка/акцент/поля резолвятся из пресета live по presetId.
   presetId?: string;
   // Public view получает только safe visual snapshot без приватной схемы пресета.
@@ -92,7 +97,7 @@ export type CanvasBlockNode = Node<CanvasNodeData, 'diagramNode'>;
 export type TextAlign = 'left' | 'center' | 'right';
 
 // Данные текст-элемента доски. Хранятся в DiagramNode.metadata (kind='text'), без миграции.
-export type CanvasTextData = Record<string, unknown> & {
+export type CanvasTextData = Record<string, unknown> & CanvasLayerData & {
   text: string;
   fontSize?: number;
   align?: TextAlign;
@@ -104,7 +109,7 @@ export type CanvasTextNode = Node<CanvasTextData, 'textNode'>;
 export type StickyColor = 'yellow' | 'green' | 'blue' | 'pink' | 'gray';
 
 // Данные стикер-элемента доски. Хранятся в DiagramNode.metadata (kind='sticky'), без миграции.
-export type CanvasStickyData = Record<string, unknown> & {
+export type CanvasStickyData = Record<string, unknown> & CanvasLayerData & {
   text: string;
   color?: StickyColor;
 };
@@ -121,7 +126,7 @@ export type CanvasFrameLane = {
   ratio: number;
 };
 
-export type CanvasFrameData = Record<string, unknown> & {
+export type CanvasFrameData = Record<string, unknown> & CanvasLayerData & {
   title: string;
   color?: FrameColor;
   layout?: FrameLayout;
@@ -134,7 +139,7 @@ export type CanvasFrameNode = Node<CanvasFrameData, 'frameNode'>;
 export type ShapeKind = 'rectangle' | 'ellipse' | 'diamond' | 'arrow';
 
 // Данные shape-элемента доски. Хранятся в DiagramNode.metadata (kind='shape'), без миграции.
-export type CanvasShapeData = Record<string, unknown> & {
+export type CanvasShapeData = Record<string, unknown> & CanvasLayerData & {
   shape: ShapeKind;
   color?: StickyColor;
 };
@@ -162,7 +167,7 @@ export type EdgeLineStyle = 'solid' | 'dashed';
 // отсутствие ключа — дефолтный цвет линии из темы React Flow.
 export type EdgeColor = 'blue' | 'green' | 'amber' | 'red' | 'violet';
 
-export type CanvasEdgeData = {
+export type CanvasEdgeData = CanvasLayerData & {
   label?: string;
   // Одноразовый UI-флаг: новая связь сразу открывает инлайн-ввод подписи.
   // В backend metadata не сохраняется.

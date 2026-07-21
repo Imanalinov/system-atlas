@@ -28,7 +28,7 @@ export function DiagramNode({
   const preset = usePreset(data.presetId);
   const Icon = resolveBlockIcon(preset?.icon ?? data.presetIcon);
   const accent = resolveBlockAccent(preset?.accent ?? data.presetAccent);
-  const editable = useCanvasEditable();
+  const editable = useCanvasEditable() && !data.locked;
   // Активная протяжка связи: хэндлы видны на всех блоках как цели для дропа.
   const connection = useConnection();
   const connecting = connection.inProgress;

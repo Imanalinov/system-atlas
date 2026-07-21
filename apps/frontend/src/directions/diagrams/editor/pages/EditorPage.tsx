@@ -34,6 +34,7 @@ import { DiagramsPanel } from '@/directions/diagrams/diagram-management/componen
 import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
 import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
 import { FlowPanel } from '@/directions/diagrams/editor/components/FlowPanel';
+import { LayersPanel } from '@/directions/diagrams/editor/components/LayersPanel';
 import { LabeledEdge } from '@/directions/diagrams/canvas/components/edges/LabeledEdge';
 import { PropertiesPanel } from '@/directions/diagrams/editor/components/PropertiesPanel';
 import { PatternsPalette } from '@/directions/diagrams/patterns/components/PatternsPalette';
@@ -54,6 +55,7 @@ import { useNodeSnapping } from '@/directions/diagrams/editor/hooks/useNodeSnapp
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
   EDGE_Z_INDEX,
+  withEdgeLayers,
   withElementLayers,
 } from '@/directions/diagrams/canvas/config/elementLayers';
 import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
@@ -245,11 +247,11 @@ export function EditorPage() {
   const { resolvedTheme } = useTheme();
   const themedEdges = useMemo<CanvasFlowEdge[]>(
     () =>
-      board.edges.map((edge) => ({
-        ...withEdgeMarkerColors(edge, resolvedTheme),
-        zIndex: EDGE_Z_INDEX,
-      })),
-    [board.edges, resolvedTheme],
+      withEdgeLayers(
+        board.edges.map((edge) => withEdgeMarkerColors(edge, resolvedTheme)),
+        board.nodes,
+      ),
+    [board.edges, board.nodes, resolvedTheme],
   );
   const layeredNodes = useMemo(
     () => withElementLayers(board.nodes),
@@ -570,6 +572,25 @@ export function EditorPage() {
                     onError={setError}
                   />
                 ) : undefined,
+                layers: (
+                  <LayersPanel
+                    nodes={board.nodes}
+                    edges={board.edges}
+                    selectedNodeIds={board.selectedNodeIds}
+                    selectedEdgeIds={board.selectedEdgeIds}
+                    editable={editable}
+                    onSelectNode={board.selectOnlyNode}
+                    onSelectEdge={board.selectOnlyEdge}
+                    onRenameNode={board.renameLayerNode}
+                    onRenameEdge={board.renameLayerEdge}
+                    onToggleNodeHidden={board.toggleLayerNodeHidden}
+                    onToggleNodeLocked={board.toggleLayerNodeLocked}
+                    onToggleEdgeHidden={board.toggleLayerEdgeHidden}
+                    onToggleEdgeLocked={board.toggleLayerEdgeLocked}
+                    onReorderNode={board.reorderLayerNode}
+                    onReorderEdge={board.reorderLayerEdge}
+                  />
+                ),
                 patterns: editable ? (
                   <PatternsPalette
                     patterns={patterns}
@@ -701,7 +722,7 @@ export function EditorPage() {
             </div>
 
             <PropertiesPanel
-              editable={editable}
+              editable={editable && !board.selectedLayerLocked}
               totalSelected={board.totalSelected}
               isGroupSelection={board.isGroupSelection}
               canAlignSelection={board.canAlignSelection}

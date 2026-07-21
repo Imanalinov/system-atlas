@@ -11,7 +11,7 @@ import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 export const DEFAULT_TEXT_FONT_SIZE = 16;
 
 export function TextNode({ id, data, selected }: NodeProps<CanvasTextNode>) {
-  const editable = useCanvasEditable();
+  const editable = useCanvasEditable() && !data.locked;
   const setNodes = useEditorStore((state) => state.setNodes);
   const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

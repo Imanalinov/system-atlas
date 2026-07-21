@@ -72,10 +72,41 @@ export class PublishingService {
       throw new NotFoundException('Published diagram not found');
     }
 
+    const hiddenNodeIds = new Set(
+      diagram.nodes
+        .filter((node) => this.isHidden(node.metadata))
+        .map((node) => node.id),
+    );
+    let foundHiddenDescendant = true;
+    while (foundHiddenDescendant) {
+      foundHiddenDescendant = false;
+      for (const node of diagram.nodes) {
+        const parentId = this.parentId(node.metadata);
+        if (
+          parentId &&
+          hiddenNodeIds.has(parentId) &&
+          !hiddenNodeIds.has(node.id)
+        ) {
+          hiddenNodeIds.add(node.id);
+          foundHiddenDescendant = true;
+        }
+      }
+    }
+    const visibleNodes = diagram.nodes.filter(
+      (node) => !hiddenNodeIds.has(node.id),
+    );
+    const visibleNodeIds = new Set(visibleNodes.map((node) => node.id));
+    const visibleEdges = diagram.edges.filter(
+      (edge) =>
+        !this.isHidden(edge.metadata) &&
+        visibleNodeIds.has(edge.sourceNodeId) &&
+        visibleNodeIds.has(edge.targetNodeId),
+    );
+
     return {
       name: diagram.name,
       description: diagram.description,
-      nodes: diagram.nodes.map((node) => ({
+      nodes: visibleNodes.map((node) => ({
         id: node.id,
         presetId: node.presetId,
         type: node.type,
@@ -87,7 +118,7 @@ export class PublishingService {
         presetIcon: node.preset?.icon ?? null,
         presetAccent: node.preset?.accent ?? null,
       })),
-      edges: diagram.edges.map((edge) => ({
+      edges: visibleEdges.map((edge) => ({
         id: edge.id,
         sourceNodeId: edge.sourceNodeId,
         targetNodeId: edge.targetNodeId,
@@ -99,5 +130,22 @@ export class PublishingService {
 
   private createPublicId() {
     return randomBytes(32).toString('base64url');
+  }
+
+  private isHidden(value: unknown) {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      (value as Record<string, unknown>).hidden === true
+    );
+  }
+
+  private parentId(value: unknown) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return null;
+    }
+    const parentId = (value as Record<string, unknown>).parentId;
+    return typeof parentId === 'string' ? parentId : null;
   }
 }
