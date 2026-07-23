@@ -126,8 +126,8 @@ export function snapNodePosition(
 
   return {
     position: {
-      x: position.x + (bestX?.delta ?? 0),
-      y: position.y + (bestY?.delta ?? 0),
+      x: Math.round(position.x + (bestX?.delta ?? 0)),
+      y: Math.round(position.y + (bestY?.delta ?? 0)),
     },
     guides: [
       ...(bestX ? [{ axis: 'x' as const, position: bestX.guide }] : []),

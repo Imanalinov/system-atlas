@@ -34,7 +34,7 @@ export function useNodeSnapping(
   const selectedNodeIds = useEditorStore((state) => state.selectedNodeIds);
   const [guides, setGuides] = useState<AlignmentGuide[]>([]);
   // React Flow может прислать на drag-end позицию, повторно округлённую по grid.
-  // Храним последнюю object-snapped позицию, чтобы точные центры с .5 не терялись.
+  // Храним последнюю object-snapped целочисленную позицию до завершения жеста.
   const lastSnappedRef = useRef<SnappedNodePosition | null>(null);
 
   const handleNodesChange = useCallback(

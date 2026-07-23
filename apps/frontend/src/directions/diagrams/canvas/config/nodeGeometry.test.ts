@@ -14,17 +14,17 @@ const block: CanvasFlowNode = {
 };
 
 describe('nodeGeometry', () => {
-  it('updates precise coordinates and dimensions', () => {
+  it('updates coordinates and dimensions using whole pixels', () => {
     expect(
       patchNodeGeometry(block, {
-        x: 10.5,
+        x: 10.4,
         y: -24,
-        width: 240,
-        height: 96,
+        width: 240.6,
+        height: 96.2,
       }),
     ).toMatchObject({
-      position: { x: 10.5, y: -24 },
-      width: 240,
+      position: { x: 10, y: -24 },
+      width: 241,
       height: 96,
     });
   });

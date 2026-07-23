@@ -101,7 +101,7 @@ function GeometryInput({
       </span>
       <Input
         type="number"
-        step="0.5"
+        step="1"
         min={min}
         value={draft}
         disabled={disabled}
@@ -215,9 +215,15 @@ export function PropertiesPanel({
     selectedNode?.type === 'frameNode' ? selectedNode : undefined;
   const minimumSize = selectedNode ? nodeMinimumSize(selectedNode) : null;
   const selectedWidth =
-    selectedNode?.width ?? selectedNode?.measured?.width;
+    selectedNode?.width ??
+    (selectedNode?.measured?.width === undefined
+      ? undefined
+      : Math.round(selectedNode.measured.width));
   const selectedHeight =
-    selectedNode?.height ?? selectedNode?.measured?.height;
+    selectedNode?.height ??
+    (selectedNode?.measured?.height === undefined
+      ? undefined
+      : Math.round(selectedNode.measured.height));
 
   // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
   const markerLabel = (kind: EdgeMarkerKind) => {

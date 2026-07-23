@@ -6,7 +6,7 @@ import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
 import { preserveSnappedDragEnd } from './useNodeSnapping';
 
 describe('preserveSnappedDragEnd', () => {
-  it('replaces the grid-rounded drag-end position with the precise snap', () => {
+  it('replaces the grid-rounded drag-end position with the object snap', () => {
     const changes: NodeChange<CanvasFlowNode>[] = [
       {
         id: 'node',
@@ -19,13 +19,13 @@ describe('preserveSnappedDragEnd', () => {
     expect(
       preserveSnappedDragEnd(changes, {
         id: 'node',
-        position: { x: 199.5, y: 99.5 },
+        position: { x: 200, y: 100 },
       }),
     ).toEqual([
       {
         id: 'node',
         type: 'position',
-        position: { x: 199.5, y: 99.5 },
+        position: { x: 200, y: 100 },
         dragging: false,
       },
     ]);

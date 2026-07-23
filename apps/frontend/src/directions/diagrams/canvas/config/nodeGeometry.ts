@@ -40,11 +40,11 @@ export const patchNodeGeometry = (
   const minimum = nodeMinimumSize(node);
   const x =
     typeof patch.x === 'number' && Number.isFinite(patch.x)
-      ? patch.x
+      ? Math.round(patch.x)
       : node.position.x;
   const y =
     typeof patch.y === 'number' && Number.isFinite(patch.y)
-      ? patch.y
+      ? Math.round(patch.y)
       : node.position.y;
   const next = {
     ...node,
@@ -58,11 +58,11 @@ export const patchNodeGeometry = (
     ...next,
     width:
       typeof patch.width === 'number' && Number.isFinite(patch.width)
-        ? Math.max(minimum.width, patch.width)
+        ? Math.max(minimum.width, Math.round(patch.width))
         : node.width,
     height:
       typeof patch.height === 'number' && Number.isFinite(patch.height)
-        ? Math.max(minimum.height, patch.height)
+        ? Math.max(minimum.height, Math.round(patch.height))
         : node.height,
   };
 };

@@ -49,7 +49,7 @@ describe('nodeLayout', () => {
     ]);
   });
 
-  it('keeps half-pixel coordinates when odd-sized nodes align by center', () => {
+  it('keeps snapped coordinates on whole pixels for odd-sized nodes', () => {
     const result = snapNodePosition(
       'moving',
       { x: 192, y: 96 },
@@ -59,7 +59,7 @@ describe('nodeLayout', () => {
       ],
     );
 
-    expect(result.position).toEqual({ x: 199.5, y: 99.5 });
+    expect(result.position).toEqual({ x: 200, y: 100 });
     expect(result.guides).toEqual([
       { axis: 'x', position: 250 },
       { axis: 'y', position: 130 },
