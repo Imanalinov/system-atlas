@@ -238,10 +238,10 @@ export function PropertiesPanel({
   };
 
   return (
-    <aside className="w-72 shrink-0 overflow-auto border-l p-4">
+    <aside className="w-64 shrink-0 overflow-auto border-l p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
-          {isGroupSelection ? t('editor.selection') : t('editor.properties')}
+          {isGroupSelection ? t('editor.selection') : t('editor.inspector')}
         </p>
         {editable ? (
           <Button

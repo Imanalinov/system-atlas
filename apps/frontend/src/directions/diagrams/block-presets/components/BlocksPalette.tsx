@@ -2,7 +2,7 @@
 // группировку по сегментам, избранное и добавление блока на доску.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, LayoutTemplate, Plus, Search, Star } from 'lucide-react';
+import { Plus, Search, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
@@ -28,7 +28,6 @@ type BlocksPaletteProps = {
   loadError: string;
   onAddBlock: (preset: BlockPreset) => void;
   onCreateBlockPreset: () => void;
-  onOpenPatterns: () => void;
   onRetryPresets: () => void;
   onError: (message: string) => void;
 };
@@ -41,7 +40,6 @@ export function BlocksPalette({
   loadError,
   onAddBlock,
   onCreateBlockPreset,
-  onOpenPatterns,
   onRetryPresets,
   onError,
 }: BlocksPaletteProps) {
@@ -119,27 +117,6 @@ export function BlocksPalette({
 
   return (
     <>
-      <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-        {t('editor.blocks')}
-      </p>
-      <button
-        type="button"
-        onClick={onOpenPatterns}
-        className="border-primary/25 bg-primary/5 hover:border-primary/50 hover:bg-primary/10 group grid w-full grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-lg border p-2.5 text-left transition-colors"
-      >
-        <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-md">
-          <LayoutTemplate className="size-4" />
-        </span>
-        <span className="grid min-w-0 gap-0.5">
-          <strong className="text-sm font-medium">
-            {t('editor.openPatterns')}
-          </strong>
-          <span className="text-muted-foreground text-xs leading-snug">
-            {t('editor.openPatternsDescription')}
-          </span>
-        </span>
-        <ArrowRight className="text-muted-foreground group-hover:text-primary size-4 transition-colors" />
-      </button>
       {workspaceId ? (
         <Button
           type="button"

@@ -1,7 +1,15 @@
-// Подмодуль diagrams: Отвечает за progressive flow поверх существующих связей диаграммы.
+// Подмодуль diagrams: Показывает progressive flow контекстно поверх canvas и раскрывает редактирование шагов.
 
-import { ArrowDown, ArrowUp, MousePointer2, Plus, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  ListOrdered,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -39,6 +47,7 @@ export function FlowPanel({
   onEndEdit,
 }: FlowPanelProps) {
   const { t } = useTranslation('diagrams');
+  const [expanded, setExpanded] = useState(false);
   const nodeTitles = useMemo(
     () =>
       new Map(
@@ -71,135 +80,169 @@ export function FlowPanel({
     Boolean(selectedEdge) && typeof selectedEdge?.data?.flowOrder !== 'number';
 
   return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between px-1">
-        <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+    <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center">
+      <div className="pointer-events-auto relative flex min-w-0 max-w-full items-center gap-1 rounded-lg border bg-background/95 p-1 shadow-lg backdrop-blur">
+        <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 px-2 text-xs">
+          <ListOrdered className="size-3.5" />
           {t('editor.flow')}
-        </p>
-        <span className="text-muted-foreground text-[11px]">
-          {t('editor.flowSteps', { count: steps.length })}
         </span>
-      </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={!canAddSelected}
-        onClick={() => {
-          if (selectedEdgeId) onAddStep(selectedEdgeId);
-        }}
-      >
-        <Plus />
-        {t('editor.addSelectedToFlow')}
-      </Button>
-
-      {!selectedEdgeId ? (
-        <p className="text-muted-foreground px-1 text-xs">
-          {t('editor.selectArrowForFlow')}
-        </p>
-      ) : !canAddSelected &&
-        typeof selectedEdge?.data?.flowOrder !== 'number' ? (
-        <p className="text-muted-foreground px-1 text-xs">
-          {t('editor.selectArrowForFlow')}
-        </p>
-      ) : null}
-
-      {steps.length === 0 ? (
-        <div className="text-muted-foreground grid justify-items-center gap-2 rounded-md border border-dashed px-3 py-6 text-center text-xs">
-          <MousePointer2 className="size-4" />
-          <p>{t('editor.flowEmpty')}</p>
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          {steps.map((edge, index) => {
-            const source = nodeTitles.get(edge.source) ?? edge.source;
-            const target = nodeTitles.get(edge.target) ?? edge.target;
-            const isSelected = edge.id === selectedEdgeId;
-
-            return (
-              <div
+        {steps.length > 0 ? (
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            {steps.map((edge, index) => (
+              <button
                 key={edge.id}
+                type="button"
+                onClick={() => onSelectEdge(edge.id)}
                 className={cn(
-                  'grid gap-2 rounded-md border p-2 transition-colors',
-                  isSelected && 'border-primary bg-accent/40',
+                  'shrink-0 rounded-md px-2 py-1.5 text-xs transition-colors',
+                  edge.id === selectedEdgeId
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}
               >
-                <button
-                  type="button"
-                  className="flex min-w-0 items-center gap-2 text-left"
-                  onClick={() => onSelectEdge(edge.id)}
+                {index + 1}.{' '}
+                {edge.data?.flowTitle ||
+                  edge.data?.label ||
+                  t('editor.flowStepDefault', { number: index + 1 })}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {canAddSelected ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => {
+              if (selectedEdgeId) {
+                onAddStep(selectedEdgeId);
+                setExpanded(true);
+              }
+            }}
+          >
+            <Plus />
+            {t('editor.addSelectedToFlow')}
+          </Button>
+        ) : null}
+
+        {steps.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0"
+            aria-label={
+              expanded
+                ? t('editor.collapseFlow')
+                : t('editor.expandFlow')
+            }
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? <ChevronUp /> : <ChevronDown />}
+          </Button>
+        ) : null}
+
+        {expanded && steps.length > 0 ? (
+          <div className="absolute top-full left-1/2 mt-2 grid max-h-[min(32rem,70vh)] w-72 -translate-x-1/2 gap-2 overflow-auto rounded-lg border bg-background p-2 shadow-lg">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-muted-foreground text-xs">
+                {t('editor.flowSteps', { count: steps.length })}
+              </span>
+            </div>
+            {steps.map((edge, index) => {
+              const source = nodeTitles.get(edge.source) ?? edge.source;
+              const target = nodeTitles.get(edge.target) ?? edge.target;
+              const isSelected = edge.id === selectedEdgeId;
+
+              return (
+                <div
+                  key={edge.id}
+                  className={cn(
+                    'grid gap-2 rounded-md border p-2 transition-colors',
+                    isSelected && 'border-primary bg-accent/40',
+                  )}
                 >
-                  <span className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold">
-                    {index + 1}
-                  </span>
-                  <span className="text-muted-foreground min-w-0 truncate text-[11px]">
-                    {source} → {target}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    className="flex min-w-0 items-center gap-2 text-left"
+                    onClick={() => onSelectEdge(edge.id)}
+                  >
+                    <span className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold">
+                      {index + 1}
+                    </span>
+                    <span className="text-muted-foreground min-w-0 truncate text-[11px]">
+                      {source} → {target}
+                    </span>
+                  </button>
 
-                <Input
-                  value={edge.data?.flowTitle ?? edge.data?.label ?? ''}
-                  placeholder={t('editor.flowStepTitle')}
-                  className="h-8 text-xs"
-                  onFocus={() => onBeginEdit(`flow:${edge.id}:title`)}
-                  onBlur={onEndEdit}
-                  onChange={(event) =>
-                    onPatchStep(edge.id, { flowTitle: event.target.value })
-                  }
-                />
-                <Textarea
-                  value={edge.data?.flowDescription ?? ''}
-                  placeholder={t('editor.flowStepDescription')}
-                  className="min-h-14 resize-none text-xs"
-                  onFocus={() => onBeginEdit(`flow:${edge.id}:description`)}
-                  onBlur={onEndEdit}
-                  onChange={(event) =>
-                    onPatchStep(edge.id, {
-                      flowDescription: event.target.value,
-                    })
-                  }
-                />
+                  <Input
+                    value={edge.data?.flowTitle ?? edge.data?.label ?? ''}
+                    placeholder={t('editor.flowStepTitle')}
+                    className="h-8 text-xs"
+                    onFocus={() => onBeginEdit(`flow:${edge.id}:title`)}
+                    onBlur={onEndEdit}
+                    onChange={(event) =>
+                      onPatchStep(edge.id, { flowTitle: event.target.value })
+                    }
+                  />
+                  <Textarea
+                    value={edge.data?.flowDescription ?? ''}
+                    placeholder={t('editor.flowStepDescription')}
+                    className="min-h-14 resize-none text-xs"
+                    onFocus={() =>
+                      onBeginEdit(`flow:${edge.id}:description`)
+                    }
+                    onBlur={onEndEdit}
+                    onChange={(event) =>
+                      onPatchStep(edge.id, {
+                        flowDescription: event.target.value,
+                      })
+                    }
+                  />
 
-                <div className="flex justify-end gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    disabled={index === 0}
-                    aria-label={t('editor.moveFlowStepUp')}
-                    onClick={() => onMoveStep(edge.id, -1)}
-                  >
-                    <ArrowUp />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    disabled={index === steps.length - 1}
-                    aria-label={t('editor.moveFlowStepDown')}
-                    onClick={() => onMoveStep(edge.id, 1)}
-                  >
-                    <ArrowDown />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive size-7"
-                    aria-label={t('editor.removeFlowStep')}
-                    onClick={() => onRemoveStep(edge.id)}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      disabled={index === 0}
+                      aria-label={t('editor.moveFlowStepUp')}
+                      onClick={() => onMoveStep(edge.id, -1)}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      disabled={index === steps.length - 1}
+                      aria-label={t('editor.moveFlowStepDown')}
+                      onClick={() => onMoveStep(edge.id, 1)}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive size-7"
+                      aria-label={t('editor.removeFlowStep')}
+                      onClick={() => onRemoveStep(edge.id)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

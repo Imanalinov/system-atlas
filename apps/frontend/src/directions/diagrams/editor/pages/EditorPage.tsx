@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
+import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useTheme } from '@/shared/ui/theme-provider';
 import { ProjectSettingsDialog } from '@/modules/core/components/ProjectSettingsDialog';
@@ -31,6 +32,10 @@ import {
 import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';
 import { FrameNode } from '@/directions/diagrams/canvas/components/nodes/FrameNode';
 import { DiagramsPanel } from '@/directions/diagrams/diagram-management/components/DiagramsPanel';
+import {
+  AddPanel,
+  type AddPanelTab,
+} from '@/directions/diagrams/editor/components/AddPanel';
 import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
 import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
 import { FlowPanel } from '@/directions/diagrams/editor/components/FlowPanel';
@@ -127,6 +132,9 @@ export function EditorPage() {
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem(EDITOR_ONBOARDING_KEY) === '1',
   );
+  const [preferredAddTab, setPreferredAddTab] =
+    useState<AddPanelTab>('templates');
+  const [addPanelRequest, setAddPanelRequest] = useState(0);
   const [saveRecoveryAction, setSaveRecoveryAction] = useState<
     'reload' | 'leave' | null
   >(null);
@@ -160,6 +168,11 @@ export function EditorPage() {
   const completeOnboarding = useCallback(() => {
     localStorage.setItem(EDITOR_ONBOARDING_KEY, '1');
     setOnboardingComplete(true);
+  }, []);
+
+  const openAddPanel = useCallback((tab: AddPanelTab) => {
+    setPreferredAddTab(tab);
+    setAddPanelRequest((request) => request + 1);
   }, []);
 
   const showOnboarding =
@@ -262,6 +275,9 @@ export function EditorPage() {
     board.selectedNode?.type === 'diagramNode' ? board.selectedNode : undefined;
   const selectedPreset = presets.find(
     (preset) => preset.id === selectedBlockNode?.data.presetId,
+  );
+  const hasFlowSteps = board.edges.some(
+    (edge) => typeof edge.data?.flowOrder === 'number',
   );
 
   const contextMenuNode = useMemo(
@@ -422,6 +438,7 @@ export function EditorPage() {
   return (
     <main className="bg-background flex h-screen flex-col">
       <EditorHeader
+        workspaceId={workspaceId}
         title={title}
         onTitleChange={(value) => {
           setTitle(value);
@@ -564,8 +581,47 @@ export function EditorPage() {
         <EditableProvider value={editable}>
           <div className="flex min-h-0 flex-1">
             <EditorAside
-              preferredPanel={showOnboarding ? 'patterns' : undefined}
+              preferredPanel={
+                showOnboarding || addPanelRequest > 0 ? 'add' : undefined
+              }
+              preferredPanelRequest={addPanelRequest}
               panels={{
+                add: editable ? (
+                  <AddPanel
+                    preferredTab={preferredAddTab}
+                    preferredTabRequest={addPanelRequest}
+                    templates={
+                      <PatternsPalette
+                        patterns={patterns}
+                        loaded={patternsLoaded}
+                        loadError={patternsError}
+                        onRetry={retryPatterns}
+                        onAddPattern={(pattern) => {
+                          completeOnboarding();
+                          addPatternAtViewportCenter(pattern);
+                        }}
+                      />
+                    }
+                    blocks={
+                      <BlocksPalette
+                        workspaceId={workspaceId}
+                        presets={presets}
+                        categories={categories}
+                        loaded={presetsLoaded}
+                        loadError={presetsError}
+                        onRetryPresets={retryPresets}
+                        onAddBlock={(preset) => {
+                          completeOnboarding();
+                          addBlockAtViewportCenter(preset);
+                        }}
+                        onCreateBlockPreset={() =>
+                          setIsCreateBlockPresetOpen(true)
+                        }
+                        onError={setError}
+                      />
+                    }
+                  />
+                ) : undefined,
                 diagrams: diagramMeta.projectId ? (
                   <DiagramsPanel
                     projectId={diagramMeta.projectId}
@@ -604,55 +660,6 @@ export function EditorPage() {
                     onReorderEdge={board.reorderLayerEdge}
                   />
                 ),
-                patterns: editable ? (
-                  <PatternsPalette
-                    patterns={patterns}
-                    loaded={patternsLoaded}
-                    loadError={patternsError}
-                    onRetry={retryPatterns}
-                    onAddPattern={(pattern) => {
-                      completeOnboarding();
-                      addPatternAtViewportCenter(pattern);
-                    }}
-                    showOnboardingHint={showOnboarding}
-                    onDismissOnboardingHint={completeOnboarding}
-                  />
-                ) : undefined,
-                blocks: editable
-                  ? (selectPanel) => (
-                      <BlocksPalette
-                        workspaceId={workspaceId}
-                        presets={presets}
-                        categories={categories}
-                        loaded={presetsLoaded}
-                        loadError={presetsError}
-                        onRetryPresets={retryPresets}
-                        onAddBlock={(preset) => {
-                          completeOnboarding();
-                          addBlockAtViewportCenter(preset);
-                        }}
-                        onCreateBlockPreset={() =>
-                          setIsCreateBlockPresetOpen(true)
-                        }
-                        onOpenPatterns={() => selectPanel('patterns')}
-                        onError={setError}
-                      />
-                    )
-                  : undefined,
-                flow: editable ? (
-                  <FlowPanel
-                    nodes={board.nodes}
-                    edges={board.edges}
-                    selectedEdgeId={board.selectedEdgeId}
-                    onSelectEdge={board.selectFlowEdge}
-                    onAddStep={board.addFlowStep}
-                    onPatchStep={board.patchFlowStep}
-                    onMoveStep={board.moveFlowStep}
-                    onRemoveStep={board.removeFlowStep}
-                    onBeginEdit={board.beginPropertyEdit}
-                    onEndEdit={board.endPropertyEdit}
-                  />
-                ) : undefined,
               }}
             />
 
@@ -705,6 +712,59 @@ export function EditorPage() {
                 <AlignmentGuides guides={guides} />
                 <SelectionBounds nodeIds={board.selectedNodeIds} />
               </AtlasCanvas>
+              {editable && (hasFlowSteps || board.selectedEdgeId) ? (
+                <FlowPanel
+                  nodes={board.nodes}
+                  edges={board.edges}
+                  selectedEdgeId={board.selectedEdgeId}
+                  onSelectEdge={board.selectFlowEdge}
+                  onAddStep={board.addFlowStep}
+                  onPatchStep={board.patchFlowStep}
+                  onMoveStep={board.moveFlowStep}
+                  onRemoveStep={board.removeFlowStep}
+                  onBeginEdit={board.beginPropertyEdit}
+                  onEndEdit={board.endPropertyEdit}
+                />
+              ) : null}
+              {showOnboarding ? (
+                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+                  <div className="bg-background/95 pointer-events-auto grid max-w-sm justify-items-center gap-3 rounded-lg border p-5 text-center shadow-lg backdrop-blur">
+                    <div className="grid gap-1">
+                      <strong className="font-medium">
+                        {t('editor.onboardingTitle')}
+                      </strong>
+                      <p className="text-muted-foreground text-sm">
+                        {t('editor.onboardingCanvasDescription')}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openAddPanel('templates')}
+                      >
+                        {t('editor.useTemplate')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openAddPanel('blocks')}
+                      >
+                        {t('editor.addFirstBlock')}
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={completeOnboarding}
+                    >
+                      {t('editor.startBlank')}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               {editable ? <Toolbar tool={tool} onToolChange={setTool} /> : null}
               {editable && canvasContextMenu ? (
                 <CanvasContextMenuOverlay

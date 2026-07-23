@@ -3,51 +3,35 @@
 
 import {
   Files,
-  LayoutTemplate,
   Layers3,
-  ListOrdered,
   PanelLeftClose,
   PanelLeftOpen,
-  Shapes,
+  Plus,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
-export type EditorPanel = 'diagrams' | 'layers' | 'patterns' | 'blocks' | 'flow';
-type SelectEditorPanel = (panel: EditorPanel) => void;
-type EditorPanelContent =
-  | ReactNode
-  | ((selectPanel: SelectEditorPanel) => ReactNode);
+export type EditorPanel = 'add' | 'diagrams' | 'layers';
 
 const ASIDE_PANEL_KEY = 'editor:aside:panel';
 const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 
-const PANEL_ORDER: EditorPanel[] = [
-  'diagrams',
-  'layers',
-  'patterns',
-  'blocks',
-  'flow',
-];
+const PANEL_ORDER: EditorPanel[] = ['add', 'diagrams', 'layers'];
 
 const PANEL_ICONS = {
+  add: Plus,
   diagrams: Files,
   layers: Layers3,
-  patterns: LayoutTemplate,
-  blocks: Shapes,
-  flow: ListOrdered,
 } as const;
 
 // Читает сохранённую активную секцию rail-панели (между сессиями).
 const readStoredPanel = (): EditorPanel => {
   const value = localStorage.getItem(ASIDE_PANEL_KEY);
-  return value === 'layers' ||
-    value === 'patterns' ||
-    value === 'blocks' ||
-    value === 'flow'
-    ? value
-    : 'diagrams';
+  if (value === 'patterns' || value === 'blocks') {
+    return 'add';
+  }
+  return value === 'add' || value === 'layers' ? value : 'diagrams';
 };
 
 const readStoredCollapsed = (): boolean =>
@@ -55,12 +39,18 @@ const readStoredCollapsed = (): boolean =>
 
 type EditorAsideProps = {
   // Содержимое секций: отсутствие ключа — секция недоступна (иконка в rail не показывается).
-  panels: Partial<Record<EditorPanel, EditorPanelContent>>;
+  panels: Partial<Record<EditorPanel, ReactNode>>;
   // Ненавязчивый onboarding может один раз раскрыть нужную секцию без изменения общего default.
   preferredPanel?: EditorPanel;
+  // Повторный запрос той же панели используется действиями на пустом canvas.
+  preferredPanelRequest?: number;
 };
 
-export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
+export function EditorAside({
+  panels,
+  preferredPanel,
+  preferredPanelRequest,
+}: EditorAsideProps) {
   const { t } = useTranslation('diagrams');
   const [activePanel, setActivePanel] = useState<EditorPanel>(readStoredPanel);
   const [collapsed, setCollapsed] = useState<boolean>(readStoredCollapsed);
@@ -78,7 +68,7 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
     if (!preferredPanel) return;
     setActivePanel(preferredPanel);
     setCollapsed(false);
-  }, [preferredPanel]);
+  }, [preferredPanel, preferredPanelRequest]);
 
   const available = PANEL_ORDER.filter((panel) => panels[panel]);
   if (available.length === 0) {
@@ -91,15 +81,11 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
   const asideOpen = !collapsed;
 
   const panelLabel = (panel: EditorPanel) =>
-    panel === 'diagrams'
-      ? t('editor.diagrams')
-      : panel === 'layers'
-        ? t('editor.layers')
-        : panel === 'patterns'
-        ? t('editor.patterns')
-        : panel === 'blocks'
-          ? t('editor.blocks')
-          : t('editor.flow');
+    panel === 'add'
+      ? t('editor.add')
+      : panel === 'diagrams'
+        ? t('editor.diagrams')
+        : t('editor.layers');
 
   // Клик по иконке секции: переключает секцию и раскрывает свёрнутый aside.
   const selectPanel = (panel: EditorPanel) => {
@@ -156,9 +142,7 @@ export function EditorAside({ panels, preferredPanel }: EditorAsideProps) {
 
       {asideOpen ? (
         <aside className="flex w-56 shrink-0 flex-col gap-3 overflow-auto border-l p-3">
-          {typeof activeContent === 'function'
-            ? activeContent(selectPanel)
-            : activeContent}
+          {activeContent}
         </aside>
       ) : null}
     </div>

@@ -1,6 +1,6 @@
 // Подмодуль diagrams: Отвечает за отдельную палитру готовых паттернов диаграмм и их вставку на canvas.
 
-import { LayoutTemplate, Search, Sparkles, X } from 'lucide-react';
+import { LayoutTemplate, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
@@ -13,8 +13,6 @@ type PatternsPaletteProps = {
   loadError: string;
   onRetry: () => void;
   onAddPattern: (pattern: DiagramPattern) => void;
-  showOnboardingHint?: boolean;
-  onDismissOnboardingHint?: () => void;
 };
 
 export function PatternsPalette({
@@ -23,8 +21,6 @@ export function PatternsPalette({
   loadError,
   onRetry,
   onAddPattern,
-  showOnboardingHint = false,
-  onDismissOnboardingHint,
 }: PatternsPaletteProps) {
   const { t } = useTranslation('diagrams');
   const [search, setSearch] = useState('');
@@ -41,29 +37,6 @@ export function PatternsPalette({
 
   return (
     <>
-      <p className="text-muted-foreground px-1 font-mono text-[11px] font-medium tracking-wider uppercase">
-        {t('editor.patterns')}
-      </p>
-      {showOnboardingHint ? (
-        <div className="border-primary/30 bg-primary/5 relative grid gap-1 rounded-lg border p-3 pr-8">
-          <Sparkles className="text-primary size-4" />
-          <strong className="text-sm font-medium">
-            {t('editor.onboardingTitle')}
-          </strong>
-          <p className="text-muted-foreground text-xs leading-relaxed">
-            {t('editor.onboardingDescription')}
-          </p>
-          <button
-            type="button"
-            onClick={onDismissOnboardingHint}
-            className="text-muted-foreground hover:text-foreground absolute top-2 right-2 rounded p-1"
-            aria-label={t('editor.dismissOnboarding')}
-            title={t('editor.dismissOnboarding')}
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      ) : null}
       {patterns.length > 1 && !loadError ? (
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
