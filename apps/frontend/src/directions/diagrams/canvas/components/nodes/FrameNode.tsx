@@ -16,10 +16,11 @@ import {
   FRAME_COLORS,
 } from '@/directions/diagrams/canvas/config/frameColors';
 import { resizeFrameLaneDivider } from '@/directions/diagrams/canvas/config/frameLanes';
+import {
+  FRAME_MIN_HEIGHT,
+  FRAME_MIN_WIDTH,
+} from '@/directions/diagrams/canvas/config/nodeGeometry';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
-
-const FRAME_MIN_WIDTH = 280;
-const FRAME_MIN_HEIGHT = 180;
 
 export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
   const { t } = useTranslation('diagrams');

@@ -2,6 +2,7 @@
 // или сводку группового выбора. Рендерится только когда есть выбор.
 
 import { ArrowLeftRight, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -60,6 +61,81 @@ import type {
   NodeDistributeAxis,
   NodeEqualSize,
 } from '@/directions/diagrams/editor/lib/nodeLayout';
+import {
+  nodeMinimumSize,
+  type NodeGeometryPatch,
+} from '@/directions/diagrams/canvas/config/nodeGeometry';
+
+type GeometryInputProps = {
+  label: string;
+  value?: number;
+  min?: number;
+  disabled: boolean;
+  onBegin: () => void;
+  onChange: (value: number) => void;
+  onEnd: () => void;
+};
+
+function GeometryInput({
+  label,
+  value,
+  min,
+  disabled,
+  onBegin,
+  onChange,
+  onEnd,
+}: GeometryInputProps) {
+  const [draft, setDraft] = useState(value === undefined ? '' : String(value));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) {
+      setDraft(value === undefined ? '' : String(value));
+    }
+  }, [value]);
+
+  return (
+    <label className="grid gap-1">
+      <span className="text-muted-foreground text-[10px] font-medium uppercase">
+        {label}
+      </span>
+      <Input
+        type="number"
+        step="0.5"
+        min={min}
+        value={draft}
+        disabled={disabled}
+        className="h-8"
+        onFocus={() => {
+          focusedRef.current = true;
+        }}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          focusedRef.current = false;
+          const parsed = Number(draft);
+          if (draft.trim() !== '' && Number.isFinite(parsed)) {
+            if (parsed !== value) {
+              onBegin();
+              onChange(parsed);
+            }
+          } else {
+            setDraft(value === undefined ? '' : String(value));
+          }
+          onEnd();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.currentTarget.blur();
+          }
+          if (event.key === 'Escape') {
+            setDraft(value === undefined ? '' : String(value));
+            event.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
+  );
+}
 
 type PropertiesPanelProps = {
   editable: boolean;
@@ -74,6 +150,7 @@ type PropertiesPanelProps = {
   onDeleteSelected: () => void;
   onUpdateNode: (patch: Partial<CanvasNodeData>) => void;
   onUpdateNodeField: (key: string, value: unknown) => void;
+  onUpdateNodeGeometry: (patch: NodeGeometryPatch) => void;
   onUpdateTextNode: (patch: Partial<CanvasTextData>) => void;
   onUpdateStickyNode: (patch: Partial<CanvasStickyData>) => void;
   onUpdateFrameNode: (patch: Partial<CanvasFrameData>) => void;
@@ -103,6 +180,7 @@ export function PropertiesPanel({
   onDeleteSelected,
   onUpdateNode,
   onUpdateNodeField,
+  onUpdateNodeGeometry,
   onUpdateTextNode,
   onUpdateStickyNode,
   onUpdateFrameNode,
@@ -135,6 +213,11 @@ export function PropertiesPanel({
     selectedNode?.type === 'stickyNode' ? selectedNode : undefined;
   const selectedFrameNode =
     selectedNode?.type === 'frameNode' ? selectedNode : undefined;
+  const minimumSize = selectedNode ? nodeMinimumSize(selectedNode) : null;
+  const selectedWidth =
+    selectedNode?.width ?? selectedNode?.measured?.width;
+  const selectedHeight =
+    selectedNode?.height ?? selectedNode?.measured?.height;
 
   // Локализованная подпись маркера конца связи (literal-ключи для типизированного t).
   const markerLabel = (kind: EdgeMarkerKind) => {
@@ -167,6 +250,52 @@ export function PropertiesPanel({
           </Button>
         ) : null}
       </div>
+
+      {selectedNode && !isGroupSelection ? (
+        <div className="mb-4 grid gap-2 border-b pb-4">
+          <Label>{t('editor.geometry')}</Label>
+          <div className="grid grid-cols-2 gap-2">
+            <GeometryInput
+              label="X"
+              value={selectedNode.position.x}
+              disabled={!editable}
+              onBegin={() => onBeginEdit(`node:${selectedNode.id}:x`)}
+              onChange={(x) => onUpdateNodeGeometry({ x })}
+              onEnd={onEndEdit}
+            />
+            <GeometryInput
+              label="Y"
+              value={selectedNode.position.y}
+              disabled={!editable}
+              onBegin={() => onBeginEdit(`node:${selectedNode.id}:y`)}
+              onChange={(y) => onUpdateNodeGeometry({ y })}
+              onEnd={onEndEdit}
+            />
+            {minimumSize ? (
+              <>
+                <GeometryInput
+                  label={t('editor.widthShort')}
+                  value={selectedWidth}
+                  min={minimumSize.width}
+                  disabled={!editable}
+                  onBegin={() => onBeginEdit(`node:${selectedNode.id}:width`)}
+                  onChange={(width) => onUpdateNodeGeometry({ width })}
+                  onEnd={onEndEdit}
+                />
+                <GeometryInput
+                  label={t('editor.heightShort')}
+                  value={selectedHeight}
+                  min={minimumSize.height}
+                  disabled={!editable}
+                  onBegin={() => onBeginEdit(`node:${selectedNode.id}:height`)}
+                  onChange={(height) => onUpdateNodeGeometry({ height })}
+                  onEnd={onEndEdit}
+                />
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {isGroupSelection ? (
         <div className="grid gap-4">

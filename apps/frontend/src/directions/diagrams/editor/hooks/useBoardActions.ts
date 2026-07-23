@@ -67,7 +67,12 @@ import {
   reorderNodeLayers,
   setNodeLayersHidden,
   setNodeLayersLocked,
+  type LayerDropPosition,
 } from '../lib/layerModel';
+import {
+  patchNodeGeometry,
+  type NodeGeometryPatch,
+} from '@/directions/diagrams/canvas/config/nodeGeometry';
 
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
@@ -316,6 +321,15 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
+  const updateSelectedNodeGeometry = (patch: NodeGeometryPatch) => {
+    if (!selectedNodeId) return;
+    setNodes((current) =>
+      current.map((node) =>
+        node.id === selectedNodeId ? patchNodeGeometry(node, patch) : node,
+      ),
+    );
+  };
+
   // Патч выбранной текст-ноды (размер шрифта, выравнивание).
   const updateSelectedTextNode = (patch: Partial<CanvasTextData>) => {
     if (!selectedNodeId) return;
@@ -515,18 +529,30 @@ export function useBoardActions(editable: boolean) {
     );
   };
 
-  const reorderLayerNode = (draggedId: string, targetId: string) => {
+  const reorderLayerNode = (
+    draggedId: string,
+    targetId: string,
+    position: LayerDropPosition,
+  ) => {
     if (!editable) return;
     if (nodes.find((node) => node.id === draggedId)?.data.locked) return;
     takeSnapshot();
-    setNodes((current) => reorderNodeLayers(current, draggedId, targetId));
+    setNodes((current) =>
+      reorderNodeLayers(current, draggedId, targetId, position),
+    );
   };
 
-  const reorderLayerEdge = (draggedId: string, targetId: string) => {
+  const reorderLayerEdge = (
+    draggedId: string,
+    targetId: string,
+    position: LayerDropPosition,
+  ) => {
     if (!editable) return;
     if (edges.find((edge) => edge.id === draggedId)?.data?.locked) return;
     takeSnapshot();
-    setEdges((current) => reorderEdgeLayers(current, draggedId, targetId));
+    setEdges((current) =>
+      reorderEdgeLayers(current, draggedId, targetId, position),
+    );
   };
 
   const duplicateNode = (nodeId: string) => {
@@ -819,6 +845,7 @@ export function useBoardActions(editable: boolean) {
     reparentNodeAfterDrag,
     updateSelectedNode,
     updateSelectedNodeField,
+    updateSelectedNodeGeometry,
     updateSelectedTextNode,
     updateSelectedStickyNode,
     updateSelectedFrameNode,

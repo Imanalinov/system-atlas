@@ -34,13 +34,20 @@ describe('layerModel', () => {
       'a',
     ]);
 
-    const reordered = reorderNodeLayers(nodes, 'a', 'b');
+    const reordered = reorderNodeLayers(nodes, 'a', 'b', 'before');
     expect(
       sortNodesForLayers(reordered.filter((item) => !item.parentId)).map(
         (item) => item.id,
       ),
     ).toEqual(['a', 'b']);
     expect(reorderNodeLayers(nodes, 'a', 'child')).toBe(nodes);
+
+    const movedAfter = reorderNodeLayers(reordered, 'a', 'b', 'after');
+    expect(
+      sortNodesForLayers(movedAfter.filter((item) => !item.parentId)).map(
+        (item) => item.id,
+      ),
+    ).toEqual(['b', 'a']);
   });
 
   it('reorders connections independently', () => {
@@ -60,7 +67,7 @@ describe('layerModel', () => {
         data: { layerOrder: 2 },
       },
     ];
-    const reordered = reorderEdgeLayers(edges, 'a', 'b');
+    const reordered = reorderEdgeLayers(edges, 'a', 'b', 'before');
     expect(reordered.find((edge) => edge.id === 'a')?.data?.layerOrder).toBe(2);
   });
 

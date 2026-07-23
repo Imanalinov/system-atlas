@@ -20,10 +20,13 @@ export const sortEdgesForLayers = (edges: CanvasFlowEdge[]) =>
     .sort((left, right) => right.order - left.order)
     .map(({ edge }) => edge);
 
-const moveBefore = <T extends { id: string }>(
+export type LayerDropPosition = 'before' | 'after';
+
+const moveAt = <T extends { id: string }>(
   items: T[],
   draggedId: string,
   targetId: string,
+  position: LayerDropPosition,
 ) => {
   if (draggedId === targetId) return items;
   const draggedIndex = items.findIndex((item) => item.id === draggedId);
@@ -32,7 +35,7 @@ const moveBefore = <T extends { id: string }>(
   const next = [...items];
   const [dragged] = next.splice(draggedIndex, 1);
   const nextTargetIndex = next.findIndex((item) => item.id === targetId);
-  next.splice(nextTargetIndex, 0, dragged);
+  next.splice(nextTargetIndex + (position === 'after' ? 1 : 0), 0, dragged);
   return next;
 };
 
@@ -40,6 +43,7 @@ export const reorderNodeLayers = (
   nodes: CanvasFlowNode[],
   draggedId: string,
   targetId: string,
+  position: LayerDropPosition = 'before',
 ): CanvasFlowNode[] => {
   const dragged = nodes.find((node) => node.id === draggedId);
   const target = nodes.find((node) => node.id === targetId);
@@ -48,7 +52,7 @@ export const reorderNodeLayers = (
   const siblings = sortNodesForLayers(
     nodes.filter((node) => node.parentId === dragged.parentId),
   );
-  const reordered = moveBefore(siblings, draggedId, targetId);
+  const reordered = moveAt(siblings, draggedId, targetId, position);
   if (reordered === siblings) return nodes;
   const orders = new Map(
     reordered.map((node, index) => [node.id, reordered.length - index]),
@@ -67,11 +71,13 @@ export const reorderEdgeLayers = (
   edges: CanvasFlowEdge[],
   draggedId: string,
   targetId: string,
+  position: LayerDropPosition = 'before',
 ): CanvasFlowEdge[] => {
-  const reordered = moveBefore(
+  const reordered = moveAt(
     sortEdgesForLayers(edges),
     draggedId,
     targetId,
+    position,
   );
   const orders = new Map(
     reordered.map((edge, index) => [edge.id, reordered.length - index]),

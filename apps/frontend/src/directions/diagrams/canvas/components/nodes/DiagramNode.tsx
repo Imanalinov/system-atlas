@@ -14,9 +14,10 @@ import {
   EDGE_SIDES,
   sideToPosition,
 } from '@/directions/diagrams/core/model/edgeMarkers';
-
-const MIN_NODE_WIDTH = 160;
-const MIN_NODE_HEIGHT = 52;
+import {
+  BLOCK_MIN_HEIGHT,
+  BLOCK_MIN_WIDTH,
+} from '@/directions/diagrams/canvas/config/nodeGeometry';
 
 export function DiagramNode({
   id,
@@ -46,8 +47,8 @@ export function DiagramNode({
       {/* Ресайз ноды доступен только при редактировании и когда нода выбрана. */}
       <NodeResizer
         isVisible={editable && selected}
-        minWidth={MIN_NODE_WIDTH}
-        minHeight={MIN_NODE_HEIGHT}
+        minWidth={BLOCK_MIN_WIDTH}
+        minHeight={BLOCK_MIN_HEIGHT}
         lineClassName="!border-primary"
         handleClassName="!size-2 !rounded-sm !border-background !bg-primary"
       />

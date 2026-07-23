@@ -1,6 +1,6 @@
 // Подмодуль diagrams: Добавляет magnetic object snapping поверх controlled onNodesChange React Flow.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { NodeChange } from '@xyflow/react';
 import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
@@ -9,6 +9,23 @@ import {
   type AlignmentGuide,
 } from '@/directions/diagrams/editor/lib/nodeLayout';
 
+type SnappedNodePosition = {
+  id: string;
+  position: { x: number; y: number };
+};
+
+export const preserveSnappedDragEnd = (
+  changes: NodeChange<CanvasFlowNode>[],
+  snapped: SnappedNodePosition,
+): NodeChange<CanvasFlowNode>[] =>
+  changes.map((change) =>
+    change.type === 'position' &&
+    change.dragging === false &&
+    change.id === snapped.id
+      ? { ...change, position: snapped.position }
+      : change,
+  );
+
 export function useNodeSnapping(
   onNodesChange: (changes: NodeChange<CanvasFlowNode>[]) => void,
   enabled: boolean,
@@ -16,6 +33,9 @@ export function useNodeSnapping(
   const nodes = useEditorStore((state) => state.nodes);
   const selectedNodeIds = useEditorStore((state) => state.selectedNodeIds);
   const [guides, setGuides] = useState<AlignmentGuide[]>([]);
+  // React Flow может прислать на drag-end позицию, повторно округлённую по grid.
+  // Храним последнюю object-snapped позицию, чтобы точные центры с .5 не терялись.
+  const lastSnappedRef = useRef<SnappedNodePosition | null>(null);
 
   const handleNodesChange = useCallback(
     (changes: NodeChange<CanvasFlowNode>[]) => {
@@ -31,7 +51,17 @@ export function useNodeSnapping(
       );
 
       if (!enabled || dragging.length !== 1 || selectedNodeIds.length > 1) {
-        if (dragEnded || dragging.length === 0) setGuides([]);
+        if (dragEnded && lastSnappedRef.current) {
+          const lastSnapped = lastSnappedRef.current;
+          lastSnappedRef.current = null;
+          setGuides([]);
+          onNodesChange(preserveSnappedDragEnd(changes, lastSnapped));
+          return;
+        }
+        if (dragEnded || dragging.length === 0) {
+          lastSnappedRef.current = null;
+          setGuides([]);
+        }
         onNodesChange(changes);
         return;
       }
@@ -42,6 +72,10 @@ export function useNodeSnapping(
         return;
       }
       const snapped = snapNodePosition(active.id, active.position, nodes);
+      lastSnappedRef.current = {
+        id: active.id,
+        position: snapped.position,
+      };
       setGuides(snapped.guides);
       onNodesChange(
         changes.map((change) =>

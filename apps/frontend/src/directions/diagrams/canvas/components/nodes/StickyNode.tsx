@@ -11,9 +11,9 @@ import {
   DEFAULT_STICKY_COLOR,
   STICKY_COLORS,
 } from '@/directions/diagrams/canvas/config/stickyColors';
+import { STICKY_MIN_SIZE } from '@/directions/diagrams/canvas/config/nodeGeometry';
 
 export const STICKY_DEFAULT_SIZE = 180;
-const STICKY_MIN_SIZE = 120;
 
 export function StickyNode({
   id,

@@ -44,8 +44,25 @@ describe('nodeLayout', () => {
 
     expect(result.position).toEqual({ x: 200, y: 100 });
     expect(result.guides).toEqual([
-      { axis: 'x', position: 200 },
-      { axis: 'y', position: 100 },
+      { axis: 'x', position: 250 },
+      { axis: 'y', position: 130 },
+    ]);
+  });
+
+  it('keeps half-pixel coordinates when odd-sized nodes align by center', () => {
+    const result = snapNodePosition(
+      'moving',
+      { x: 192, y: 96 },
+      [
+        node('moving', 0, 0, 101, 61),
+        node('target', 200, 100, 100, 60),
+      ],
+    );
+
+    expect(result.position).toEqual({ x: 199.5, y: 99.5 });
+    expect(result.guides).toEqual([
+      { axis: 'x', position: 250 },
+      { axis: 'y', position: 130 },
     ]);
   });
 
@@ -68,8 +85,8 @@ describe('nodeLayout', () => {
 
     expect(result.position).toEqual({ x: 40, y: 200 });
     expect(result.guides).toEqual([
-      { axis: 'x', position: 140 },
-      { axis: 'y', position: 300 },
+      { axis: 'x', position: 190 },
+      { axis: 'y', position: 330 },
     ]);
   });
 

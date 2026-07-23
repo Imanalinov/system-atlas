@@ -35,17 +35,28 @@ const absolutePosition = (
   return { x: origin.x + node.position.x, y: origin.y + node.position.y };
 };
 
-const anchors = (start: number, size: number) => [
-  start,
-  start + size / 2,
-  start + size,
+type SnapAnchor = {
+  value: number;
+  kind: 'start' | 'center' | 'end';
+};
+
+const anchors = (start: number, size: number): SnapAnchor[] => [
+  { value: start, kind: 'start' },
+  { value: start + size / 2, kind: 'center' },
+  { value: start + size, kind: 'end' },
 ];
+
+const snapPriority = (source: SnapAnchor, target: SnapAnchor) => {
+  if (source.kind === 'center' && target.kind === 'center') return 0;
+  if (source.kind === target.kind) return 1;
+  return 2;
+};
 
 export function snapNodePosition(
   nodeId: string,
   position: { x: number; y: number },
   nodes: CanvasFlowNode[],
-  threshold = 6,
+  threshold = 8,
 ): { position: { x: number; y: number }; guides: AlignmentGuide[] } {
   const moving = nodes.find((node) => node.id === nodeId);
   if (!moving) return { position, guides: [] };
@@ -59,8 +70,8 @@ export function snapNodePosition(
   const movingX = anchors(position.x, size.width);
   const movingY = anchors(position.y, size.height);
 
-  let bestX: { delta: number; guide: number } | undefined;
-  let bestY: { delta: number; guide: number } | undefined;
+  let bestX: { delta: number; guide: number; priority: number } | undefined;
+  let bestY: { delta: number; guide: number; priority: number } | undefined;
 
   for (const candidate of nodes) {
     if (
@@ -75,23 +86,39 @@ export function snapNodePosition(
 
     for (const source of movingX) {
       for (const target of candidateX) {
-        const delta = target - source;
+        const delta = target.value - source.value;
+        const priority = snapPriority(source, target);
         if (
           Math.abs(delta) <= threshold &&
-          (!bestX || Math.abs(delta) < Math.abs(bestX.delta))
+          (!bestX ||
+            Math.abs(delta) < Math.abs(bestX.delta) - 1 ||
+            (Math.abs(delta) <= Math.abs(bestX.delta) + 1 &&
+              priority < bestX.priority))
         ) {
-          bestX = { delta, guide: target + parentAbsolute.x };
+          bestX = {
+            delta,
+            guide: target.value + parentAbsolute.x,
+            priority,
+          };
         }
       }
     }
     for (const source of movingY) {
       for (const target of candidateY) {
-        const delta = target - source;
+        const delta = target.value - source.value;
+        const priority = snapPriority(source, target);
         if (
           Math.abs(delta) <= threshold &&
-          (!bestY || Math.abs(delta) < Math.abs(bestY.delta))
+          (!bestY ||
+            Math.abs(delta) < Math.abs(bestY.delta) - 1 ||
+            (Math.abs(delta) <= Math.abs(bestY.delta) + 1 &&
+              priority < bestY.priority))
         ) {
-          bestY = { delta, guide: target + parentAbsolute.y };
+          bestY = {
+            delta,
+            guide: target.value + parentAbsolute.y,
+            priority,
+          };
         }
       }
     }

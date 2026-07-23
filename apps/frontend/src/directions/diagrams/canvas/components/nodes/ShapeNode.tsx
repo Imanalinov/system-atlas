@@ -9,8 +9,7 @@ import {
   DEFAULT_SHAPE_COLOR,
   SHAPE_STROKE,
 } from '@/directions/diagrams/canvas/config/shapes';
-
-const SHAPE_MIN_SIZE = 48;
+import { SHAPE_MIN_SIZE } from '@/directions/diagrams/canvas/config/nodeGeometry';
 
 // Геометрия каждой фигуры в координатах viewBox 0..100 (масштабируется под размер ноды).
 function ShapeGeometry({ shape }: { shape: CanvasShapeNode['data']['shape'] }) {

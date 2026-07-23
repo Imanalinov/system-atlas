@@ -23,6 +23,7 @@ import {
   nodeLayerLabel,
   sortEdgesForLayers,
   sortNodesForLayers,
+  type LayerDropPosition,
 } from '@/directions/diagrams/editor/lib/layerModel';
 
 type LayerRowProps = {
@@ -41,7 +42,16 @@ type LayerRowProps = {
   onToggleHidden: () => void;
   onToggleLocked: () => void;
   onDragStart: (event: DragEvent<HTMLDivElement>) => void;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  dropPosition?: LayerDropPosition;
+  onDragOver: (
+    event: DragEvent<HTMLDivElement>,
+    position: LayerDropPosition,
+  ) => void;
+  onDrop: (
+    event: DragEvent<HTMLDivElement>,
+    position: LayerDropPosition,
+  ) => void;
 };
 
 function LayerRow({
@@ -60,6 +70,9 @@ function LayerRow({
   onToggleHidden,
   onToggleLocked,
   onDragStart,
+  onDragEnd,
+  dropPosition,
+  onDragOver,
   onDrop,
 }: LayerRowProps) {
   const { t } = useTranslation('diagrams');
@@ -78,14 +91,31 @@ function LayerRow({
       data-layer-id={id}
       draggable={editable && !locked}
       onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
       onDragOver={(event) => {
-        if (editable && !locked) event.preventDefault();
+        if (!editable || locked) return;
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        onDragOver(
+          event,
+          event.clientY < rect.top + rect.height / 2 ? 'before' : 'after',
+        );
       }}
-      onDrop={onDrop}
+      onDrop={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        onDrop(
+          event,
+          event.clientY < rect.top + rect.height / 2 ? 'before' : 'after',
+        );
+      }}
       className={cn(
-        'group flex min-w-0 items-center gap-1 rounded-md px-1 py-1 text-xs',
+        'group relative flex min-w-0 items-center gap-1 rounded-md px-1 py-1 text-xs',
         selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
         hidden && 'opacity-55',
+        dropPosition === 'before' &&
+          'before:bg-primary before:absolute before:inset-x-1 before:top-0 before:h-0.5 before:-translate-y-1/2 before:rounded-full',
+        dropPosition === 'after' &&
+          'after:bg-primary after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:translate-y-1/2 after:rounded-full',
       )}
       style={{ paddingLeft: `${4 + depth * 14}px` }}
     >
@@ -178,8 +208,16 @@ type LayersPanelProps = {
   onToggleNodeLocked: (id: string) => void;
   onToggleEdgeHidden: (id: string) => void;
   onToggleEdgeLocked: (id: string) => void;
-  onReorderNode: (draggedId: string, targetId: string) => void;
-  onReorderEdge: (draggedId: string, targetId: string) => void;
+  onReorderNode: (
+    draggedId: string,
+    targetId: string,
+    position: LayerDropPosition,
+  ) => void;
+  onReorderEdge: (
+    draggedId: string,
+    targetId: string,
+    position: LayerDropPosition,
+  ) => void;
 };
 
 export function LayersPanel({
@@ -200,7 +238,15 @@ export function LayersPanel({
   onReorderEdge,
 }: LayersPanelProps) {
   const { t } = useTranslation('diagrams');
-  const [dragged, setDragged] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null);
+  const [dragged, setDragged] = useState<{
+    kind: 'node' | 'edge';
+    id: string;
+  } | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    kind: 'node' | 'edge';
+    id: string;
+    position: LayerDropPosition;
+  } | null>(null);
   const topLevelNodes = useMemo(
     () => sortNodesForLayers(nodes.filter((node) => !node.parentId)),
     [nodes],
@@ -243,10 +289,27 @@ export function LayersPanel({
         setDragged({ kind: 'node', id: node.id });
         event.dataTransfer.effectAllowed = 'move';
       }}
-      onDrop={(event) => {
-        event.preventDefault();
-        if (dragged?.kind === 'node') onReorderNode(dragged.id, node.id);
+      onDragEnd={() => {
         setDragged(null);
+        setDropTarget(null);
+      }}
+      dropPosition={
+        dropTarget?.kind === 'node' && dropTarget.id === node.id
+          ? dropTarget.position
+          : undefined
+      }
+      onDragOver={(_event, position) => {
+        if (dragged?.kind === 'node' && dragged.id !== node.id) {
+          setDropTarget({ kind: 'node', id: node.id, position });
+        }
+      }}
+      onDrop={(event, position) => {
+        event.preventDefault();
+        if (dragged?.kind === 'node' && dragged.id !== node.id) {
+          onReorderNode(dragged.id, node.id, position);
+        }
+        setDragged(null);
+        setDropTarget(null);
       }}
     />
   );
@@ -302,10 +365,27 @@ export function LayersPanel({
                   setDragged({ kind: 'edge', id: edge.id });
                   event.dataTransfer.effectAllowed = 'move';
                 }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (dragged?.kind === 'edge') onReorderEdge(dragged.id, edge.id);
+                onDragEnd={() => {
                   setDragged(null);
+                  setDropTarget(null);
+                }}
+                dropPosition={
+                  dropTarget?.kind === 'edge' && dropTarget.id === edge.id
+                    ? dropTarget.position
+                    : undefined
+                }
+                onDragOver={(_event, position) => {
+                  if (dragged?.kind === 'edge' && dragged.id !== edge.id) {
+                    setDropTarget({ kind: 'edge', id: edge.id, position });
+                  }
+                }}
+                onDrop={(event, position) => {
+                  event.preventDefault();
+                  if (dragged?.kind === 'edge' && dragged.id !== edge.id) {
+                    onReorderEdge(dragged.id, edge.id, position);
+                  }
+                  setDragged(null);
+                  setDropTarget(null);
                 }}
               />
             );

@@ -747,6 +747,7 @@ export function EditorPage() {
               onDeleteSelected={board.deleteSelected}
               onUpdateNode={board.updateSelectedNode}
               onUpdateNodeField={board.updateSelectedNodeField}
+              onUpdateNodeGeometry={board.updateSelectedNodeGeometry}
               onUpdateTextNode={board.updateSelectedTextNode}
               onUpdateStickyNode={board.updateSelectedStickyNode}
               onUpdateFrameNode={board.updateSelectedFrameNode}

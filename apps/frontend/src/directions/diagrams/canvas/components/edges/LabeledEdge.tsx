@@ -15,7 +15,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
@@ -97,6 +97,13 @@ export function LabeledEdge({
   const measureRef = useRef<SVGPathElement>(null);
   const draggingLabelRef = useRef(false);
   const labelSnapshotTakenRef = useRef(false);
+  // Midpoint-маркер создаёт новую точку только после реального drag, а не по клику.
+  const draggingSegmentRef = useRef<number | null>(null);
+  const segmentPointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const segmentNeighborsRef = useRef<[CanvasEdgePoint, CanvasEdgePoint] | null>(
+    null,
+  );
+  const segmentWaypointCreatedRef = useRef(false);
   // Индекс перетаскиваемой точки перегиба (null — ничего не тащим).
   const draggingWaypointRef = useRef<number | null>(null);
   const waypointSnapshotTakenRef = useRef(false);
@@ -309,38 +316,48 @@ export function LabeledEdge({
     return bestT;
   };
 
-  const handleLabelPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  const handleLabelPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
     draggingLabelRef.current = true;
     labelSnapshotTakenRef.current = false;
-  };
 
-  const handleLabelPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!draggingLabelRef.current) {
-      return;
-    }
-    const nextPosition = projectPointerToPath(event.clientX, event.clientY);
-    if (nextPosition === null) {
-      return;
-    }
-    if (!labelSnapshotTakenRef.current) {
-      takeSnapshot();
-      labelSnapshotTakenRef.current = true;
-    }
-    setEdges((edges) =>
-      edges.map((edge) =>
-        edge.id === id
-          ? { ...edge, data: { ...edge.data, labelPosition: nextPosition } }
-          : edge,
-      ),
-    );
-  };
+    const handlePointerMove = (event: globalThis.PointerEvent) => {
+      if (!draggingLabelRef.current) {
+        return;
+      }
+      const nextPosition = projectPointerToPath(event.clientX, event.clientY);
+      if (nextPosition === null) {
+        return;
+      }
+      if (!labelSnapshotTakenRef.current) {
+        takeSnapshot();
+        labelSnapshotTakenRef.current = true;
+      }
+      setEdges((edges) =>
+        edges.map((edge) =>
+          edge.id === id
+            ? { ...edge, data: { ...edge.data, labelPosition: nextPosition } }
+            : edge,
+        ),
+      );
+    };
+    const handlePointerEnd = () => {
+      draggingLabelRef.current = false;
+      labelSnapshotTakenRef.current = false;
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+    };
 
-  const handleLabelPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    draggingLabelRef.current = false;
-    labelSnapshotTakenRef.current = false;
-    event.currentTarget.releasePointerCapture(event.pointerId);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
   };
 
   // Удаляет точку перегиба по индексу и снимает фокус.
@@ -352,7 +369,7 @@ export function LabeledEdge({
 
   // Перетаскивание точки перегиба по индексу; клик без сдвига — фокус (показ меню удаления).
   const handleWaypointPointerDown =
-    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+    (index: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
         return;
       }
@@ -368,7 +385,7 @@ export function LabeledEdge({
     };
 
   const handleWaypointPointerMove = (
-    event: PointerEvent<HTMLButtonElement>,
+    event: ReactPointerEvent<HTMLButtonElement>,
   ) => {
     const index = draggingWaypointRef.current;
     if (index === null) {
@@ -406,7 +423,7 @@ export function LabeledEdge({
   };
 
   const handleWaypointPointerUp =
-    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+    (index: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
         return;
       }
@@ -422,7 +439,7 @@ export function LabeledEdge({
 
   // Двойной клик по точке перегиба удаляет угол.
   const handleWaypointDoubleClick =
-    (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
+    (index: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
         return;
       }
@@ -430,18 +447,83 @@ export function LabeledEdge({
       deleteWaypoint(index);
     };
 
-  // Только обычный левый клик по «+» добавляет точку; contextmenu не меняет геометрию.
-  const handleAddWaypoint =
-    (segmentIndex: number, at: CanvasEdgePoint) =>
-    (event: ReactMouseEvent<HTMLButtonElement>) => {
+  // Drag midpoint-маркера превращает его в новую точку перегиба. Обычный клик
+  // ничего не создаёт, поэтому выбор связи не порождает случайную геометрию.
+  const handleSegmentPointerDown =
+    (segmentIndex: number) =>
+    (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
       event.stopPropagation();
+      draggingSegmentRef.current = segmentIndex;
+      segmentPointerStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+      };
+      segmentNeighborsRef.current = [
+        points[segmentIndex],
+        points[segmentIndex + 1],
+      ];
+      segmentWaypointCreatedRef.current = false;
+      window.addEventListener('pointermove', handleSegmentPointerMove);
+      window.addEventListener('pointerup', handleSegmentPointerEnd);
+      window.addEventListener('pointercancel', handleSegmentPointerEnd);
+    };
+
+  const handleSegmentPointerMove = (event: globalThis.PointerEvent) => {
+    const segmentIndex = draggingSegmentRef.current;
+    const startPointer = segmentPointerStartRef.current;
+    const neighbors = segmentNeighborsRef.current;
+    if (segmentIndex === null || !startPointer || !neighbors) {
+      return;
+    }
+    const dx = event.clientX - startPointer.x;
+    const dy = event.clientY - startPointer.y;
+    if (
+      !segmentWaypointCreatedRef.current &&
+      dx * dx + dy * dy <= WAYPOINT_CLICK_SLOP * WAYPOINT_CLICK_SLOP
+    ) {
+      return;
+    }
+
+    const position = screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    const snapped = snapPointToNeighbors(
+      position,
+      neighbors,
+      WAYPOINT_SNAP_PX / (getZoom() || 1),
+    );
+
+    if (!segmentWaypointCreatedRef.current) {
       takeSnapshot();
+      segmentWaypointCreatedRef.current = true;
       updateWaypoints((current) => [
         ...current.slice(0, segmentIndex),
-        at,
+        snapped,
         ...current.slice(segmentIndex),
       ]);
-    };
+      return;
+    }
+    updateWaypoints((current) =>
+      current.map((point, index) =>
+        index === segmentIndex ? snapped : point,
+      ),
+    );
+  };
+
+  const handleSegmentPointerEnd = () => {
+    draggingSegmentRef.current = null;
+    segmentPointerStartRef.current = null;
+    segmentNeighborsRef.current = null;
+    segmentWaypointCreatedRef.current = false;
+    window.removeEventListener('pointermove', handleSegmentPointerMove);
+    window.removeEventListener('pointerup', handleSegmentPointerEnd);
+    window.removeEventListener('pointercancel', handleSegmentPointerEnd);
+  };
 
   // Дабл-клик по линии: подпись переезжает в точку клика и открывается инлайн-редактор.
   // Снимок один на всё редактирование — undo откатывает и позицию, и текст разом.
@@ -522,22 +604,21 @@ export function LabeledEdge({
 
       {showHandles ? (
         <EdgeLabelRenderer>
-          {/* Кнопки «+» на середине каждого сегмента — добавляют угол. */}
+          {/* Неброский midpoint: drag создаёт угол, клик не меняет связь. */}
           {points.slice(0, -1).map((point, segmentIndex) => {
             const mid = midpoint(point, points[segmentIndex + 1]);
             return (
               <button
                 key={`add-${segmentIndex}`}
                 type="button"
-                className="border-primary text-primary bg-background hover:bg-primary hover:text-primary-foreground nodrag nopan absolute flex size-3.5 items-center justify-center rounded-full border text-[9px] leading-none transition-colors"
+                aria-label={t('editor.edgePoint')}
+                className="border-primary/70 bg-background hover:border-primary hover:bg-primary/15 nodrag nopan absolute size-2 cursor-move rounded-full border transition-colors"
                 style={{
                   transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)`,
                   pointerEvents: 'all',
                 }}
-                onClick={handleAddWaypoint(segmentIndex, mid)}
-              >
-                +
-              </button>
+                onPointerDown={handleSegmentPointerDown(segmentIndex)}
+              />
             );
           })}
 
@@ -579,8 +660,6 @@ export function LabeledEdge({
               pointerEvents: 'all',
             }}
             onPointerDown={editable ? handleLabelPointerDown : undefined}
-            onPointerMove={editable ? handleLabelPointerMove : undefined}
-            onPointerUp={editable ? handleLabelPointerUp : undefined}
             onDoubleClick={editable ? handleLabelDoubleClick : undefined}
           >
             {label}
