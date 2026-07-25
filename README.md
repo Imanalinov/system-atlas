@@ -57,6 +57,29 @@ docker compose up -d
 docker compose logs -f
 ```
 
+### Локальные аккаунты для проверки доступов
+
+После применения обычных Prisma migrations локальный набор аккаунтов, ролей и
+проектов создаётся отдельной data migration:
+
+```bash
+make migrate-local-access
+```
+
+Команда работает только с локальным PostgreSQL (`postgres`, `localhost` или
+`127.0.0.1`) и при каждом запуске пересоздаёт только два fixture-workspace.
+Стандартный `make migrate` эти данные не создаёт.
+
+Все аккаунты используют пароль `Atlas123!`:
+
+| Email | Роль и назначение |
+|---|---|
+| `owner@atlas.local` | `OWNER`, видит все проекты основного workspace |
+| `admin@atlas.local` | `ADMIN`, видит все проекты основного workspace |
+| `member@atlas.local` | `MEMBER`, состоит в группе `Architecture` |
+| `viewer@atlas.local` | `VIEWER`, получает direct grants и read-only UI |
+| `outsider@atlas.local` | Владелец отдельного workspace, проверка изоляции |
+
 ## Workspace
 
 Рабочие пакеты описаны в `pnpm-workspace.yaml`:

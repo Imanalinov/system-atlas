@@ -1,5 +1,5 @@
 # Собирает образы в терминале, затем запускает стек в фоне (detached).
-.PHONY: up migrate build build-backend build-frontend
+.PHONY: up migrate migrate-local-access build build-backend build-frontend
 
 up:
 	docker compose build
@@ -24,3 +24,14 @@ build-frontend:
 # postgres поднимается автоматически как зависимость. Запускать при поднятом стеке.
 migrate:
 	docker compose run --rm migrate
+
+# Пересоздаёт только локальные fixtures ролей и project access.
+# Отдельна от prisma migrate deploy и защищена проверками окружения внутри скрипта.
+migrate-local-access:
+	docker compose build migrate
+	docker compose run --rm \
+		-e NODE_ENV=development \
+		-e LOCAL_DATA_MIGRATION=access-fixtures \
+		migrate \
+		pnpm --filter system-atlas-backend exec ts-node \
+		prisma/local-data-migrations/20260725120000_access_fixtures/migrate.ts

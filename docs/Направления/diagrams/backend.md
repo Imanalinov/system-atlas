@@ -183,6 +183,27 @@ PostgreSQL schemas используются как database namespaces:
 
 Security contract tests покрывают все роли каждого действия матрицы, membership/workspace scope repository-запросов и наличие `JwtAuthGuard` на всех resource controllers. Единственное публичное исключение — allowlisted read `GET /public/diagrams/:publicId`; auth и health endpoints имеют отдельные контракты доступа.
 
+### Локальная data migration доступов
+
+Для ручной проверки матрицы ролей и project visibility есть отдельная локальная
+data migration
+`prisma/local-data-migrations/20260725120000_access_fixtures/migrate.ts`.
+Она не входит в `prisma migrate deploy` и запускается только явной корневой
+командой `make migrate-local-access`.
+
+Migration разрешает только `NODE_ENV=development`, требует явное подтверждение
+`LOCAL_DATA_MIGRATION=access-fixtures` и отклоняет `DATABASE_URL` с хостом,
+отличным от `postgres`, `localhost` или `127.0.0.1`. Повторный запуск удаляет и
+пересоздаёт только fixture-workspace с фиксированными UUID; остальные данные не
+затрагиваются.
+
+Основной fixture-workspace `Access Control Lab` использует
+`defaultProjectAccess=EXPLICIT` и содержит отдельные проекты для
+`ALL_MEMBERS`, `INHERIT`, group grant, direct grant и empty-state сценариев
+`MEMBER`/`VIEWER`. Второй workspace принадлежит outsider и проверяет, что
+membership boundary не раскрывает чужие ресурсы. Список аккаунтов и общий
+пароль описаны в корневом [README](../../../README.md#локальные-аккаунты-для-проверки-доступов).
+
 ## Workspaces and Projects
 
 - `Workspace` - ownership и access container для collaboration.
