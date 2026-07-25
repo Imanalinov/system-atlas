@@ -135,8 +135,6 @@ export function PublicDiagramPage() {
             fitView
             fitViewOptions={{ padding: 0.18 }}
             defaultEdgeOptions={{ zIndex: EDGE_Z_INDEX }}
-            showControls={false}
-            showMiniMap={false}
           />
           <a
             href="/"

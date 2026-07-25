@@ -2,24 +2,22 @@
 
 import {
   Background,
-  Controls,
-  MiniMap,
   ReactFlow,
   SelectionMode,
   type Edge,
   type Node,
   type ReactFlowProps,
 } from '@xyflow/react';
+import { useMemo } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/ui/theme-provider';
+import { getViewportExtent } from './viewportExtent';
 
 type AtlasCanvasProps<TNode extends Node = Node, TEdge extends Edge = Edge> = ReactFlowProps<
   TNode,
   TEdge
 > & {
   backgroundGap?: number;
-  showControls?: boolean;
-  showMiniMap?: boolean;
   wrapperClassName?: string;
 };
 
@@ -46,13 +44,17 @@ export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge
   backgroundGap = 24,
   children,
   className,
-  showControls = true,
-  showMiniMap = true,
+  nodes = [],
+  translateExtent,
   wrapperClassName,
   ...props
 }: AtlasCanvasProps<TNode, TEdge>) {
-  // colorMode синхронизирует встроенные Controls/MiniMap/Background React Flow с темой приложения.
+  // colorMode синхронизирует Background React Flow с темой приложения.
   const { resolvedTheme } = useTheme();
+  const viewportExtent = useMemo(
+    () => translateExtent ?? getViewportExtent(nodes),
+    [nodes, translateExtent],
+  );
 
   return (
     <section className={cn('bg-muted/30 min-w-0 flex-1', wrapperClassName)}>
@@ -60,11 +62,11 @@ export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge
         className={className}
         colorMode={resolvedTheme}
         {...figmaNavigationDefaults}
+        nodes={nodes}
+        translateExtent={viewportExtent}
         {...props}
       >
         <Background className="!bg-transparent" gap={backgroundGap} />
-        {showMiniMap ? <MiniMap pannable zoomable /> : null}
-        {showControls ? <Controls /> : null}
         {children}
       </ReactFlow>
     </section>
