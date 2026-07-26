@@ -3,6 +3,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@/shared/ui/theme-provider';
+import { ProjectDirectionsProvider } from '@/modules/core/project-directions/ProjectDirectionsProvider';
+import { projectDirections } from './projectDirections';
 
 // Единый server-state клиент: кэш, ретраи и инвалидация запросов к backend.
 // refetchOnWindowFocus выключен: фоновые перезагрузки опасны для канона доски редактора.
@@ -22,7 +24,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>{children}</ThemeProvider>
+      <ThemeProvider>
+        <ProjectDirectionsProvider registry={projectDirections}>
+          {children}
+        </ProjectDirectionsProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

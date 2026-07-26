@@ -6,8 +6,6 @@ import { FilePlus2, FileText, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { mainApi } from '@/modules/core/api';
-import type { DiagramSummary } from '@/modules/core/types';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/utils';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -21,6 +19,12 @@ import {
 import { RenameDialog } from '@/shared/ui/RenameDialog';
 import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
+import {
+  createDiagram as createDiagramRequest,
+  deleteDiagram as deleteDiagramRequest,
+  renameDiagram as renameDiagramRequest,
+} from '../api/diagrams';
+import type { DiagramSummary } from '../model/types';
 
 type DiagramsPanelProps = {
   projectId: string;
@@ -59,7 +63,7 @@ export function DiagramsPanel({
   const createDiagram = async () => {
     onError('');
     try {
-      const created = await mainApi.createDiagram(projectId, {
+      const created = await createDiagramRequest(projectId, {
         name: `Untitled ${diagrams.length + 1}`,
       });
       await invalidateList();
@@ -133,7 +137,7 @@ export function DiagramsPanel({
           label={t('common:field.name')}
           initialValue={renameDiagram.name}
           onSubmit={async (name) => {
-            const updated = await mainApi.renameDiagram(renameDiagram.id, name);
+            const updated = await renameDiagramRequest(renameDiagram.id, name);
             await invalidateList();
             if (renameDiagram.id === currentDiagramId) {
               onCurrentRenamed(updated);
@@ -154,7 +158,7 @@ export function DiagramsPanel({
           busyLabel={t('editor.deleting')}
           destructive
           onConfirm={async () => {
-            await mainApi.deleteDiagram(deleteDiagram.id);
+            await deleteDiagramRequest(deleteDiagram.id);
             // Если удалили открытую диаграмму — переключаемся на соседнюю или сразу создаём
             // пустую замену: пользователь с write-доступом не остаётся на удалённом URL.
             // Контент удалён на сервере, поэтому dirty снимается: guard не должен блокировать уход.
@@ -165,7 +169,7 @@ export function DiagramsPanel({
               );
               const target =
                 remaining[0] ??
-                (await mainApi.createDiagram(projectId, {
+                (await createDiagramRequest(projectId, {
                   name: 'Untitled 1',
                 }));
               await invalidateList();

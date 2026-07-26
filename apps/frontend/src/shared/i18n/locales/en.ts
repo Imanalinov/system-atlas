@@ -26,7 +26,8 @@ export const en = {
       forbidden: 'You do not have permission for this action',
       notFound: 'Not found or no access',
       unauthorized: 'You need to sign in',
-      conflict: 'The data changed in another window. Reload the page and retry.',
+      conflict:
+        'The data changed in another window. Reload the page and retry.',
       unknown: 'Something went wrong',
     },
     language: {
@@ -57,7 +58,8 @@ export const en = {
       members: 'Members',
       membersDescription: 'Invite users and manage workspace roles.',
       groups: 'Groups',
-      groupsDescription: 'Organize workspace members for reusable access grants.',
+      groupsDescription:
+        'Organize workspace members for reusable access grants.',
       projectAccess: 'Project access',
       projectAccessDescription:
         'See and control who can access every project and why.',
@@ -111,7 +113,8 @@ export const en = {
       renameTitle: 'Rename workspace',
       delete: 'Delete workspace',
       deleteTitle: 'Delete workspace?',
-      deleteDescription: 'All projects and diagrams of "{{name}}" will be permanently deleted.',
+      deleteDescription:
+        'All projects and diagrams of "{{name}}" will be permanently deleted.',
       deleteConfirm: 'Delete',
       lastWorkspaceHint: 'The last workspace cannot be deleted',
     },
@@ -131,6 +134,13 @@ export const en = {
     projects: {
       eyebrow: 'Workspace',
       yourRole: 'Your role',
+      type: {
+        diagram: 'Diagram',
+        systemMap: 'System map',
+        infrastructure: 'Infrastructure',
+        entityDetails: 'Entity details',
+        aiAssistant: 'AI assistant',
+      },
       newDiagram: 'New diagram',
       loading: 'Loading projects...',
       emptyTitle: 'No projects yet',
@@ -138,6 +148,7 @@ export const en = {
       noPermission: 'Only OWNER or ADMIN can create projects',
       opening: 'Opening canvas...',
       openHint: 'Open project canvas',
+      unavailable: 'This project direction is not available yet.',
       diagrams_one: '{{count}} diagram',
       diagrams_other: '{{count}} diagrams',
       updatedJustNow: 'Updated just now',
@@ -150,7 +161,8 @@ export const en = {
       delete: 'Delete project',
       renameTitle: 'Rename project',
       deleteTitle: 'Delete project',
-      deleteDescription: 'Deleting a project is irreversible: its diagrams are deleted with it.',
+      deleteDescription:
+        'Deleting a project is irreversible: its diagrams are deleted with it.',
       deleting: 'Deleting...',
     },
     projectSettings: {
@@ -161,7 +173,8 @@ export const en = {
       descriptionPlaceholder: 'Optional description',
       nameRequired: 'Project name cannot be empty',
       dangerZone: 'Danger zone',
-      deleteWarning: 'Deleting a project is irreversible: its diagrams are deleted with it.',
+      deleteWarning:
+        'Deleting a project is irreversible: its diagrams are deleted with it.',
       delete: 'Delete project',
       confirmDelete: 'Confirm delete',
       deleting: 'Deleting...',
@@ -288,7 +301,8 @@ export const en = {
       leaveAfterAccessLossTitle: 'Leave the diagram?',
       recoveryLosesChanges: 'Your unsaved local changes will be discarded.',
       unsavedTitle: 'Unsaved changes',
-      unsavedDescription: 'This diagram has unsaved changes. If you leave now, they will be lost.',
+      unsavedDescription:
+        'This diagram has unsaved changes. If you leave now, they will be lost.',
       unsavedLeave: 'Leave without saving',
       collapsePanel: 'Collapse panel',
       expandPanel: 'Expand panel',
@@ -327,7 +341,8 @@ export const en = {
       flowSteps_many: '{{count}} steps',
       flowSteps_other: '{{count}} steps',
       addSelectedToFlow: 'Add selected arrow',
-      selectArrowForFlow: 'Select an arrow on the diagram to add it to the flow.',
+      selectArrowForFlow:
+        'Select an arrow on the diagram to add it to the flow.',
       flowEmpty: 'Add arrows and arrange them in the order of the scenario.',
       flowStepTitle: 'Step title',
       flowStepDescription: 'Description (optional)',
@@ -370,7 +385,8 @@ export const en = {
       markerNone: 'None',
       markerArrow: 'Arrow',
       markerArrowClosed: 'Arrow closed',
-      reconnectHint: 'Drag an arrow end to another side or block — that end gets pinned.',
+      reconnectHint:
+        'Drag an arrow end to another side or block — that end gets pinned.',
       attachment: 'Attachment',
       attachmentAuto: 'Auto (follows blocks)',
       attachmentFixed: 'Fixed sides',

@@ -28,7 +28,8 @@ export const ru: typeof en = {
       forbidden: 'Недостаточно прав для этого действия',
       notFound: 'Не найдено или нет доступа',
       unauthorized: 'Нужно войти в аккаунт',
-      conflict: 'Данные изменились в другом окне. Обновите страницу и повторите.',
+      conflict:
+        'Данные изменились в другом окне. Обновите страницу и повторите.',
       unknown: 'Что-то пошло не так',
     },
     language: {
@@ -59,12 +60,14 @@ export const ru: typeof en = {
       members: 'Участники',
       membersDescription: 'Приглашения и роли участников workspace.',
       groups: 'Группы',
-      groupsDescription: 'Объединяйте участников для выдачи доступа к проектам.',
+      groupsDescription:
+        'Объединяйте участников для выдачи доступа к проектам.',
       projectAccess: 'Доступ к проектам',
       projectAccessDescription:
         'Показывает, кто и почему имеет доступ к каждому проекту.',
       published: 'Опубликованные диаграммы',
-      publishedDescription: 'Публичные ссылки, настройки просмотра и статистика.',
+      publishedDescription:
+        'Публичные ссылки, настройки просмотра и статистика.',
       blockPresets: 'Пресеты блоков',
       blockPresetsDescription: 'Переиспользуемые блоки текущего workspace.',
     },
@@ -113,7 +116,8 @@ export const ru: typeof en = {
       renameTitle: 'Переименовать workspace',
       delete: 'Удалить workspace',
       deleteTitle: 'Удалить workspace?',
-      deleteDescription: 'Все проекты и диаграммы workspace «{{name}}» будут удалены безвозвратно.',
+      deleteDescription:
+        'Все проекты и диаграммы workspace «{{name}}» будут удалены безвозвратно.',
       deleteConfirm: 'Удалить',
       lastWorkspaceHint: 'Нельзя удалить последний workspace',
     },
@@ -133,6 +137,13 @@ export const ru: typeof en = {
     projects: {
       eyebrow: 'Workspace',
       yourRole: 'Ваша роль',
+      type: {
+        diagram: 'Диаграмма',
+        systemMap: 'Карта системы',
+        infrastructure: 'Инфраструктура',
+        entityDetails: 'Детали сущностей',
+        aiAssistant: 'AI-помощник',
+      },
       newDiagram: 'Новая диаграмма',
       loading: 'Загрузка проектов...',
       emptyTitle: 'Пока нет проектов',
@@ -140,6 +151,7 @@ export const ru: typeof en = {
       noPermission: 'Создавать проекты могут только OWNER или ADMIN',
       opening: 'Открываем полотно...',
       openHint: 'Открыть полотно проекта',
+      unavailable: 'Это направление проекта пока недоступно.',
       diagrams_one: '{{count}} диаграмма',
       diagrams_other: '{{count}} диаграмм',
       updatedJustNow: 'Обновлено только что',
@@ -152,7 +164,8 @@ export const ru: typeof en = {
       delete: 'Удалить проект',
       renameTitle: 'Переименовать проект',
       deleteTitle: 'Удалить проект',
-      deleteDescription: 'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
+      deleteDescription:
+        'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
       deleting: 'Удаляем...',
     },
     projectSettings: {
@@ -163,7 +176,8 @@ export const ru: typeof en = {
       descriptionPlaceholder: 'Необязательное описание',
       nameRequired: 'Название проекта не может быть пустым',
       dangerZone: 'Опасная зона',
-      deleteWarning: 'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
+      deleteWarning:
+        'Удаление проекта необратимо: вместе с ним удаляются его диаграммы.',
       delete: 'Удалить проект',
       confirmDelete: 'Подтвердить удаление',
       deleting: 'Удаляем...',
@@ -282,7 +296,8 @@ export const ru: typeof en = {
       statusSaved: 'Сохранено',
       statusUnsaved: 'Есть несохранённые изменения',
       saveFailed: 'Не удалось сохранить: {{message}}',
-      saveRequiresProject: 'Перед сохранением создайте диаграмму внутри проекта.',
+      saveRequiresProject:
+        'Перед сохранением создайте диаграмму внутри проекта.',
       retrySave: 'Повторить сохранение',
       reloadDiagram: 'Обновить диаграмму',
       backToProjects: 'Вернуться к проектам',
@@ -330,8 +345,10 @@ export const ru: typeof en = {
       flowSteps_many: '{{count}} шагов',
       flowSteps_other: '{{count}} шагов',
       addSelectedToFlow: 'Добавить выбранную связь',
-      selectArrowForFlow: 'Выберите связь на диаграмме, чтобы добавить её во flow.',
-      flowEmpty: 'Добавьте связи и расположите их в порядке прохождения сценария.',
+      selectArrowForFlow:
+        'Выберите связь на диаграмме, чтобы добавить её во flow.',
+      flowEmpty:
+        'Добавьте связи и расположите их в порядке прохождения сценария.',
       flowStepTitle: 'Название шага',
       flowStepDescription: 'Описание (необязательно)',
       flowStepDefault: 'Шаг {{number}}',
@@ -408,7 +425,8 @@ export const ru: typeof en = {
       frameRemoveLane: 'Удалить полосу',
       frameLaneDefault: 'Полоса {{number}}',
       frameLaneName: 'Название полосы {{number}}',
-      frameResizeLanesHint: 'Перетащите разделитель на полотне, чтобы изменить размеры.',
+      frameResizeLanesHint:
+        'Перетащите разделитель на полотне, чтобы изменить размеры.',
       layoutAlign: 'Выровнять',
       arrangeFlow: 'Разложить flow',
       alignLeft: 'Слева',

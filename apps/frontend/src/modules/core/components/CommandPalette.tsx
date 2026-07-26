@@ -2,7 +2,6 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
-  Boxes,
   FolderKanban,
   Layers,
   Plus,
@@ -13,10 +12,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { canCreateDiagram, canCreateProject, canManageInvitations } from '@/shared/types/roles';
+import { canCreateProject, canManageInvitations } from '@/shared/types/roles';
 import { cn } from '@/shared/lib/utils';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
+import { useProjectDirections } from '../project-directions/projectDirectionsContext';
+import type { ProjectDirectionDefinition } from '../project-directions/projectDirection';
 
 type CommandItem = {
   id: string;
@@ -41,6 +42,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation('core');
   const navigate = useNavigate();
+  const projectDirections = useProjectDirections();
   const [query, setQuery] = useState('');
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -73,26 +75,28 @@ export function CommandPalette({
 
   const close = () => onOpenChange(false);
 
-  // Открываем редактор первой диаграммы проекта; остальными управляет панель Diagrams в редакторе.
   const openProject = async (project: Project) => {
+    const direction = projectDirections.resolve(project.type);
+    if (!direction?.openProject) return;
+
     close();
     try {
-      const diagrams = await mainApi.getDiagrams(project.id);
-      const target =
-        diagrams[0] ?? (await mainApi.createDiagram(project.id, { name: 'Untitled 1' }));
-      navigate(`/diagrams/editor/${target.id}`);
+      navigate(
+        await direction.openProject(project, {
+          canCreateContent:
+            direction.canCreateContent?.(selectedWorkspace?.role) ?? false,
+        }),
+      );
     } catch {
       // Игнорируем: ошибку покажет целевой экран при повторной загрузке.
     }
   };
 
-  const createDiagram = async () => {
-    if (!selectedWorkspace) return;
+  const createProject = async (direction: ProjectDirectionDefinition) => {
+    if (!selectedWorkspace || !direction.createProject) return;
     close();
     try {
-      const project = await mainApi.createProject(selectedWorkspace.id, { type: 'DIAGRAM' });
-      const diagram = await mainApi.createDiagram(project.id, { name: 'Untitled 1' });
-      navigate(`/diagrams/editor/${diagram.id}`);
+      navigate(await direction.createProject(selectedWorkspace.id));
     } catch {
       // Игнорируем: повторную попытку пользователь сделает с главной.
     }
@@ -104,13 +108,16 @@ export function CommandPalette({
 
     if (selectedWorkspace) {
       if (canCreateProject(role)) {
-        result.push({
-          id: 'action-new-diagram',
-          label: t('palette.newDiagram'),
-          group: t('palette.group.actions'),
-          icon: Plus,
-          run: createDiagram,
-        });
+        for (const direction of projectDirections.definitions) {
+          if (!direction.createProject || !direction.createLabelKey) continue;
+          result.push({
+            id: `action-new-${direction.type.toLowerCase()}`,
+            label: t(direction.createLabelKey as never) as string,
+            group: t('palette.group.actions'),
+            icon: Plus,
+            run: () => createProject(direction),
+          });
+        }
       }
 
       result.push({
@@ -123,17 +130,20 @@ export function CommandPalette({
           navigate(`/main/workspaces/${selectedWorkspace.id}/projects`);
         },
       });
-      if (canCreateDiagram(role)) {
-        result.push({
-          id: 'nav-presets',
-          label: t('nav.blockPresets'),
-          group: t('palette.group.navigate'),
-          icon: Boxes,
-          run: () => {
-            close();
-            navigate(`/main/workspaces/${selectedWorkspace.id}/settings/block-presets`);
-          },
-        });
+      for (const direction of projectDirections.definitions) {
+        for (const command of direction.workspaceCommands ?? []) {
+          if (command.isVisible && !command.isVisible(role)) continue;
+          result.push({
+            id: `direction-${direction.type.toLowerCase()}-${command.id}`,
+            label: t(command.labelKey as never) as string,
+            group: t('palette.group.navigate'),
+            icon: command.icon,
+            run: () => {
+              close();
+              navigate(command.to(selectedWorkspace.id));
+            },
+          });
+        }
       }
       if (canManageInvitations(role)) {
         result.push({
@@ -143,18 +153,22 @@ export function CommandPalette({
           icon: Users,
           run: () => {
             close();
-            navigate(`/main/workspaces/${selectedWorkspace.id}/settings/members`);
+            navigate(
+              `/main/workspaces/${selectedWorkspace.id}/settings/members`,
+            );
           },
         });
       }
     }
 
     for (const project of projects) {
+      const direction = projectDirections.resolve(project.type);
+      if (!direction?.openProject) continue;
       result.push({
         id: `project-${project.id}`,
         label: project.name,
         group: t('palette.group.projects'),
-        icon: FolderKanban,
+        icon: direction.icon,
         run: () => openProject(project),
       });
     }
@@ -175,7 +189,7 @@ export function CommandPalette({
 
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, workspaces, selectedWorkspace, t]);
+  }, [projects, projectDirections, workspaces, selectedWorkspace, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,7 +222,9 @@ export function CommandPalette({
           onKeyDown={handleKeyDown}
           className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[18%] left-1/2 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border shadow-lg"
         >
-          <DialogPrimitive.Title className="sr-only">{t('palette.title')}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">
+            {t('palette.title')}
+          </DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
             {t('palette.description')}
           </DialogPrimitive.Description>
@@ -242,11 +258,15 @@ export function CommandPalette({
                     onMouseMove={() => setActiveIndex(index)}
                     className={cn(
                       'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
-                      isActive ? 'bg-accent text-accent-foreground' : 'text-foreground',
+                      isActive
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-foreground',
                     )}
                   >
                     <Icon className="text-muted-foreground size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {item.label}
+                    </span>
                     <span className="text-muted-foreground font-mono text-[10px] tracking-wider uppercase">
                       {item.group}
                     </span>

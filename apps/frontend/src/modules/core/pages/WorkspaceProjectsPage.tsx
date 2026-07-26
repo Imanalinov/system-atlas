@@ -1,11 +1,11 @@
 // Отвечает за список проектов внутри выбранного workspace.
 
-import { Lock, Network, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
+import { Lock, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
-import { canCreateDiagram, canCreateProject } from '@/shared/types/roles';
+import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -20,14 +20,22 @@ import { RenameDialog } from '@/shared/ui/RenameDialog';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
-import { getProjectTypeMeta } from '../projectTypeMeta';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
+import { useProjectDirections } from '../project-directions/projectDirectionsContext';
+import type { ProjectCardData } from '../project-directions/projectDirection';
 
 export function WorkspaceProjectsPage() {
   const { t } = useTranslation(['core', 'common']);
   const { workspaceId = '' } = useParams();
   const navigate = useNavigate();
+  const projectDirections = useProjectDirections();
+  const primaryDirection = projectDirections.primary;
+  const PrimaryDirectionIcon = primaryDirection.icon;
+  const translateDirectionKey = (
+    key: string,
+    options?: Record<string, unknown>,
+  ) => t(key as never, options as never) as unknown as string;
 
   // Форматирует время последнего изменения проекта в относительный читаемый вид (локализованный).
   const formatUpdatedAt = (value?: string) => {
@@ -41,7 +49,9 @@ export function WorkspaceProjectsPage() {
     if (hours < 24) return t('projects.updatedHours', { count: hours });
     const days = Math.round(hours / 24);
     if (days < 30) return t('projects.updatedDays', { count: days });
-    return t('projects.updatedDate', { date: date.toLocaleDateString('en-CA') });
+    return t('projects.updatedDate', {
+      date: date.toLocaleDateString('en-CA'),
+    });
   };
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -53,13 +63,12 @@ export function WorkspaceProjectsPage() {
   // Контекст-меню по карточке проекта: переименование и удаление.
   const [renameProject, setRenameProject] = useState<Project | null>(null);
   const [deleteProject, setDeleteProject] = useState<Project | null>(null);
-  // Превью первой диаграммы проекта (data URL, обложка); ключ — projectId.
-  const [previews, setPreviews] = useState<Record<string, string | null>>({});
-  // Количество диаграмм в проекте; ключ — projectId.
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  // Direction-neutral данные карточек; ключ — projectId.
+  const [cardData, setCardData] = useState<Record<string, ProjectCardData>>({});
 
-  const canCreate = canCreateProject(workspace?.role);
-  const canCreateInProject = canCreateDiagram(workspace?.role);
+  const canCreate =
+    canCreateProject(workspace?.role) &&
+    Boolean(primaryDirection.createProject);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -82,76 +91,64 @@ export function WorkspaceProjectsPage() {
     if (workspaceId) load();
   }, [load, workspaceId]);
 
-
-  // Подтягиваем обложку (превью первой диаграммы) и счётчик диаграмм каждого проекта,
-  // отдельно от основной загрузки, не блокируя список.
+  // Каждое направление само загружает необязательные card data своего проекта.
   useEffect(() => {
     if (!projects.length) return;
     let active = true;
 
     Promise.all(
       projects.map(async (project) => {
+        const direction = projectDirections.resolve(project.type);
+        if (!direction?.loadCard) {
+          return [project.id, {}] as const;
+        }
         try {
-          const diagrams = await mainApi.getDiagrams(project.id);
-          return [project.id, diagrams[0]?.previewImage ?? null, diagrams.length] as const;
+          return [project.id, await direction.loadCard(project)] as const;
         } catch {
-          return [project.id, null, 0] as const;
+          return [project.id, {}] as const;
         }
       }),
     ).then((entries) => {
       if (!active) return;
-      setPreviews((prev) => ({
-        ...prev,
-        ...Object.fromEntries(entries.map(([id, preview]) => [id, preview])),
-      }));
-      setCounts((prev) => ({
-        ...prev,
-        ...Object.fromEntries(entries.map(([id, , count]) => [id, count])),
-      }));
+      setCardData(Object.fromEntries(entries));
     });
 
     return () => {
       active = false;
     };
-  }, [projects]);
+  }, [projectDirections, projects]);
 
-  // Быстрый старт: создаёт проект + диаграмму и сразу открывает редактор (без формы).
-  const createDiagramProject = async () => {
-    if (!workspace) return;
+  // Primary direction владеет созданием проекта и первого содержимого.
+  const createPrimaryProject = async () => {
+    if (!workspace || !primaryDirection.createProject) return;
 
     setError('');
     setIsCreating(true);
     try {
-      // Имя проекта не передаём — backend присвоит имя по умолчанию ("Unnamed N").
-      const project = await mainApi.createProject(workspaceId, {
-        type: 'DIAGRAM',
-      });
-      const diagram = await mainApi.createDiagram(project.id, {
-        name: 'Untitled 1',
-      });
-      navigate(`/diagrams/editor/${diagram.id}`);
+      navigate(await primaryDirection.createProject(workspaceId));
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
       setIsCreating(false);
     }
   };
 
-  // Клик по проекту открывает редактор его первой диаграммы; если диаграмм нет — создаёт пустую.
-  const openProjectCanvas = async (project: Project) => {
+  // Direction definition решает, какой экран и content открыть для типа проекта.
+  const openProject = async (project: Project) => {
+    const direction = projectDirections.resolve(project.type);
+    if (!direction?.openProject) {
+      setError(t('projects.unavailable'));
+      return;
+    }
+
     setError('');
     setOpeningProjectId(project.id);
     try {
-      const diagrams = await mainApi.getDiagrams(project.id);
-      if (diagrams[0]) {
-        navigate(`/diagrams/editor/${diagrams[0].id}`);
-        return;
-      }
-      if (canCreateInProject) {
-        const created = await mainApi.createDiagram(project.id, { name: 'Untitled 1' });
-        navigate(`/diagrams/editor/${created.id}`);
-        return;
-      }
-      navigate(`/diagrams/projects/${project.id}/empty`);
+      navigate(
+        await direction.openProject(project, {
+          canCreateContent:
+            direction.canCreateContent?.(workspace?.role) ?? false,
+        }),
+      );
     } catch (caught) {
       setError(getFriendlyErrorMessage(caught));
       setOpeningProjectId(null);
@@ -175,11 +172,16 @@ export function WorkspaceProjectsPage() {
           canCreate ? (
             <Button
               type="button"
-              onClick={createDiagramProject}
+              onClick={createPrimaryProject}
               disabled={isCreating || isLoading}
             >
               <Plus />
-              {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
+              {isCreating
+                ? t('common:action.creating')
+                : translateDirectionKey(
+                    primaryDirection.createLabelKey ??
+                      'core:projects.newDiagram',
+                  )}
             </Button>
           ) : null
         }
@@ -187,18 +189,22 @@ export function WorkspaceProjectsPage() {
 
       <StatusMessage message={error} tone="error" />
 
-      {isLoading ? <p className="text-muted-foreground text-sm">{t('projects.loading')}</p> : null}
+      {isLoading ? (
+        <p className="text-muted-foreground text-sm">{t('projects.loading')}</p>
+      ) : null}
 
       {!isLoading && !projects.length ? (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
           <span className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-xl">
-            <Network className="size-6" />
+            <PrimaryDirectionIcon className="size-6" />
           </span>
           <div className="grid gap-1">
             <p className="font-medium">{t('projects.emptyTitle')}</p>
             <p className="text-muted-foreground text-sm">
               {canCreate ? (
-                t('projects.emptyCta')
+                translateDirectionKey(
+                  primaryDirection.emptyCtaKey ?? 'core:projects.emptyCta',
+                )
               ) : (
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="size-3.5" />
@@ -210,11 +216,16 @@ export function WorkspaceProjectsPage() {
           {canCreate ? (
             <Button
               type="button"
-              onClick={createDiagramProject}
+              onClick={createPrimaryProject}
               disabled={isCreating}
             >
               <Plus />
-              {isCreating ? t('common:action.creating') : t('projects.newDiagram')}
+              {isCreating
+                ? t('common:action.creating')
+                : translateDirectionKey(
+                    primaryDirection.createLabelKey ??
+                      'core:projects.newDiagram',
+                  )}
             </Button>
           ) : null}
         </div>
@@ -223,13 +234,20 @@ export function WorkspaceProjectsPage() {
       {projects.length ? (
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {projects.map((project) => {
-            const typeMeta = getProjectTypeMeta(project.type);
-            const TypeIcon = typeMeta.icon;
+            const direction = projectDirections.resolve(project.type);
+            const TypeIcon = direction?.icon ?? primaryDirection.icon;
 
             const isOpening = openingProjectId === project.id;
-            const preview = previews[project.id];
-            const count = counts[project.id];
-            const countLabel = count === undefined ? null : t('projects.diagrams', { count });
+            const projectCardData = cardData[project.id];
+            const preview = projectCardData?.previewImage;
+            const count = projectCardData?.itemCount;
+            const countLabel =
+              count === undefined || !direction?.itemCountKey
+                ? null
+                : translateDirectionKey(direction.itemCountKey, { count });
+            const openHint = direction?.openProject
+              ? t('projects.openHint')
+              : t('projects.unavailable');
 
             // modal=false: иначе цепочка ContextMenu→Dialog (rename/delete) оставляет
             // pointer-events:none на body после закрытия диалога и блокирует клики.
@@ -239,7 +257,7 @@ export function WorkspaceProjectsPage() {
                   <div className="group relative">
                     <button
                       type="button"
-                      onClick={() => openProjectCanvas(project)}
+                      onClick={() => openProject(project)}
                       disabled={isOpening}
                       className="hover:border-primary/40 flex aspect-square w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-default disabled:opacity-70"
                     >
@@ -259,7 +277,9 @@ export function WorkspaceProjectsPage() {
                       </div>
                       <div className="grid gap-1.5 border-t p-3">
                         <Badge variant="secondary" className="w-fit">
-                          {typeMeta.label}
+                          {direction
+                            ? translateDirectionKey(direction.typeLabelKey)
+                            : t('projects.unavailable')}
                         </Badge>
                         <div className="grid gap-1">
                           <strong className="line-clamp-1 text-sm font-medium">
@@ -270,7 +290,7 @@ export function WorkspaceProjectsPage() {
                               ? t('projects.opening')
                               : [countLabel, formatUpdatedAt(project.updatedAt)]
                                   .filter(Boolean)
-                                  .join(' · ') || t('projects.openHint')}
+                                  .join(' · ') || openHint}
                           </span>
                         </div>
                       </div>
@@ -326,11 +346,12 @@ export function WorkspaceProjectsPage() {
             );
           }}
           onDeleted={(deleted) => {
-            setProjects((prev) => prev.filter((item) => item.id !== deleted.id));
+            setProjects((prev) =>
+              prev.filter((item) => item.id !== deleted.id),
+            );
           }}
         />
       ) : null}
-
 
       {renameProject ? (
         <RenameDialog
@@ -342,7 +363,9 @@ export function WorkspaceProjectsPage() {
           label={t('common:field.name')}
           initialValue={renameProject.name}
           onSubmit={async (name) => {
-            const updated = await mainApi.updateProject(renameProject.id, { name });
+            const updated = await mainApi.updateProject(renameProject.id, {
+              name,
+            });
             setProjects((prev) =>
               prev.map((item) => (item.id === updated.id ? updated : item)),
             );
@@ -363,7 +386,9 @@ export function WorkspaceProjectsPage() {
           destructive
           onConfirm={async () => {
             await mainApi.deleteProject(deleteProject.id);
-            setProjects((prev) => prev.filter((item) => item.id !== deleteProject.id));
+            setProjects((prev) =>
+              prev.filter((item) => item.id !== deleteProject.id),
+            );
           }}
         />
       ) : null}

@@ -4,7 +4,11 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 
-export const mainRoutes: RouteObject = {
+export const createMainRoutes = ({
+  workspaceSettingsRoutes,
+}: {
+  workspaceSettingsRoutes: RouteObject[];
+}): RouteObject => ({
   path: 'main',
   element: (
     <RequireAuth>
@@ -14,7 +18,9 @@ export const mainRoutes: RouteObject = {
   children: [
     {
       // Layout модуля main — это MainOutlet с сайдбаром; общего shell между модулями нет.
-      lazy: async () => ({ Component: (await import('./MainOutlet')).MainOutlet }),
+      lazy: async () => ({
+        Component: (await import('./MainOutlet')).MainOutlet,
+      }),
       children: [
         {
           path: 'workspaces/:workspaceId',
@@ -22,7 +28,8 @@ export const mainRoutes: RouteObject = {
             {
               path: 'projects',
               lazy: async () => ({
-                Component: (await import('./pages/WorkspaceProjectsPage')).WorkspaceProjectsPage,
+                Component: (await import('./pages/WorkspaceProjectsPage'))
+                  .WorkspaceProjectsPage,
               }),
             },
             {
@@ -62,23 +69,7 @@ export const mainRoutes: RouteObject = {
                     ).WorkspaceProjectAccessPage,
                   }),
                 },
-                {
-                  path: 'published-diagrams',
-                  lazy: async () => ({
-                    Component: (
-                      await import('@/directions/diagrams/publishing/pages/WorkspacePublishedDiagramsPage')
-                    ).WorkspacePublishedDiagramsPage,
-                  }),
-                },
-                {
-                  // Менеджер пресетов — страница направления diagrams, встроенная в settings-шелл core.
-                  path: 'block-presets',
-                  lazy: async () => ({
-                    Component: (
-                      await import('@/directions/diagrams/block-presets/pages/WorkspaceBlockPresetsPage')
-                    ).WorkspaceBlockPresetsPage,
-                  }),
-                },
+                ...workspaceSettingsRoutes,
               ],
             },
           ],
@@ -86,10 +77,11 @@ export const mainRoutes: RouteObject = {
         {
           path: 'invitations/accept',
           lazy: async () => ({
-            Component: (await import('./pages/AcceptInvitationPage')).AcceptInvitationPage,
+            Component: (await import('./pages/AcceptInvitationPage'))
+              .AcceptInvitationPage,
           }),
         },
       ],
     },
   ],
-};
+});

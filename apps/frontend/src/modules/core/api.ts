@@ -1,14 +1,12 @@
-// Отвечает за REST-запросы workspace/project/diagram collaboration flow.
+// Отвечает за REST-запросы общего workspace/project collaboration flow.
 
 import { apiRequest } from '../../shared/api/http';
 import type { WorkspaceRole } from '../../shared/types/roles';
 import type {
   AcceptInvitationResponse,
-  CreateDiagramPayload,
   CreateInvitationPayload,
   CreateProjectPayload,
   CreateWorkspacePayload,
-  DiagramSummary,
   Project,
   Workspace,
   WorkspaceInvitation,
@@ -28,7 +26,8 @@ export const mainApi = {
 
   getWorkspaces: () => apiRequest<Workspace[]>('/workspaces'),
 
-  getWorkspace: (workspaceId: string) => apiRequest<Workspace>(`/workspaces/${workspaceId}`),
+  getWorkspace: (workspaceId: string) =>
+    apiRequest<Workspace>(`/workspaces/${workspaceId}`),
 
   renameWorkspace: (workspaceId: string, name: string) =>
     apiRequest<Workspace>(`/workspaces/${workspaceId}`, {
@@ -45,9 +44,11 @@ export const mainApi = {
       body: payload,
     }),
 
-  getProjects: (workspaceId: string) => apiRequest<Project[]>(`/workspaces/${workspaceId}/projects`),
+  getProjects: (workspaceId: string) =>
+    apiRequest<Project[]>(`/workspaces/${workspaceId}/projects`),
 
-  getProject: (projectId: string) => apiRequest<Project>(`/projects/${projectId}`),
+  getProject: (projectId: string) =>
+    apiRequest<Project>(`/projects/${projectId}`),
 
   updateProject: (
     projectId: string,
@@ -78,25 +79,6 @@ export const mainApi = {
     apiRequest<void>(`/workspaces/${workspaceId}/members/${userId}`, {
       method: 'DELETE',
     }),
-
-  createDiagram: (projectId: string, payload: CreateDiagramPayload) =>
-    apiRequest<DiagramSummary>(`/projects/${projectId}/diagrams`, {
-      method: 'POST',
-      body: payload,
-    }),
-
-  getDiagrams: (projectId: string) => apiRequest<DiagramSummary[]>(`/projects/${projectId}/diagrams`),
-
-  getDiagram: (diagramId: string) => apiRequest<DiagramSummary>(`/diagrams/${diagramId}`),
-
-  renameDiagram: (diagramId: string, name: string) =>
-    apiRequest<DiagramSummary>(`/diagrams/${diagramId}`, {
-      method: 'PATCH',
-      body: { name },
-    }),
-
-  deleteDiagram: (diagramId: string) =>
-    apiRequest<void>(`/diagrams/${diagramId}`, { method: 'DELETE' }),
 
   createInvitation: (workspaceId: string, payload: CreateInvitationPayload) =>
     apiRequest<WorkspaceInvitation>(`/workspaces/${workspaceId}/invitations`, {
@@ -139,10 +121,10 @@ export const mainApi = {
     }),
 
   renameGroup: (workspaceId: string, groupId: string, name: string) =>
-    apiRequest<WorkspaceGroup>(
-      `/workspaces/${workspaceId}/groups/${groupId}`,
-      { method: 'PATCH', body: { name } },
-    ),
+    apiRequest<WorkspaceGroup>(`/workspaces/${workspaceId}/groups/${groupId}`, {
+      method: 'PATCH',
+      body: { name },
+    }),
 
   deleteGroup: (workspaceId: string, groupId: string) =>
     apiRequest<void>(`/workspaces/${workspaceId}/groups/${groupId}`, {
@@ -155,11 +137,7 @@ export const mainApi = {
       { method: 'PUT' },
     ),
 
-  removeGroupMember: (
-    workspaceId: string,
-    groupId: string,
-    userId: string,
-  ) =>
+  removeGroupMember: (workspaceId: string, groupId: string, userId: string) =>
     apiRequest<void>(
       `/workspaces/${workspaceId}/groups/${groupId}/members/${userId}`,
       { method: 'DELETE' },

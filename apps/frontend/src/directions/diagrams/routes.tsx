@@ -4,6 +4,25 @@
 import { Outlet, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 
+export const diagramsWorkspaceSettingsRoutes: RouteObject[] = [
+  {
+    path: 'published-diagrams',
+    lazy: async () => ({
+      Component: (
+        await import('./publishing/pages/WorkspacePublishedDiagramsPage')
+      ).WorkspacePublishedDiagramsPage,
+    }),
+  },
+  {
+    path: 'block-presets',
+    lazy: async () => ({
+      Component: (
+        await import('./block-presets/pages/WorkspaceBlockPresetsPage')
+      ).WorkspaceBlockPresetsPage,
+    }),
+  },
+];
+
 export const diagramsRoutes: RouteObject = {
   path: 'diagrams',
   element: (

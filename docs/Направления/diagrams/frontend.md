@@ -28,6 +28,23 @@
 - Backend-логику, хранение данных и правила доступа не реализовывать на frontend как источник истины.
 - Если frontend-изменение меняет пользовательский сценарий, роли, доступы, публичность схем, share/embed поведение или бизнес-логику направления diagrams, обновлять `business.md` или другой связанный документ направления.
 
+### Контракт project-направлений (2026-07-26)
+
+Принятое архитектурное решение и полный поэтапный план описаны в [scalability.md](scalability.md).
+
+Первый frontend-этап реализован:
+
+- `app/projectDirections.ts` является composition point definitions всех project-направлений;
+- `modules/core/project-directions` описывает общий контракт create/open/card behavior и workspace-команд, но не импортирует реализации направлений;
+- `directions/diagrams/projectDirection.ts` владеет поведением `DIAGRAM`-проекта;
+- относительные workspace settings routes `diagrams` экспортируются направлением и подключаются в `app/router.tsx`;
+- diagram CRUD и его типы находятся в `directions/diagrams/diagram-management`, а не в `modules/core/api.ts`;
+- project types будущих направлений зарегистрированы как недоступные definitions: они сохраняют корректные label/icon, но не открываются через diagram editor;
+- старый backend-ответ без `Project.type` временно трактуется как primary direction для обратной совместимости;
+- ESLint запрещает импорты `modules/core → directions/*` и `shared → modules/* | directions/*`.
+
+Новое направление должно добавлять definition в composition root, владеть своими API/routes и не требовать прямого импорта реализации из `modules/core`.
+
 ### Внутренняя модульность diagrams (2026-07-19)
 
 Принятое архитектурное решение:

@@ -10,6 +10,10 @@ import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram } from '@/shared/types/roles';
 import { Button } from '@/shared/ui/button';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
+import {
+  createDiagram as createDiagramRequest,
+  getDiagrams,
+} from '../api/diagrams';
 
 export function EmptyProjectPage() {
   const { t } = useTranslation('diagrams');
@@ -29,7 +33,7 @@ export function EmptyProjectPage() {
         const projectData = await mainApi.getProject(projectId);
         const [workspaceData, diagrams] = await Promise.all([
           mainApi.getWorkspace(projectData.workspaceId),
-          mainApi.getDiagrams(projectData.id),
+          getDiagrams(projectData.id),
         ]);
         if (ignore) return;
         if (diagrams[0]) {
@@ -56,7 +60,7 @@ export function EmptyProjectPage() {
     setCreating(true);
     setError('');
     try {
-      const diagram = await mainApi.createDiagram(project.id, {
+      const diagram = await createDiagramRequest(project.id, {
         name: 'Untitled 1',
       });
       navigate(`/diagrams/editor/${diagram.id}`, { replace: true });

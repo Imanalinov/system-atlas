@@ -12,6 +12,7 @@ import {
   getBlockPresets,
 } from '@/directions/diagrams/block-presets/api/blockPresets';
 import { getDiagram } from '@/directions/diagrams/core/api/diagrams';
+import { getDiagrams } from '@/directions/diagrams/diagram-management/api/diagrams';
 import { getDiagramPatterns } from '@/directions/diagrams/patterns/api/patterns';
 import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';
 import { createBlankDiagram } from '@/directions/diagrams/core/model/blankDiagram';
@@ -85,7 +86,7 @@ export function useEditorData(diagramId: string | undefined) {
 
   const diagramsListQuery = useQuery({
     queryKey: diagramsKeys.list(projectId ?? ''),
-    queryFn: () => mainApi.getDiagrams(projectId as string),
+    queryFn: () => getDiagrams(projectId as string),
     enabled: Boolean(projectId),
   });
 

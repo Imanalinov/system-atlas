@@ -1,4 +1,4 @@
-// Отвечает за типы workspace, project, diagram и invitations.
+// Отвечает за общие типы workspace, project, access и invitations.
 
 import type { WorkspaceRole } from '../../shared/types/roles';
 
@@ -30,16 +30,6 @@ export type WorkspaceMember = {
   createdAt?: string;
 };
 
-export type DiagramSummary = {
-  id: string;
-  projectId: string;
-  name: string;
-  description?: string | null;
-  previewImage?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
-};
-
 export type WorkspaceInvitation = {
   id: string;
   workspaceId: string;
@@ -60,11 +50,6 @@ export type CreateProjectPayload = {
   name?: string;
   description?: string;
   type?: ProjectType;
-};
-
-export type CreateDiagramPayload = {
-  name: string;
-  description?: string;
 };
 
 export type CreateInvitationPayload = {
