@@ -1,6 +1,7 @@
 // Подмодуль diagrams: Отвечает за доступ к данным диаграмм через Prisma.
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../../generated/prisma/client';
+import { ProjectType } from '../../../../generated/prisma/enums';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { projectAccessWhere } from '../../../core/projects/project-access';
 
@@ -222,6 +223,7 @@ export class DiagramsRepository {
           where: {
             publicId,
             publicationStatus: 'PUBLISHED',
+            project: { type: ProjectType.DIAGRAM },
           },
           data: {
             viewCount: { increment: 1 },
@@ -232,7 +234,11 @@ export class DiagramsRepository {
       }
 
       return tx.diagram.findFirst({
-        where: { publicId, publicationStatus: 'PUBLISHED' },
+        where: {
+          publicId,
+          publicationStatus: 'PUBLISHED',
+          project: { type: ProjectType.DIAGRAM },
+        },
         select: {
           name: true,
           description: true,
@@ -276,6 +282,7 @@ export class DiagramsRepository {
         publicationStatus: 'PUBLISHED',
         project: {
           workspaceId,
+          type: ProjectType.DIAGRAM,
           AND: [projectAccessWhere(userId)],
         },
       },
@@ -298,7 +305,10 @@ export class DiagramsRepository {
 
   findManyForProject(projectId: string) {
     return this.prisma.diagram.findMany({
-      where: { projectId },
+      where: {
+        projectId,
+        project: { type: ProjectType.DIAGRAM },
+      },
       orderBy: {
         createdAt: 'desc',
       },
@@ -309,7 +319,10 @@ export class DiagramsRepository {
     return this.prisma.diagram.findFirst({
       where: {
         id,
-        project: projectAccessWhere(userId),
+        project: {
+          type: ProjectType.DIAGRAM,
+          AND: [projectAccessWhere(userId)],
+        },
       },
       include: {
         layout: true,
@@ -325,7 +338,10 @@ export class DiagramsRepository {
     const diagram = await this.prisma.diagram.findFirst({
       where: {
         id,
-        project: projectAccessWhere(userId),
+        project: {
+          type: ProjectType.DIAGRAM,
+          AND: [projectAccessWhere(userId)],
+        },
       },
       select: {
         id: true,

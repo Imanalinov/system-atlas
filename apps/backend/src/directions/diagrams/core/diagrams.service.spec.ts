@@ -5,7 +5,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { WorkspaceRole } from '../../../../generated/prisma/enums';
+import { ProjectType, WorkspaceRole } from '../../../../generated/prisma/enums';
 import { ProjectsService } from '../../../core/projects/projects.service';
 import { BlockPresetsService } from '../block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
@@ -101,6 +101,12 @@ describe('DiagramsService', () => {
       assertAction: jest.fn(),
       touch: jest.fn(),
     };
+    projectsService.assertAccess.mockResolvedValue({
+      type: ProjectType.DIAGRAM,
+    } as never);
+    projectsService.assertAction.mockResolvedValue({
+      type: ProjectType.DIAGRAM,
+    } as never);
     blockPresetsService = {
       validateNodeFields: jest.fn(),
     };
@@ -149,6 +155,26 @@ describe('DiagramsService', () => {
       'project-id',
       'user-id',
     );
+  });
+
+  it.each([
+    [
+      'create',
+      () => service.create('project-id', { name: 'System Map' }, 'user-id'),
+    ],
+    ['list', () => service.findManyForProject('project-id', 'user-id')],
+  ])('hides diagrams %s for a non-DIAGRAM project', async (_name, run) => {
+    projectsService.assertAction.mockResolvedValue({
+      type: ProjectType.SYSTEM_MAP,
+    } as never);
+    projectsService.assertAccess.mockResolvedValue({
+      type: ProjectType.SYSTEM_MAP,
+    } as never);
+
+    await expect(run()).rejects.toBeInstanceOf(NotFoundException);
+    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.findManyForProject).not.toHaveBeenCalled();
+    expect(projectsService.touch).not.toHaveBeenCalled();
   });
 
   it('returns diagram for workspace member', async () => {

@@ -156,6 +156,8 @@ direction A -X→ direction B
 
 ### Этап 3. Backend contract направления
 
+Статус: реализован 2026-07-26.
+
 Зоны:
 
 - `backend/core/projects`;
@@ -176,6 +178,14 @@ direction A -X→ direction B
 - regression tests на несовместимый тип проекта;
 - module boot test;
 - backend tests.
+
+Реализация:
+
+- `DiagramsService` проверяет `ProjectType.DIAGRAM` после общей проверки access/permission, используя тот же загруженный project без дополнительного запроса;
+- create/list для проекта другого типа возвращают `404` и не обращаются к diagram repository;
+- приватные, публичные и workspace-scoped repository reads дополнительно фильтруют связь по `project.type = DIAGRAM`, скрывая неконсистентные legacy-данные;
+- `AppModule` импортирует только `DiagramsModule`, а `BlockPresetsModule` остаётся внутренней зависимостью направления;
+- boot/composition test поднимает корневой Nest module с infrastructure stub и проверяет доступность `DiagramsService` через агрегатор.
 
 ### Этап 4. API contracts и интеграционные тесты
 

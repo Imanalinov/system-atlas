@@ -104,7 +104,7 @@ directions/diagrams/
   diagrams.module.ts
 ```
 
-`DiagramCoreModule` экспортирует только внутренние сервис/repository, необходимые соседнему `publishing`; он не является глобальным backend `CoreModule`. `DiagramsModule` остаётся composition root и подключает подмодули, не содержит собственных controllers/providers. `PublishingModule` владеет обоими контрактами публикации: защищёнными командами и публичной read-only выдачей. Public controller остаётся единственным намеренно незащищённым resource controller и формирует allowlist ответа.
+`DiagramCoreModule` экспортирует только внутренние сервис/repository, необходимые соседнему `publishing`; он не является глобальным backend `CoreModule`. `DiagramsModule` остаётся единственным composition root направления и подключает подмодули, не содержит собственных controllers/providers. Корневой `AppModule` импортирует только `DiagramsModule` и не подключает внутренний `BlockPresetsModule` напрямую. `PublishingModule` владеет обоими контрактами публикации: защищёнными командами и публичной read-only выдачей. Public controller остаётся единственным намеренно незащищённым resource controller и формирует allowlist ответа.
 
 Future direction modules:
 
@@ -216,6 +216,7 @@ membership boundary не раскрывает чужие ресурсы. Спи�
 - `VIEWER` может читать доступные workspace/project/diagram data, но не может создавать projects или diagrams.
 - `Project` принадлежит workspace и является parent container для diagrams.
 - `Project.type` описывает тип продукта внутри workspace: `DIAGRAM`, `SYSTEM_MAP`, `INFRASTRUCTURE`, `ENTITY_DETAILS` или `AI_ASSISTANT`.
+- Direction-specific данные разрешены только в совместимом контейнере: diagram API обслуживает только проекты с `Project.type = DIAGRAM`.
 - Старые и MVP-запросы создания project могут создавать `DIAGRAM` project по умолчанию.
 - Stage 1 API:
   - `POST /workspaces`
@@ -249,6 +250,8 @@ membership boundary не раскрывает чужие ресурсы. Спи�
 
 - `Diagram` принадлежит `Project`.
 - Diagram access проверяется через `diagram -> project -> workspace -> WorkspaceMember`.
+- `POST/GET /projects/:projectId/diagrams` после общей проверки project access проверяют `Project.type` без второго запроса. Для доступного проекта несовместимого типа возвращается `404`, а diagram repository не вызывается.
+- Repository reads по diagram id, public id и workspace publications дополнительно требуют `project.type = DIAGRAM`, поэтому ошибочно связанные с другим типом проекта legacy-данные не читаются и не публикуются.
 - Если пользователь не является workspace member для project диаграммы, возвращать `404`.
 - Stage 2 diagram API:
   - `POST /projects/:projectId/diagrams`

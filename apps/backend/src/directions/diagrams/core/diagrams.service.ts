@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ProjectType } from '../../../../generated/prisma/enums';
 import { canPerform } from '../../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../../core/projects/projects.service';
 import { BlockPresetsService } from '../block-presets/block-presets.service';
@@ -26,7 +27,12 @@ export class DiagramsService {
     createDiagramDto: CreateDiagramDto,
     userId: string,
   ) {
-    await this.projectsService.assertAction(projectId, userId, 'editDiagrams');
+    const project = await this.projectsService.assertAction(
+      projectId,
+      userId,
+      'editDiagrams',
+    );
+    this.assertDiagramProject(project);
 
     const diagram = await this.diagramsRepository.create({
       projectId,
@@ -118,7 +124,8 @@ export class DiagramsService {
   }
 
   async findManyForProject(projectId: string, userId: string) {
-    await this.projectsService.assertAccess(projectId, userId);
+    const project = await this.projectsService.assertAccess(projectId, userId);
+    this.assertDiagramProject(project);
 
     return this.diagramsRepository.findManyForProject(projectId);
   }
@@ -149,6 +156,12 @@ export class DiagramsService {
     }
 
     return access;
+  }
+
+  private assertDiagramProject(project: { type: ProjectType }) {
+    if (project.type !== ProjectType.DIAGRAM) {
+      throw new NotFoundException('Diagram project not found');
+    }
   }
 
   // Целостность payload: дубли id и рёбра на несуществующие узлы — ошибка клиента,
