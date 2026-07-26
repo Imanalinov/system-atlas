@@ -3,8 +3,10 @@
 import { NotFoundException } from '@nestjs/common';
 import {
   ProjectAccessMode,
+  SecurityAuditAction,
   WorkspaceDefaultProjectAccess,
 } from '../../../generated/prisma/enums';
+import { SecurityAuditService } from '../security-audit/security-audit.service';
 import { WorkspacesService } from './workspaces.service';
 import { WorkspaceAccessRepository } from './workspace-access.repository';
 import { WorkspaceAccessService } from './workspace-access.service';
@@ -26,6 +28,10 @@ describe('WorkspaceAccessService', () => {
   let workspacesService: jest.Mocked<
     Pick<WorkspacesService, 'assertAction' | 'findMember'>
   >;
+  let securityAuditService: jest.Mocked<
+    Pick<SecurityAuditService, 'runWithAudit'>
+  >;
+  const transaction = { marker: 'transaction' };
 
   beforeEach(() => {
     repository = {
@@ -41,9 +47,15 @@ describe('WorkspaceAccessService', () => {
       assertAction: jest.fn().mockResolvedValue(undefined as never),
       findMember: jest.fn(),
     };
+    securityAuditService = {
+      runWithAudit: jest.fn(async (_input, operation) =>
+        operation(transaction as never),
+      ) as never,
+    };
     service = new WorkspaceAccessService(
       repository as unknown as WorkspaceAccessRepository,
       workspacesService as unknown as WorkspacesService,
+      securityAuditService as unknown as SecurityAuditService,
     );
   });
 
@@ -72,9 +84,7 @@ describe('WorkspaceAccessService', () => {
       service.findOverview('workspace-id', 'actor-id'),
     ).resolves.toEqual({
       defaultProjectAccess: WorkspaceDefaultProjectAccess.EXPLICIT,
-      groups: [
-        { id: 'group-id', name: 'Backend', memberIds: ['member-id'] },
-      ],
+      groups: [{ id: 'group-id', name: 'Backend', memberIds: ['member-id'] }],
       projects: [
         {
           id: 'project-id',
@@ -145,6 +155,50 @@ describe('WorkspaceAccessService', () => {
     expect(repository.createGroup).toHaveBeenCalledWith(
       'workspace-id',
       'Backend',
+      transaction,
+    );
+    const auditInputFactory =
+      securityAuditService.runWithAudit.mock.calls[0][0];
+    expect(typeof auditInputFactory).toBe('function');
+    expect(
+      typeof auditInputFactory === 'function'
+        ? auditInputFactory({
+            id: 'group-id',
+            workspaceId: 'workspace-id',
+            name: 'Backend',
+          } as never)
+        : null,
+    ).toEqual({
+      actorId: 'actor-id',
+      action: SecurityAuditAction.WORKSPACE_GROUP_CREATED,
+      workspaceId: 'workspace-id',
+      resourceType: 'workspaceGroup',
+      resourceId: 'group-id',
+      metadata: null,
+    });
+  });
+
+  it('records a direct project grant without names or content', async () => {
+    repository.findProject.mockResolvedValue({
+      id: 'project-id',
+      workspaceId: 'workspace-id',
+    } as never);
+    workspacesService.findMember.mockResolvedValue({
+      role: 'MEMBER',
+    } as never);
+
+    await service.addProjectMember('project-id', 'member-id', 'actor-id');
+
+    expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+      {
+        actorId: 'actor-id',
+        action: SecurityAuditAction.PROJECT_MEMBER_ACCESS_GRANTED,
+        workspaceId: 'workspace-id',
+        resourceType: 'project',
+        resourceId: 'project-id',
+        metadata: { memberId: 'member-id' },
+      },
+      expect.any(Function),
     );
   });
 });

@@ -41,3 +41,34 @@ describe('email environment validation', () => {
     });
   });
 });
+
+describe('proxy environment validation', () => {
+  it('does not trust forwarded headers by default', () => {
+    expect(validateEnv(baseConfig)).toMatchObject({
+      TRUST_PROXY_HOPS: 0,
+    });
+  });
+
+  it('parses an explicit trusted proxy hop count', () => {
+    expect(
+      validateEnv({
+        ...baseConfig,
+        TRUST_PROXY_HOPS: '1',
+      }),
+    ).toMatchObject({
+      TRUST_PROXY_HOPS: 1,
+    });
+  });
+
+  it.each(['-1', '11', 'not-a-number'])(
+    'rejects invalid trusted proxy hop count %s',
+    (value) => {
+      expect(() =>
+        validateEnv({
+          ...baseConfig,
+          TRUST_PROXY_HOPS: value,
+        }),
+      ).toThrow('Invalid environment configuration');
+    },
+  );
+});

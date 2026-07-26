@@ -1,7 +1,10 @@
 // Отвечает за доступ к данным workspace через Prisma.
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client';
 import { WorkspaceRole } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
+
+type DatabaseClient = PrismaService | Prisma.TransactionClient;
 
 @Injectable()
 export class WorkspacesRepository {
@@ -116,15 +119,24 @@ export class WorkspacesRepository {
     });
   }
 
-  updateMemberRole(workspaceId: string, userId: string, role: WorkspaceRole) {
-    return this.prisma.workspaceMember.update({
+  updateMemberRole(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    database: DatabaseClient = this.prisma,
+  ) {
+    return database.workspaceMember.update({
       where: { workspaceId_userId: { workspaceId, userId } },
       data: { role },
     });
   }
 
-  deleteMember(workspaceId: string, userId: string) {
-    return this.prisma.workspaceMember.delete({
+  deleteMember(
+    workspaceId: string,
+    userId: string,
+    database: DatabaseClient = this.prisma,
+  ) {
+    return database.workspaceMember.delete({
       where: { workspaceId_userId: { workspaceId, userId } },
     });
   }

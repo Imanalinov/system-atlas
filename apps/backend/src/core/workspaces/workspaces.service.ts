@@ -5,7 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { WorkspaceRole } from '../../../generated/prisma/enums';
+import {
+  SecurityAuditAction,
+  WorkspaceRole,
+} from '../../../generated/prisma/enums';
+import { SecurityAuditService } from '../security-audit/security-audit.service';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
 import { canPerform, WorkspaceAction } from './workspace-permissions';
@@ -13,7 +17,10 @@ import { WorkspacesRepository } from './workspaces.repository';
 
 @Injectable()
 export class WorkspacesService {
-  constructor(private readonly workspacesRepository: WorkspacesRepository) {}
+  constructor(
+    private readonly workspacesRepository: WorkspacesRepository,
+    private readonly securityAuditService: SecurityAuditService,
+  ) {}
 
   create(createWorkspaceDto: CreateWorkspaceDto, userId: string) {
     return this.workspacesRepository.createForOwner({
@@ -62,7 +69,11 @@ export class WorkspacesService {
     return this.workspacesRepository.findMember(id, userId);
   }
 
-  async rename(id: string, updateWorkspaceDto: UpdateWorkspaceDto, actorId: string) {
+  async rename(
+    id: string,
+    updateWorkspaceDto: UpdateWorkspaceDto,
+    actorId: string,
+  ) {
     const role = await this.assertAction(id, actorId, 'renameWorkspace');
 
     const workspace = await this.workspacesRepository.update(id, {
@@ -119,7 +130,26 @@ export class WorkspacesService {
       throw new ForbiddenException('Cannot change workspace owner role');
     }
 
-    await this.workspacesRepository.updateMemberRole(id, targetUserId, role);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_MEMBER_ROLE_CHANGED,
+        workspaceId: id,
+        resourceType: 'workspaceMember',
+        resourceId: targetUserId,
+        metadata: {
+          previousRole: target.role,
+          nextRole: role,
+        },
+      },
+      (transaction) =>
+        this.workspacesRepository.updateMemberRole(
+          id,
+          targetUserId,
+          role,
+          transaction,
+        ),
+    );
   }
 
   async removeMember(id: string, actorId: string, targetUserId: string) {
@@ -133,6 +163,19 @@ export class WorkspacesService {
       throw new ForbiddenException('Cannot remove workspace owner');
     }
 
-    await this.workspacesRepository.deleteMember(id, targetUserId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_MEMBER_REMOVED,
+        workspaceId: id,
+        resourceType: 'workspaceMember',
+        resourceId: targetUserId,
+        metadata: {
+          removedRole: target.role,
+        },
+      },
+      (transaction) =>
+        this.workspacesRepository.deleteMember(id, targetUserId, transaction),
+    );
   }
 }

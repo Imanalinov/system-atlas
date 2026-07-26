@@ -4,7 +4,11 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { WorkspaceRole } from '../../../generated/prisma/enums';
+import {
+  SecurityAuditAction,
+  WorkspaceRole,
+} from '../../../generated/prisma/enums';
+import { SecurityAuditService } from '../security-audit/security-audit.service';
 import { WorkspacesRepository } from './workspaces.repository';
 import { WorkspacesService } from './workspaces.service';
 
@@ -25,6 +29,10 @@ describe('WorkspacesService', () => {
       | 'countForUser'
     >
   >;
+  let securityAuditService: jest.Mocked<
+    Pick<SecurityAuditService, 'runWithAudit'>
+  >;
+  const transaction = { marker: 'transaction' };
 
   beforeEach(() => {
     repository = {
@@ -39,9 +47,15 @@ describe('WorkspacesService', () => {
       delete: jest.fn(),
       countForUser: jest.fn(),
     };
+    securityAuditService = {
+      runWithAudit: jest.fn(async (_input, operation) =>
+        operation(transaction as never),
+      ) as never,
+    };
 
     service = new WorkspacesService(
       repository as unknown as WorkspacesRepository,
+      securityAuditService as unknown as SecurityAuditService,
     );
   });
 
@@ -218,6 +232,59 @@ describe('WorkspacesService', () => {
       ]);
     });
 
+    it('records a role change without member identity data', async () => {
+      repository.findMember
+        .mockResolvedValueOnce({ role: WorkspaceRole.ADMIN } as never)
+        .mockResolvedValueOnce({ role: WorkspaceRole.MEMBER } as never);
+
+      await service.updateMemberRole(
+        'workspace-id',
+        'actor-id',
+        'target-id',
+        WorkspaceRole.VIEWER,
+      );
+
+      expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+        {
+          actorId: 'actor-id',
+          action: SecurityAuditAction.WORKSPACE_MEMBER_ROLE_CHANGED,
+          workspaceId: 'workspace-id',
+          resourceType: 'workspaceMember',
+          resourceId: 'target-id',
+          metadata: {
+            previousRole: WorkspaceRole.MEMBER,
+            nextRole: WorkspaceRole.VIEWER,
+          },
+        },
+        expect.any(Function),
+      );
+    });
+
+    it('records member removal after deletion succeeds', async () => {
+      repository.findMember
+        .mockResolvedValueOnce({ role: WorkspaceRole.OWNER } as never)
+        .mockResolvedValueOnce({ role: WorkspaceRole.ADMIN } as never);
+
+      await service.removeMember('workspace-id', 'actor-id', 'target-id');
+
+      expect(repository.deleteMember).toHaveBeenCalledWith(
+        'workspace-id',
+        'target-id',
+        transaction,
+      );
+      expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+        {
+          actorId: 'actor-id',
+          action: SecurityAuditAction.WORKSPACE_MEMBER_REMOVED,
+          workspaceId: 'workspace-id',
+          resourceType: 'workspaceMember',
+          resourceId: 'target-id',
+          metadata: { removedRole: WorkspaceRole.ADMIN },
+        },
+        expect.any(Function),
+      );
+    });
+
     it('updates member role for owner/admin', async () => {
       repository.findMember
         .mockResolvedValueOnce({ role: WorkspaceRole.ADMIN } as never) // actor
@@ -234,6 +301,7 @@ describe('WorkspacesService', () => {
         'workspace-id',
         'target-id',
         WorkspaceRole.MEMBER,
+        transaction,
       );
     });
 

@@ -36,6 +36,8 @@ services:
     environment:
       NODE_ENV: development
       PORT: 8000
+      # API доступен через один Caddy hop; прямой host-port для api не публикуется.
+      TRUST_PROXY_HOPS: 1
       CORS_ORIGIN: ${CORS_ORIGIN:-http://app.atlas.loc}
       DATABASE_URL: ${DATABASE_URL:-postgresql://system_atlas:system_atlas@postgres:5432/system_atlas}
       # Поллинг нужен, чтобы watch ловил изменения через bind mount на macOS/Windows.

@@ -1,8 +1,11 @@
 // Отвечает за доступ к данным проектов через Prisma.
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client';
 import { ProjectType } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
 import { projectAccessWhere } from './project-access';
+
+type DatabaseClient = PrismaService | Prisma.TransactionClient;
 
 @Injectable()
 export class ProjectsRepository {
@@ -84,8 +87,8 @@ export class ProjectsRepository {
   }
 
   // Обновляет updatedAt проекта (последняя активность), не меняя остальных полей.
-  touch(id: string) {
-    return this.prisma.project.update({
+  touch(id: string, database: DatabaseClient = this.prisma) {
+    return database.project.update({
       where: { id },
       data: { updatedAt: new Date() },
     });

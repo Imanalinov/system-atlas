@@ -40,6 +40,8 @@ type ReplaceContentInput = {
   layout?: ReplaceLayoutInput;
 };
 
+type DatabaseClient = PrismaService | Prisma.TransactionClient;
+
 const toJson = (value?: Record<string, unknown>) =>
   value === undefined ? undefined : (value as Prisma.InputJsonValue);
 
@@ -143,8 +145,12 @@ export class DiagramsRepository {
     });
   }
 
-  publish(diagramId: string, publicId: string) {
-    return this.prisma.diagram.update({
+  publish(
+    diagramId: string,
+    publicId: string,
+    database: DatabaseClient = this.prisma,
+  ) {
+    return database.diagram.update({
       where: { id: diagramId },
       data: {
         publicationStatus: 'PUBLISHED',
@@ -163,8 +169,8 @@ export class DiagramsRepository {
     });
   }
 
-  unpublish(diagramId: string) {
-    return this.prisma.diagram.update({
+  unpublish(diagramId: string, database: DatabaseClient = this.prisma) {
+    return database.diagram.update({
       where: { id: diagramId },
       data: {
         publicationStatus: 'DRAFT',

@@ -3,8 +3,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   ProjectAccessMode,
+  SecurityAuditAction,
   WorkspaceDefaultProjectAccess,
 } from '../../../generated/prisma/enums';
+import { SecurityAuditService } from '../security-audit/security-audit.service';
 import { WorkspacesService } from './workspaces.service';
 import { WorkspaceAccessRepository } from './workspace-access.repository';
 
@@ -13,6 +15,7 @@ export class WorkspaceAccessService {
   constructor(
     private readonly repository: WorkspaceAccessRepository,
     private readonly workspacesService: WorkspacesService,
+    private readonly securityAuditService: SecurityAuditService,
   ) {}
 
   async updateDefault(
@@ -25,7 +28,18 @@ export class WorkspaceAccessService {
       actorId,
       'manageProjectAccess',
     );
-    return this.repository.updateDefault(workspaceId, value);
+    return this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_PROJECT_ACCESS_DEFAULT_CHANGED,
+        workspaceId,
+        resourceType: 'workspace',
+        resourceId: workspaceId,
+        metadata: { nextAccess: value },
+      },
+      (transaction) =>
+        this.repository.updateDefault(workspaceId, value, transaction),
+    );
   }
 
   async findOverview(workspaceId: string, actorId: string) {
@@ -59,7 +73,18 @@ export class WorkspaceAccessService {
       actorId,
       'manageGroups',
     );
-    const group = await this.repository.createGroup(workspaceId, name.trim());
+    const group = await this.securityAuditService.runWithAudit(
+      (createdGroup: { id: string }) => ({
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_GROUP_CREATED,
+        workspaceId,
+        resourceType: 'workspaceGroup',
+        resourceId: createdGroup.id,
+        metadata: null,
+      }),
+      (transaction) =>
+        this.repository.createGroup(workspaceId, name.trim(), transaction),
+    );
     return { ...group, memberIds: [] };
   }
 
@@ -70,13 +95,34 @@ export class WorkspaceAccessService {
     name: string,
   ) {
     await this.assertGroup(workspaceId, groupId, actorId);
-    const group = await this.repository.updateGroup(groupId, name.trim());
+    const group = await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_GROUP_UPDATED,
+        workspaceId,
+        resourceType: 'workspaceGroup',
+        resourceId: groupId,
+        metadata: null,
+      },
+      (transaction) =>
+        this.repository.updateGroup(groupId, name.trim(), transaction),
+    );
     return { ...group, memberIds: [] };
   }
 
   async deleteGroup(workspaceId: string, groupId: string, actorId: string) {
     await this.assertGroup(workspaceId, groupId, actorId);
-    await this.repository.deleteGroup(groupId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_GROUP_DELETED,
+        workspaceId,
+        resourceType: 'workspaceGroup',
+        resourceId: groupId,
+        metadata: null,
+      },
+      (transaction) => this.repository.deleteGroup(groupId, transaction),
+    );
   }
 
   async addGroupMember(
@@ -88,7 +134,23 @@ export class WorkspaceAccessService {
     await this.assertGroup(workspaceId, groupId, actorId);
     const member = await this.workspacesService.findMember(workspaceId, userId);
     if (!member) throw new NotFoundException('Workspace member not found');
-    await this.repository.addGroupMember(groupId, workspaceId, userId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_GROUP_MEMBER_ADDED,
+        workspaceId,
+        resourceType: 'workspaceGroup',
+        resourceId: groupId,
+        metadata: { memberId: userId },
+      },
+      (transaction) =>
+        this.repository.addGroupMember(
+          groupId,
+          workspaceId,
+          userId,
+          transaction,
+        ),
+    );
   }
 
   async removeGroupMember(
@@ -98,7 +160,18 @@ export class WorkspaceAccessService {
     actorId: string,
   ) {
     await this.assertGroup(workspaceId, groupId, actorId);
-    await this.repository.removeGroupMember(groupId, userId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.WORKSPACE_GROUP_MEMBER_REMOVED,
+        workspaceId,
+        resourceType: 'workspaceGroup',
+        resourceId: groupId,
+        metadata: { memberId: userId },
+      },
+      (transaction) =>
+        this.repository.removeGroupMember(groupId, userId, transaction),
+    );
   }
 
   async updateProjectMode(
@@ -107,24 +180,43 @@ export class WorkspaceAccessService {
     accessMode: ProjectAccessMode,
   ) {
     const project = await this.assertProject(projectId, actorId);
-    return this.repository.updateProjectMode(project.id, accessMode);
+    return this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.PROJECT_ACCESS_MODE_CHANGED,
+        workspaceId: project.workspaceId,
+        resourceType: 'project',
+        resourceId: project.id,
+        metadata: { nextMode: accessMode },
+      },
+      (transaction) =>
+        this.repository.updateProjectMode(project.id, accessMode, transaction),
+    );
   }
 
-  async addProjectMember(
-    projectId: string,
-    userId: string,
-    actorId: string,
-  ) {
+  async addProjectMember(projectId: string, userId: string, actorId: string) {
     const project = await this.assertProject(projectId, actorId);
     const member = await this.workspacesService.findMember(
       project.workspaceId,
       userId,
     );
     if (!member) throw new NotFoundException('Workspace member not found');
-    await this.repository.addProjectMember(
-      project.id,
-      project.workspaceId,
-      userId,
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.PROJECT_MEMBER_ACCESS_GRANTED,
+        workspaceId: project.workspaceId,
+        resourceType: 'project',
+        resourceId: project.id,
+        metadata: { memberId: userId },
+      },
+      (transaction) =>
+        this.repository.addProjectMember(
+          project.id,
+          project.workspaceId,
+          userId,
+          transaction,
+        ),
     );
   }
 
@@ -134,20 +226,38 @@ export class WorkspaceAccessService {
     actorId: string,
   ) {
     const project = await this.assertProject(projectId, actorId);
-    await this.repository.removeProjectMember(project.id, userId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.PROJECT_MEMBER_ACCESS_REVOKED,
+        workspaceId: project.workspaceId,
+        resourceType: 'project',
+        resourceId: project.id,
+        metadata: { memberId: userId },
+      },
+      (transaction) =>
+        this.repository.removeProjectMember(project.id, userId, transaction),
+    );
   }
 
-  async addProjectGroup(
-    projectId: string,
-    groupId: string,
-    actorId: string,
-  ) {
+  async addProjectGroup(projectId: string, groupId: string, actorId: string) {
     const project = await this.assertProject(projectId, actorId);
     const group = await this.repository.findGroup(groupId);
     if (!group || group.workspaceId !== project.workspaceId) {
       throw new NotFoundException('Workspace group not found');
     }
-    await this.repository.addProjectGroup(project.id, groupId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.PROJECT_GROUP_ACCESS_GRANTED,
+        workspaceId: project.workspaceId,
+        resourceType: 'project',
+        resourceId: project.id,
+        metadata: { groupId },
+      },
+      (transaction) =>
+        this.repository.addProjectGroup(project.id, groupId, transaction),
+    );
   }
 
   async removeProjectGroup(
@@ -156,7 +266,18 @@ export class WorkspaceAccessService {
     actorId: string,
   ) {
     const project = await this.assertProject(projectId, actorId);
-    await this.repository.removeProjectGroup(project.id, groupId);
+    await this.securityAuditService.runWithAudit(
+      {
+        actorId,
+        action: SecurityAuditAction.PROJECT_GROUP_ACCESS_REVOKED,
+        workspaceId: project.workspaceId,
+        resourceType: 'project',
+        resourceId: project.id,
+        metadata: { groupId },
+      },
+      (transaction) =>
+        this.repository.removeProjectGroup(project.id, groupId, transaction),
+    );
   }
 
   private async assertGroup(

@@ -10,6 +10,7 @@
  */
 export type * from './models/EmailVerificationCode'
 export type * from './models/RefreshSession'
+export type * from './models/SecurityAuditEvent'
 export type * from './models/User'
 export type * from './models/Workspace'
 export type * from './models/WorkspaceMember'

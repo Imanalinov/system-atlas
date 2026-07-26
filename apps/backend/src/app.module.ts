@@ -8,6 +8,7 @@ import { LoggingModule } from './common/logging/logging.module';
 import { validateEnv } from './config/env.validation';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './core/projects/projects.module';
+import { SecurityAuditModule } from './core/security-audit/security-audit.module';
 import { WorkspaceInvitationsModule } from './core/workspace-invitations/workspace-invitations.module';
 import { WorkspacesModule } from './core/workspaces/workspaces.module';
 import { BlockPresetsModule } from './directions/diagrams/block-presets/block-presets.module';
@@ -23,6 +24,7 @@ import { HealthController } from './health.controller';
       validate: validateEnv,
     }),
     LoggingModule,
+    SecurityAuditModule,
     ThrottlerModule.forRoot([
       {
         name: 'default',

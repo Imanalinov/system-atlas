@@ -373,8 +373,9 @@ membership boundary не раскрывает чужие ресурсы. Спи�
 - Refresh rotation использует условный revoke внутри transaction; только один запрос может выпустить следующую сессию. Replay ранее использованного валидного token считается компрометацией и отзывает всю token family.
 - Держать stricter limits на `register`, `login`, `confirm-email`, `resend-confirmation-code`, `request-password-reset` и `reset-password`, чем default global API limit.
 - Держать moderate limits на `refresh` и `logout`, чтобы защитить token/session endpoints без поломки normal client retries.
-- Когда backend работает за одним trusted proxy, включать Express `trust proxy`, чтобы rate limiting использовал real client IP из proxy headers.
-- Не выставлять backend напрямую в интернет при доверии forwarded IP headers; proxy должен быть public entrypoint.
+- `TRUST_PROXY_HOPS` валидируется как целое число `0..10` и по умолчанию равен `0`: при прямом или неизвестном deployment backend не доверяет forwarded IP headers.
+- Когда backend работает за одним trusted proxy, явно задавать `TRUST_PROXY_HOPS=1`, чтобы rate limiting использовал real client IP из proxy headers. Текущий Docker Compose route `Caddy -> api` использует именно один hop.
+- Не выставлять backend напрямую в интернет при `TRUST_PROXY_HOPS > 0`; proxy должен быть единственным public entrypoint. Если маршруты до backend имеют разное число hops, числовую модель нужно заменить отдельным решением с allowlist доверенных proxy addresses/subnets.
 
 ## Product Security Priority
 
@@ -384,7 +385,18 @@ Frontend-гейты используются только для UX и не сч
 
 Публичность схем должна быть явной. Publish/share/embed flows не должны случайно открывать private diagram data, workspace metadata или project metadata сверх нужного минимума для публичного просмотра.
 
-Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed, хранению чувствительных данных и auditability ключевых действий.
+Перед production нужно отдельно пройти security cleanup по auth, tokens, refresh sessions, публичным ссылкам, iframe embed и хранению чувствительных данных. Базовая auditability административных действий реализована append-only журналом; retention, экспорт и просмотр журнала остаются отдельными future-решениями.
+
+## Security audit trail
+
+- `core.SecurityAuditEvent` хранит append-only историю security-sensitive административных действий. Backend-код предоставляет только операцию `append`; update/delete API, service и repository methods отсутствуют. PostgreSQL trigger `SecurityAuditEvent_append_only` дополнительно отклоняет любой `UPDATE` или `DELETE` с SQLSTATE `55000`.
+- Событие содержит `actorId`, `action`, `workspaceId`, `resourceType`, `resourceId`, минимальный типизированный `metadata` и серверный `createdAt`.
+- Журнал покрывает изменение роли и удаление участника, workspace/project access defaults и grants, управление workspace groups, а также publish, unpublish и rotation public link.
+- В audit metadata запрещено включать email, имена, invite/refresh/access tokens, public identifier, содержимое диаграммы и произвольный request payload. Для ролей и access modes сохраняются только enum-значения; для membership/group grants — только UUID затронутого объекта.
+- Audit rows намеренно не имеют foreign keys с каскадным удалением на actor/workspace/resource: история должна сохраняться после удаления участника или ресурса.
+- Security-sensitive mutation и audit insert выполняются одним `SecurityAuditService.runWithAudit` внутри общей Prisma-транзакции. Ошибка insert откатывает mutation; отдельный безопасный Pino error содержит action и UUID-контекст для alerting, но не audit metadata.
+- Просмотр журнала через UI/API, retention policy и архивирование/экспорт не входят в текущий scope и требуют отдельного решения. Будущая retention-задача должна использовать отдельно согласованный привилегированный database flow, поскольку обычный `DELETE` заблокирован trigger.
+- Миграции: `20260725120000_security_audit_events`, `20260726090000_security_audit_append_only`.
 
 ## Diagram publishing
 

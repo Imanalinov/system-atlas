@@ -95,7 +95,10 @@ async function bootstrap() {
   const configService =
     app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
 
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set('trust proxy', configService.get('TRUST_PROXY_HOPS', { infer: true }));
 
   app.enableCors({
     origin: getCorsOrigin(configService.get('CORS_ORIGIN', { infer: true })),

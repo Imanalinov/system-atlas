@@ -2,7 +2,9 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { SecurityAuditAction } from '../../../../generated/prisma/enums';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { SecurityAuditService } from '../../../core/security-audit/security-audit.service';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { DiagramsRepository } from '../core/diagrams.repository';
 import { DiagramsService } from '../core/diagrams.service';
@@ -18,6 +20,7 @@ export class PublishingService {
     private readonly diagramsService: DiagramsService,
     private readonly projectsService: ProjectsService,
     private readonly workspacesService: WorkspacesService,
+    private readonly securityAuditService: SecurityAuditService,
   ) {}
 
   async publish(diagramId: string, userId: string) {
@@ -28,11 +31,25 @@ export class PublishingService {
     if (access.publicationStatus === 'PUBLISHED' && access.publicId) {
       return this.toPublication(access);
     }
-    const publication = await this.diagramsRepository.publish(
-      diagramId,
-      this.createPublicId(),
+    const publication = await this.securityAuditService.runWithAudit(
+      {
+        actorId: userId,
+        action: SecurityAuditAction.DIAGRAM_PUBLISHED,
+        workspaceId: access.workspaceId,
+        resourceType: 'diagram',
+        resourceId: diagramId,
+        metadata: null,
+      },
+      async (transaction) => {
+        const published = await this.diagramsRepository.publish(
+          diagramId,
+          this.createPublicId(),
+          transaction,
+        );
+        await this.projectsService.touch(access.projectId, transaction);
+        return published;
+      },
     );
-    await this.projectsService.touch(access.projectId);
     return this.toPublication(publication);
   }
 
@@ -41,11 +58,25 @@ export class PublishingService {
       diagramId,
       userId,
     );
-    const publication = await this.diagramsRepository.publish(
-      diagramId,
-      this.createPublicId(),
+    const publication = await this.securityAuditService.runWithAudit(
+      {
+        actorId: userId,
+        action: SecurityAuditAction.DIAGRAM_PUBLIC_ID_ROTATED,
+        workspaceId: access.workspaceId,
+        resourceType: 'diagram',
+        resourceId: diagramId,
+        metadata: null,
+      },
+      async (transaction) => {
+        const rotated = await this.diagramsRepository.publish(
+          diagramId,
+          this.createPublicId(),
+          transaction,
+        );
+        await this.projectsService.touch(access.projectId, transaction);
+        return rotated;
+      },
     );
-    await this.projectsService.touch(access.projectId);
     return this.toPublication(publication);
   }
 
@@ -54,8 +85,24 @@ export class PublishingService {
       diagramId,
       userId,
     );
-    const publication = await this.diagramsRepository.unpublish(diagramId);
-    await this.projectsService.touch(access.projectId);
+    const publication = await this.securityAuditService.runWithAudit(
+      {
+        actorId: userId,
+        action: SecurityAuditAction.DIAGRAM_UNPUBLISHED,
+        workspaceId: access.workspaceId,
+        resourceType: 'diagram',
+        resourceId: diagramId,
+        metadata: null,
+      },
+      async (transaction) => {
+        const unpublished = await this.diagramsRepository.unpublish(
+          diagramId,
+          transaction,
+        );
+        await this.projectsService.touch(access.projectId, transaction);
+        return unpublished;
+      },
+    );
     return this.toPublication(publication);
   }
 
@@ -74,11 +121,10 @@ export class PublishingService {
 
   async findPublishedForWorkspace(workspaceId: string, userId: string) {
     await this.workspacesService.assertMembership(workspaceId, userId);
-    const diagrams =
-      await this.diagramsRepository.findPublishedForWorkspace(
-        workspaceId,
-        userId,
-      );
+    const diagrams = await this.diagramsRepository.findPublishedForWorkspace(
+      workspaceId,
+      userId,
+    );
     return diagrams.map((diagram) => ({
       id: diagram.id,
       projectId: diagram.projectId,
@@ -93,11 +139,10 @@ export class PublishingService {
       throw new NotFoundException('Published diagram not found');
     }
 
-    const diagram =
-      await this.diagramsRepository.findPublishedByPublicId(
-        publicId,
-        recordView,
-      );
+    const diagram = await this.diagramsRepository.findPublishedByPublicId(
+      publicId,
+      recordView,
+    );
     if (!diagram) {
       throw new NotFoundException('Published diagram not found');
     }

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ProjectType } from '../../../generated/prisma/enums';
+import { Prisma } from '../../../generated/prisma/client';
 import {
   canPerform,
   WorkspaceAction,
@@ -32,7 +33,8 @@ export class ProjectsService {
     );
 
     const name =
-      createProjectDto.name?.trim() || (await this.buildDefaultName(workspaceId));
+      createProjectDto.name?.trim() ||
+      (await this.buildDefaultName(workspaceId));
 
     return this.projectsRepository.create({
       workspaceId,
@@ -71,7 +73,12 @@ export class ProjectsService {
 
   // Помечает проект как обновлённый (последняя активность); без проверки роли —
   // вызывается из операций над диаграммами, которые уже проверили доступ.
-  async touch(projectId: string) {
+  async touch(projectId: string, transaction?: Prisma.TransactionClient) {
+    if (transaction) {
+      await this.projectsRepository.touch(projectId, transaction);
+      return;
+    }
+
     await this.projectsRepository.touch(projectId);
   }
 

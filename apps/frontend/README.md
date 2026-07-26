@@ -65,13 +65,18 @@ The canvas is read-only until the backend exposes mutation endpoints for diagram
 
 ## Auth
 
-Backend returns `accessToken` in JSON. Frontend stores it in `localStorage` for MVP and sends:
+Backend returns `accessToken` in JSON. Frontend keeps it only in the current
+tab memory and sends:
 
 ```http
 Authorization: Bearer <accessToken>
 ```
 
-Refresh token is httpOnly cookie-based. Frontend calls `POST /auth/refresh` with credentials and never reads the refresh token.
+Refresh token is stored only in an `httpOnly` cookie. Frontend calls
+`POST /auth/refresh` with credentials, restores a short-lived access token after
+page reload and never reads the refresh token. On startup, the frontend removes
+the legacy `system-atlas:access-token` value from `localStorage`; tokens must not
+be written back to browser storage.
 
 ## Expected Backend API
 

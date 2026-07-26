@@ -52,6 +52,11 @@ export type EmailVerificationCode = Prisma.EmailVerificationCodeModel
  */
 export type RefreshSession = Prisma.RefreshSessionModel
 /**
+ * Model SecurityAuditEvent
+ * Append-only журнал административных действий без токенов и содержимого ресурсов.
+ */
+export type SecurityAuditEvent = Prisma.SecurityAuditEventModel
+/**
  * Model User
  * 
  */

@@ -469,7 +469,7 @@ System Atlas может отличаться от обычных diagram tools �
 - shared components;
 - approvals для опубликованных схем;
 - version history;
-- audit log;
+- UI/API просмотра, retention и экспорт базового backend audit log;
 - SSO позже.
 
 ## Enterprise

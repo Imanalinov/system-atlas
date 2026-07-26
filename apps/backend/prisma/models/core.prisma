@@ -38,6 +38,45 @@ enum ProjectType {
   @@schema("core")
 }
 
+/// Перечисляет security-sensitive действия, записываемые в append-only журнал.
+enum SecurityAuditAction {
+  WORKSPACE_MEMBER_ROLE_CHANGED
+  WORKSPACE_MEMBER_REMOVED
+  WORKSPACE_PROJECT_ACCESS_DEFAULT_CHANGED
+  WORKSPACE_GROUP_CREATED
+  WORKSPACE_GROUP_UPDATED
+  WORKSPACE_GROUP_DELETED
+  WORKSPACE_GROUP_MEMBER_ADDED
+  WORKSPACE_GROUP_MEMBER_REMOVED
+  PROJECT_ACCESS_MODE_CHANGED
+  PROJECT_MEMBER_ACCESS_GRANTED
+  PROJECT_MEMBER_ACCESS_REVOKED
+  PROJECT_GROUP_ACCESS_GRANTED
+  PROJECT_GROUP_ACCESS_REVOKED
+  DIAGRAM_PUBLISHED
+  DIAGRAM_UNPUBLISHED
+  DIAGRAM_PUBLIC_ID_ROTATED
+
+  @@schema("core")
+}
+
+/// Append-only журнал административных действий без токенов и содержимого ресурсов.
+model SecurityAuditEvent {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  actorId      String              @db.Uuid
+  action       SecurityAuditAction
+  workspaceId  String              @db.Uuid
+  resourceType String
+  resourceId   String              @db.Uuid
+  metadata     Json?
+  createdAt    DateTime            @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId, createdAt])
+  @@schema("core")
+}
+
 model User {
   id                     String                  @id @default(uuid(7)) @db.Uuid
   email                  String                  @unique

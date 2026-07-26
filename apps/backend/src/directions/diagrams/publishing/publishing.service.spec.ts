@@ -1,7 +1,9 @@
 // Проверяет lifecycle публикации и allowlist публичной диаграммы.
 
 import { NotFoundException } from '@nestjs/common';
+import { SecurityAuditAction } from '../../../../generated/prisma/enums';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { SecurityAuditService } from '../../../core/security-audit/security-audit.service';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { DiagramsRepository } from '../core/diagrams.repository';
 import { DiagramsService } from '../core/diagrams.service';
@@ -24,6 +26,12 @@ describe('PublishingService', () => {
   const workspacesService = {
     assertMembership: jest.fn(),
   };
+  const securityAuditService = {
+    runWithAudit: jest.fn(
+      async (_input: unknown, operation: (transaction: object) => unknown) =>
+        operation({ marker: 'transaction' }),
+    ),
+  };
   let service: PublishingService;
 
   beforeEach(() => {
@@ -33,12 +41,14 @@ describe('PublishingService', () => {
       diagramsService as unknown as DiagramsService,
       projectsService as unknown as ProjectsService,
       workspacesService as unknown as WorkspacesService,
+      securityAuditService as unknown as SecurityAuditService,
     );
   });
 
   it('publishes after edit access and returns a random public id', async () => {
     diagramsService.assertEditAccess.mockResolvedValue({
       projectId: 'project-id',
+      workspaceId: 'workspace-id',
       publicationStatus: 'DRAFT',
       publicId: null,
     });
@@ -53,13 +63,28 @@ describe('PublishingService', () => {
     expect(repository.publish).toHaveBeenCalledWith(
       'diagram-id',
       expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      { marker: 'transaction' },
     );
-    expect(projectsService.touch).toHaveBeenCalledWith('project-id');
+    expect(projectsService.touch).toHaveBeenCalledWith('project-id', {
+      marker: 'transaction',
+    });
+    expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+      {
+        actorId: 'user-id',
+        action: SecurityAuditAction.DIAGRAM_PUBLISHED,
+        workspaceId: 'workspace-id',
+        resourceType: 'diagram',
+        resourceId: 'diagram-id',
+        metadata: null,
+      },
+      expect.any(Function),
+    );
   });
 
   it('unpublishes and invalidates the public id', async () => {
     diagramsService.assertEditAccess.mockResolvedValue({
       projectId: 'project-id',
+      workspaceId: 'workspace-id',
     });
     repository.unpublish.mockResolvedValue({
       publicationStatus: 'DRAFT',
@@ -69,6 +94,43 @@ describe('PublishingService', () => {
 
     await expect(service.unpublish('diagram-id', 'user-id')).resolves.toEqual(
       expect.objectContaining({ publicationStatus: 'DRAFT', publicId: null }),
+    );
+    expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+      {
+        actorId: 'user-id',
+        action: SecurityAuditAction.DIAGRAM_UNPUBLISHED,
+        workspaceId: 'workspace-id',
+        resourceType: 'diagram',
+        resourceId: 'diagram-id',
+        metadata: null,
+      },
+      expect.any(Function),
+    );
+  });
+
+  it('records public id rotation without storing the public id', async () => {
+    diagramsService.assertEditAccess.mockResolvedValue({
+      projectId: 'project-id',
+      workspaceId: 'workspace-id',
+    });
+    repository.publish.mockResolvedValue({
+      publicationStatus: 'PUBLISHED',
+      publicId: 'new-public-id',
+      publishedAt: new Date(),
+    });
+
+    await service.rotatePublicId('diagram-id', 'user-id');
+
+    expect(securityAuditService.runWithAudit).toHaveBeenCalledWith(
+      {
+        actorId: 'user-id',
+        action: SecurityAuditAction.DIAGRAM_PUBLIC_ID_ROTATED,
+        workspaceId: 'workspace-id',
+        resourceType: 'diagram',
+        resourceId: 'diagram-id',
+        metadata: null,
+      },
+      expect.any(Function),
     );
   });
 
@@ -142,7 +204,9 @@ describe('PublishingService', () => {
   });
 
   it('updates public display settings after edit access check', async () => {
-    diagramsService.assertEditAccess.mockResolvedValue({ projectId: 'project' });
+    diagramsService.assertEditAccess.mockResolvedValue({
+      projectId: 'project',
+    });
     repository.updatePublicationSettings.mockResolvedValue({
       publicationStatus: 'PUBLISHED',
       publicId: 'public-id',

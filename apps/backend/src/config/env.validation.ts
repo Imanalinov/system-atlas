@@ -45,6 +45,14 @@ export class EnvironmentVariables {
   @Max(65535)
   PORT: number = 8000;
 
+  // Число доверенных reverse proxy между клиентом и backend.
+  @IsOptional()
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  TRUST_PROXY_HOPS: number = 0;
+
   @IsString()
   @MinLength(1)
   DATABASE_URL: string;
