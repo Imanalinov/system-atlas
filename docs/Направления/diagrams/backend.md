@@ -149,6 +149,9 @@ PostgreSQL schemas используются как database namespaces:
 - Swagger UI доступен на `GET /api/docs`.
 - OpenAPI JSON доступен на `GET /api/docs-json`.
 - При добавлении или изменении REST endpoints аннотировать request и response DTO для Swagger.
+- Конфигурация API prefix и создание OpenAPI document принадлежат `src/openapi.ts`, чтобы runtime и offline generation использовали одну схему.
+- Детерминированный `openapi/openapi.json` генерируется командой `pnpm --filter system-atlas-backend openapi:generate` из полного `AppModule` без HTTP listener и PostgreSQL.
+- После изменения controller или DTO запускать корневую команду `pnpm contracts:generate`; `pnpm contracts:check` и CI отклоняют устаревшие OpenAPI/frontend-артефакты.
 - Refresh tokens остаются только в `httpOnly` cookie `refreshToken`; не показывать их как JSON fields в Swagger response examples.
 - Все UUID route params валидируются на HTTP boundary как UUIDv7 через общий `@UuidV7Param()`; malformed или UUID другой версии возвращает `400` до обращения к ORM.
 - `PublicUser` строится по явному allowlist `PUBLIC_USER_SELECT`, а не через `Omit` от Prisma-модели. Публичные user reads используют тот же Prisma `select`, mapper перечисляет поля вручную.
@@ -168,16 +171,16 @@ PostgreSQL schemas используются как database namespaces:
 
 Единственный источник правды о правах — `src/core/workspaces/workspace-permissions.ts` (константа `WORKSPACE_ACTIONS`). Сервисы проверяют именованное действие (`assertAction`), а не перечисляют роли на месте. Новые endpoints обязаны добавлять действие в матрицу.
 
-| Действие | OWNER | ADMIN | MEMBER | VIEWER |
-|---|---|---|---|---|
-| viewWorkspace (чтение workspace/projects/diagrams) | ✅ | ✅ | ✅ | ✅ |
-| renameWorkspace | ✅ | ✅ | — | — |
-| deleteWorkspace | ✅ | — | — | — |
-| manageMembers (роли, удаление участников) | ✅ | ✅ | — | — |
-| manageInvitations (создание, список, отзыв) | ✅ | ✅ | — | — |
-| createProject / updateProject / deleteProject | ✅ | ✅ | — | — |
-| editDiagrams (создание, сохранение, rename, удаление) | ✅ | ✅ | ✅ | — |
-| editBlockPresets | ✅ | ✅ | ✅ | — |
+| Действие                                              | OWNER | ADMIN | MEMBER | VIEWER |
+| ----------------------------------------------------- | ----- | ----- | ------ | ------ |
+| viewWorkspace (чтение workspace/projects/diagrams)    | ✅    | ✅    | ✅     | ✅     |
+| renameWorkspace                                       | ✅    | ✅    | —      | —      |
+| deleteWorkspace                                       | ✅    | —     | —      | —      |
+| manageMembers (роли, удаление участников)             | ✅    | ✅    | —      | —      |
+| manageInvitations (создание, список, отзыв)           | ✅    | ✅    | —      | —      |
+| createProject / updateProject / deleteProject         | ✅    | ✅    | —      | —      |
+| editDiagrams (создание, сохранение, rename, удаление) | ✅    | ✅    | ✅     | —      |
+| editBlockPresets                                      | ✅    | ✅    | ✅     | —      |
 
 Не-участник workspace всегда получает `404` (существование ресурса не раскрывается), участник без права на действие — `403`. Проверки «ресурс + роль» выполняются одним запросом (`ProjectsRepository.findByIdWithRole`, `DiagramsRepository.findAccessById`).
 

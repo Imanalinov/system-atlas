@@ -4,6 +4,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { PublicDiagramResponseDto } from '../core/dto/diagram-response.dto';
@@ -18,6 +19,7 @@ export class PublicDiagramsController {
   @ApiOperation({ summary: 'Get a published diagram by its public id' })
   @ApiOkResponse({ type: PublicDiagramResponseDto })
   @ApiNotFoundResponse({ description: 'Published diagram not found' })
+  @ApiQuery({ name: 'preview', required: false, type: String })
   findPublished(
     @Param('publicId') publicId: string,
     @Query('preview') preview?: string,

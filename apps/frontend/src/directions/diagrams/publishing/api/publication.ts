@@ -1,14 +1,13 @@
 // Выполняет REST-команды публикации приватной диаграммы.
 
 import { apiRequest } from '@/shared/api/http';
-import type { DiagramPublication } from '@/directions/diagrams/core/model/editor';
+import type {
+  DiagramPublication,
+  PublishedDiagram,
+  UpdatePublicationSettings,
+} from '@/directions/diagrams/core/api/contracts';
 
-export type PublishedDiagram = DiagramPublication & {
-  id: string;
-  projectId: string;
-  name: string;
-  projectName: string;
-};
+export type { PublishedDiagram } from '@/directions/diagrams/core/api/contracts';
 
 export const publishDiagram = (diagramId: string) =>
   apiRequest<DiagramPublication>(`/diagrams/${diagramId}/publication`, {
@@ -27,7 +26,7 @@ export const unpublishDiagram = (diagramId: string) =>
 
 export const updateDiagramPublicationSettings = (
   diagramId: string,
-  settings: { showTitle?: boolean; allowPanZoom?: boolean },
+  settings: UpdatePublicationSettings,
 ) =>
   apiRequest<DiagramPublication>(`/diagrams/${diagramId}/publication`, {
     method: 'PATCH',

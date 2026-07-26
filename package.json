@@ -7,6 +7,8 @@
     "dev:frontend": "pnpm --dir apps/frontend dev",
     "dev:backend": "pnpm --dir apps/backend start:dev",
     "build": "pnpm -r build",
+    "contracts:generate": "pnpm --filter system-atlas-backend openapi:generate && pnpm --filter system-atlas-frontend api-types:generate",
+    "contracts:check": "pnpm --filter system-atlas-backend openapi:check && pnpm --filter system-atlas-frontend api-types:check",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "prisma:generate": "pnpm --filter system-atlas-backend prisma:generate"

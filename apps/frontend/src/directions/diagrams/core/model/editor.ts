@@ -2,6 +2,12 @@
 
 import type { Edge, Node } from '@xyflow/react';
 
+export type {
+  DiagramDetail,
+  DiagramPublication,
+  PublicDiagramDetail,
+} from '../api/contracts';
+
 export type CanvasLayerData = {
   layerOrder?: number;
   locked?: boolean;
@@ -25,75 +31,20 @@ export type EditorTool =
   | 'frame'
   | 'connector';
 
-export type DiagramCanvasLayout = {
-  id: string;
-  diagramId: string;
-  viewportX: number;
-  viewportY: number;
-  zoom: number;
-  metadata?: Record<string, unknown> | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type DiagramNode = {
-  id: string;
-  diagramId: string;
-  presetId?: string | null;
-  type: string;
-  title: string;
-  description?: string | null;
-  positionX: number;
-  positionY: number;
-  metadata?: Record<string, unknown> | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type DiagramEdge = {
-  id: string;
-  diagramId: string;
-  sourceNodeId: string;
-  targetNodeId: string;
-  label?: string | null;
-  metadata?: Record<string, unknown> | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type DiagramDetail = {
-  id: string;
-  projectId: string;
-  name: string;
-  description?: string | null;
-  publicationStatus: 'DRAFT' | 'PUBLISHED';
-  publicId?: string | null;
-  publishedAt?: string | null;
-  publicShowTitle?: boolean;
-  publicAllowPanZoom?: boolean;
-  viewCount?: number;
-  lastViewedAt?: string | null;
-  previewImage?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  layout?: DiagramCanvasLayout | null;
-  nodes: DiagramNode[];
-  edges: DiagramEdge[];
-};
-
-export type CanvasNodeData = Record<string, unknown> & CanvasLayerData & {
-  // Ссылка на пресет блока; иконка/акцент/поля резолвятся из пресета live по presetId.
-  presetId?: string;
-  // Public view получает только safe visual snapshot без приватной схемы пресета.
-  presetIcon?: string;
-  presetAccent?: string;
-  // Ключ пресета (denormalized) — фолбэк, если пресет не найден.
-  type: string;
-  title: string;
-  description?: string;
-  // Значения кастомных полей пресета: { fieldKey: value } (заполняется в P3).
-  fields?: Record<string, unknown>;
-};
+export type CanvasNodeData = Record<string, unknown> &
+  CanvasLayerData & {
+    // Ссылка на пресет блока; иконка/акцент/поля резолвятся из пресета live по presetId.
+    presetId?: string;
+    // Public view получает только safe visual snapshot без приватной схемы пресета.
+    presetIcon?: string;
+    presetAccent?: string;
+    // Ключ пресета (denormalized) — фолбэк, если пресет не найден.
+    type: string;
+    title: string;
+    description?: string;
+    // Значения кастомных полей пресета: { fieldKey: value } (заполняется в P3).
+    fields?: Record<string, unknown>;
+  };
 
 // Блок-нода (пресетная) — основной тип. Текст-нода — отдельный nodeType (см. backlog #18, шаг 4).
 export type CanvasBlockNode = Node<CanvasNodeData, 'diagramNode'>;
@@ -101,11 +52,12 @@ export type CanvasBlockNode = Node<CanvasNodeData, 'diagramNode'>;
 export type TextAlign = 'left' | 'center' | 'right';
 
 // Данные текст-элемента доски. Хранятся в DiagramNode.metadata (kind='text'), без миграции.
-export type CanvasTextData = Record<string, unknown> & CanvasLayerData & {
-  text: string;
-  fontSize?: number;
-  align?: TextAlign;
-};
+export type CanvasTextData = Record<string, unknown> &
+  CanvasLayerData & {
+    text: string;
+    fontSize?: number;
+    align?: TextAlign;
+  };
 
 export type CanvasTextNode = Node<CanvasTextData, 'textNode'>;
 
@@ -113,10 +65,11 @@ export type CanvasTextNode = Node<CanvasTextData, 'textNode'>;
 export type StickyColor = 'yellow' | 'green' | 'blue' | 'pink' | 'gray';
 
 // Данные стикер-элемента доски. Хранятся в DiagramNode.metadata (kind='sticky'), без миграции.
-export type CanvasStickyData = Record<string, unknown> & CanvasLayerData & {
-  text: string;
-  color?: StickyColor;
-};
+export type CanvasStickyData = Record<string, unknown> &
+  CanvasLayerData & {
+    text: string;
+    color?: StickyColor;
+  };
 
 export type CanvasStickyNode = Node<CanvasStickyData, 'stickyNode'>;
 
@@ -130,12 +83,13 @@ export type CanvasFrameLane = {
   ratio: number;
 };
 
-export type CanvasFrameData = Record<string, unknown> & CanvasLayerData & {
-  title: string;
-  color?: FrameColor;
-  layout?: FrameLayout;
-  lanes?: CanvasFrameLane[];
-};
+export type CanvasFrameData = Record<string, unknown> &
+  CanvasLayerData & {
+    title: string;
+    color?: FrameColor;
+    layout?: FrameLayout;
+    lanes?: CanvasFrameLane[];
+  };
 
 export type CanvasFrameNode = Node<CanvasFrameData, 'frameNode'>;
 
@@ -143,10 +97,11 @@ export type CanvasFrameNode = Node<CanvasFrameData, 'frameNode'>;
 export type ShapeKind = 'rectangle' | 'ellipse' | 'diamond' | 'arrow';
 
 // Данные shape-элемента доски. Хранятся в DiagramNode.metadata (kind='shape'), без миграции.
-export type CanvasShapeData = Record<string, unknown> & CanvasLayerData & {
-  shape: ShapeKind;
-  color?: StickyColor;
-};
+export type CanvasShapeData = Record<string, unknown> &
+  CanvasLayerData & {
+    shape: ShapeKind;
+    color?: StickyColor;
+  };
 
 export type CanvasShapeNode = Node<CanvasShapeData, 'shapeNode'>;
 
@@ -218,43 +173,4 @@ export type EditorDiagram = {
   publicAllowPanZoom?: boolean;
   viewCount?: number;
   lastViewedAt?: string | null;
-};
-
-export type DiagramPublication = {
-  publicationStatus: 'DRAFT' | 'PUBLISHED';
-  publicId: string | null;
-  publishedAt: string | null;
-  showTitle: boolean;
-  allowPanZoom: boolean;
-  viewCount: number;
-  lastViewedAt: string | null;
-};
-
-export type PublicDiagramDetail = {
-  name: string;
-  description?: string | null;
-  showTitle?: boolean;
-  allowPanZoom?: boolean;
-  nodes: Array<
-    Pick<
-      DiagramNode,
-      | 'id'
-      | 'presetId'
-      | 'type'
-      | 'title'
-      | 'description'
-      | 'positionX'
-      | 'positionY'
-      | 'metadata'
-    > & {
-      presetIcon?: string | null;
-      presetAccent?: string | null;
-    }
-  >;
-  edges: Array<
-    Pick<
-      DiagramEdge,
-      'id' | 'sourceNodeId' | 'targetNodeId' | 'label' | 'metadata'
-    >
-  >;
 };

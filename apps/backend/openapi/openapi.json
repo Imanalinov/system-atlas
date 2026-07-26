@@ -1,0 +1,4650 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check backend liveness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database is unreachable"
+          }
+        },
+        "summary": "Check backend readiness (database reachable)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationSentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Register user and send email confirmation code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthSuccessResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EmailVerificationRequiredResponseDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Login verified user or require email verification",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/confirm-email": {
+      "post": {
+        "operationId": "AuthController_confirmEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSuccessResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Confirm account email by verification code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/resend-confirmation-code": {
+      "post": {
+        "operationId": "AuthController_resendConfirmationCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationSentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Reissue account confirmation code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/request-password-reset": {
+      "post": {
+        "operationId": "AuthController_requestPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetCodeSentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Send password reset code when account exists",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetCompletedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "summary": "Reset password by password reset code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSuccessResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "security": [
+          {
+            "refresh-token": []
+          }
+        ],
+        "summary": "Rotate refresh session and issue new access token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Refresh session revoked"
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "security": [
+          {
+            "refresh-token": []
+          }
+        ],
+        "summary": "Revoke current refresh session and clear cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation or business rule error"
+          },
+          "401": {
+            "description": "Missing or invalid credentials/token"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Return current authenticated user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/workspaces": {
+      "post": {
+        "operationId": "WorkspacesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create workspace for current user",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "get": {
+        "operationId": "WorkspacesController_findMany",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List workspaces where current user is a member",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}": {
+      "get": {
+        "operationId": "WorkspacesController_findById",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get workspace by id when current user is a member",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "patch": {
+        "operationId": "WorkspacesController_rename",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Rename workspace (OWNER or ADMIN)",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspacesController_remove",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Workspace deleted"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete workspace with all projects (OWNER only, not the last workspace)",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/members": {
+      "get": {
+        "operationId": "WorkspacesController_findMembers",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceMemberResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List workspace members with roles",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/members/{userId}": {
+      "patch": {
+        "operationId": "WorkspacesController_updateMemberRole",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceMemberRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Member role updated"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update workspace member role",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspacesController_removeMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Member removed"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove workspace member",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/access-overview": {
+      "get": {
+        "operationId": "WorkspaceAccessController_findOverview",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAccessOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/project-access-default": {
+      "patch": {
+        "operationId": "WorkspaceAccessController_updateDefault",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceDefaultAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update inherited project access for workspace",
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/groups": {
+      "post": {
+        "operationId": "WorkspaceAccessController_createGroup",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceGroupResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/groups/{groupId}": {
+      "patch": {
+        "operationId": "WorkspaceAccessController_updateGroup",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspaceAccessController_deleteGroup",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/groups/{groupId}/members/{userId}": {
+      "put": {
+        "operationId": "WorkspaceAccessController_addGroupMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspaceAccessController_removeGroupMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/access": {
+      "patch": {
+        "operationId": "WorkspaceAccessController_updateProjectMode",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectAccessModeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/access/members/{userId}": {
+      "put": {
+        "operationId": "WorkspaceAccessController_addProjectMember",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspaceAccessController_removeProjectMember",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/access/groups/{groupId}": {
+      "put": {
+        "operationId": "WorkspaceAccessController_addProjectGroup",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspaceAccessController_removeProjectGroup",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": [
+          "workspace access"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/projects": {
+      "post": {
+        "operationId": "ProjectsController_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create project inside a workspace",
+        "tags": [
+          "projects"
+        ]
+      },
+      "get": {
+        "operationId": "ProjectsController_findManyForWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List projects inside a workspace",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}": {
+      "get": {
+        "operationId": "ProjectsController_findById",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get project by id",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "operationId": "ProjectsController_update",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update project name/description",
+        "tags": [
+          "projects"
+        ]
+      },
+      "delete": {
+        "operationId": "ProjectsController_remove",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Project deleted"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/diagrams": {
+      "post": {
+        "operationId": "DiagramsController_create",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiagramDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create diagram inside a project",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "get": {
+        "operationId": "DiagramsController_findManyForProject",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiagramResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List diagrams inside a project",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/diagrams/{diagramId}": {
+      "get": {
+        "operationId": "DiagramsController_findById",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramDetailResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get diagram by id",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "put": {
+        "operationId": "DiagramsController_replaceContent",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiagramDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid diagram payload or more than 500 nodes / 1000 edges"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          },
+          "409": {
+            "description": "Diagram was modified concurrently (expectedUpdatedAt mismatch)"
+          },
+          "429": {
+            "description": "More than 60 saves per minute from one IP"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Replace diagram content (nodes, edges, layout)",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "patch": {
+        "operationId": "DiagramsController_rename",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameDiagramDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Rename diagram (name only, content untouched)",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "delete": {
+        "operationId": "DiagramsController_remove",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Diagram deleted"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete diagram",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/block-presets": {
+      "get": {
+        "operationId": "BlockPresetsController_findManyForWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockPresetResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List system and workspace block presets",
+        "tags": [
+          "block presets"
+        ]
+      },
+      "post": {
+        "operationId": "BlockPresetsController_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBlockPresetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPresetResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create workspace block preset",
+        "tags": [
+          "block presets"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/block-preset-categories": {
+      "get": {
+        "operationId": "BlockPresetsController_findCategories",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockPresetCategoryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List system and workspace block preset categories",
+        "tags": [
+          "block presets"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/block-presets/{presetId}": {
+      "put": {
+        "operationId": "BlockPresetsController_update",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "presetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBlockPresetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPresetResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update workspace block preset",
+        "tags": [
+          "block presets"
+        ]
+      },
+      "delete": {
+        "operationId": "BlockPresetsController_remove",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "presetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Block preset deleted"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete workspace block preset",
+        "tags": [
+          "block presets"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/block-presets/{presetId}/favorite": {
+      "put": {
+        "operationId": "BlockPresetsController_addFavorite",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "presetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Block preset favorited"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Mark block preset as favorite for current user",
+        "tags": [
+          "block presets"
+        ]
+      },
+      "delete": {
+        "operationId": "BlockPresetsController_removeFavorite",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "presetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Block preset unfavorited"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace or block preset not found"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove block preset from current user favorites",
+        "tags": [
+          "block presets"
+        ]
+      }
+    },
+    "/api/v1/diagram-patterns": {
+      "get": {
+        "operationId": "PatternsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiagramPatternResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List system patterns available in the editor",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/diagrams/{diagramId}/publication": {
+      "post": {
+        "operationId": "PublicationController_publish",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramPublicationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Publish diagram and issue a public id",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "delete": {
+        "operationId": "PublicationController_unpublish",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramPublicationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Unpublish diagram and invalidate its public link",
+        "tags": [
+          "diagrams"
+        ]
+      },
+      "patch": {
+        "operationId": "PublicationController_updateSettings",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePublicationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramPublicationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update public diagram display settings",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/diagrams/{diagramId}/publication/rotate": {
+      "post": {
+        "operationId": "PublicationController_rotatePublicId",
+        "parameters": [
+          {
+            "name": "diagramId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramPublicationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Rotate public id and invalidate the previous link",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/public/diagrams/{publicId}": {
+      "get": {
+        "operationId": "PublicDiagramsController_findPublished",
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "preview",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDiagramResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Published diagram not found"
+          }
+        },
+        "summary": "Get a published diagram by its public id",
+        "tags": [
+          "public diagrams"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/published-diagrams": {
+      "get": {
+        "operationId": "WorkspacePublicationsController_findMany",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublishedDiagramResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "Workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List published diagrams for a workspace",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/invitations": {
+      "post": {
+        "operationId": "WorkspaceInvitationsController_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedWorkspaceInvitationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid invitation request or token"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace/user not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create workspace invitation",
+        "tags": [
+          "workspace invitations"
+        ]
+      },
+      "get": {
+        "operationId": "WorkspaceInvitationsController_findPendingForWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceInvitationResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid invitation request or token"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace/user not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List pending workspace invitations",
+        "tags": [
+          "workspace invitations"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/invitations/{invitationId}": {
+      "delete": {
+        "operationId": "WorkspaceInvitationsController_revoke",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Invitation revoked"
+          },
+          "400": {
+            "description": "Invalid invitation request or token"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace/user not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Revoke pending workspace invitation",
+        "tags": [
+          "workspace invitations"
+        ]
+      }
+    },
+    "/api/v1/workspace-invitations/accept": {
+      "post": {
+        "operationId": "WorkspaceInvitationsController_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptWorkspaceInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceInvitationAcceptedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid invitation request or token"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Workspace/user not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Accept workspace invitation",
+        "tags": [
+          "workspace invitations"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "System Atlas Backend API",
+    "description": "REST API contract for the System Atlas backend MVP. Refresh tokens are stored in an httpOnly cookie and are not exposed in JSON responses.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "access-token": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "JWT access token returned by auth success responses."
+      },
+      "refresh-token": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken",
+        "description": "HttpOnly refresh token cookie used by refresh/logout."
+      }
+    },
+    "schemas": {
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PublicUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Lovelace"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSignedInAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "isEmailVerified": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "isEmailVerified"
+        ]
+      },
+      "AuthSuccessResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "jwt-access-token"
+          },
+          "refreshTokenExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicUserDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshTokenExpiresAt",
+          "user"
+        ]
+      },
+      "VerificationCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ]
+      },
+      "EmailVerificationRequiredResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "email_verification_required"
+            ],
+            "example": "email_verification_required"
+          },
+          "message": {
+            "type": "string",
+            "example": "We sent a confirmation code."
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicUserDto"
+          },
+          "verificationCode": {
+            "$ref": "#/components/schemas/VerificationCodeResponseDto"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "user"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Lovelace",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "example": "strong-password",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "confirmPassword": {
+            "type": "string",
+            "example": "strong-password",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "password",
+          "confirmPassword"
+        ]
+      },
+      "VerificationSentResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "verification_sent"
+            ],
+            "example": "verification_sent"
+          },
+          "message": {
+            "type": "string",
+            "example": "We sent a confirmation code."
+          },
+          "verificationCode": {
+            "$ref": "#/components/schemas/VerificationCodeResponseDto"
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "strong-password",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "ConfirmEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ]
+      },
+      "ResendConfirmationCodeDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "RequestPasswordResetDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "PasswordResetCodeSentResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "password_reset_code_sent"
+            ],
+            "example": "password_reset_code_sent"
+          },
+          "message": {
+            "type": "string",
+            "example": "If the account exists, we sent a password reset code."
+          },
+          "verificationCode": {
+            "$ref": "#/components/schemas/VerificationCodeResponseDto"
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "new-strong-password",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "confirmPassword": {
+            "type": "string",
+            "example": "new-strong-password",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "password",
+          "confirmPassword"
+        ]
+      },
+      "PasswordResetCompletedResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "password_reset_completed"
+            ],
+            "example": "password_reset_completed"
+          },
+          "message": {
+            "type": "string",
+            "example": "Password updated."
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ]
+      },
+      "CreateWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Personal Workspace",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkspaceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Personal Workspace"
+          },
+          "defaultProjectAccess": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "EXPLICIT"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "description": "Роль текущего пользователя в workspace"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "defaultProjectAccess",
+          "createdAt",
+          "updatedAt",
+          "role"
+        ]
+      },
+      "UpdateWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Team Workspace",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkspaceMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id пользователя."
+          },
+          "email": {
+            "type": "string",
+            "example": "member@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Jane Doe"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "name",
+          "role",
+          "createdAt"
+        ]
+      },
+      "UpdateWorkspaceMemberRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "WorkspaceGroupResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "memberIds"
+        ]
+      },
+      "ProjectAccessOverviewItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "INHERIT",
+              "ALL_MEMBERS",
+              "RESTRICTED"
+            ]
+          },
+          "directMemberIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "groupIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "accessMode",
+          "directMemberIds",
+          "groupIds"
+        ]
+      },
+      "WorkspaceAccessOverviewDto": {
+        "type": "object",
+        "properties": {
+          "defaultProjectAccess": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "EXPLICIT"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceGroupResponseDto"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectAccessOverviewItemDto"
+            }
+          }
+        },
+        "required": [
+          "defaultProjectAccess",
+          "groups",
+          "projects"
+        ]
+      },
+      "UpdateWorkspaceDefaultAccessDto": {
+        "type": "object",
+        "properties": {
+          "defaultProjectAccess": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "EXPLICIT"
+            ]
+          }
+        },
+        "required": [
+          "defaultProjectAccess"
+        ]
+      },
+      "CreateWorkspaceGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Backend team"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateWorkspaceGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Platform team"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateProjectAccessModeDto": {
+        "type": "object",
+        "properties": {
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "INHERIT",
+              "ALL_MEMBERS",
+              "RESTRICTED"
+            ]
+          }
+        },
+        "required": [
+          "accessMode"
+        ]
+      },
+      "CreateProjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Platform Map",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Если не передано, проект получает имя по умолчанию вида \"Unnamed N\"."
+          },
+          "description": {
+            "type": "string",
+            "example": "Architecture diagrams for the MVP backend.",
+            "maxLength": 500
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DIAGRAM",
+              "SYSTEM_MAP",
+              "INFRASTRUCTURE",
+              "ENTITY_DETAILS",
+              "AI_ASSISTANT"
+            ],
+            "example": "DIAGRAM",
+            "default": "DIAGRAM"
+          }
+        }
+      },
+      "ProjectResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Platform Map"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DIAGRAM",
+              "SYSTEM_MAP",
+              "INFRASTRUCTURE",
+              "ENTITY_DETAILS",
+              "AI_ASSISTANT"
+            ],
+            "example": "DIAGRAM"
+          },
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "INHERIT",
+              "ALL_MEMBERS",
+              "RESTRICTED"
+            ],
+            "example": "INHERIT"
+          },
+          "description": {
+            "type": "string",
+            "example": "Architecture diagrams for the MVP backend.",
+            "nullable": true
+          },
+          "createdById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "name",
+          "type",
+          "accessMode",
+          "createdById",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateProjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Platform Map",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Architecture diagrams for the MVP backend.",
+            "maxLength": 500
+          }
+        }
+      },
+      "CreateDiagramDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Auth Flow",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Email verification and refresh token flow.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DiagramResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Auth Flow"
+          },
+          "description": {
+            "type": "string",
+            "example": "Email verification and refresh token flow.",
+            "nullable": true
+          },
+          "publicationStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "previewImage": {
+            "type": "string",
+            "description": "Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.",
+            "nullable": true
+          },
+          "publicShowTitle": {
+            "type": "boolean",
+            "default": true
+          },
+          "publicAllowPanZoom": {
+            "type": "boolean",
+            "default": true
+          },
+          "viewCount": {
+            "type": "number",
+            "default": 0
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "publicationStatus",
+          "publicId",
+          "publishedAt",
+          "previewImage",
+          "publicShowTitle",
+          "publicAllowPanZoom",
+          "viewCount",
+          "lastViewedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DiagramCanvasLayoutResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagramId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "viewportX": {
+            "type": "number",
+            "example": 0
+          },
+          "viewportY": {
+            "type": "number",
+            "example": 0
+          },
+          "zoom": {
+            "type": "number",
+            "example": 1
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "diagramId",
+          "viewportX",
+          "viewportY",
+          "zoom",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DiagramNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagramId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "presetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "example": "service"
+          },
+          "title": {
+            "type": "string",
+            "example": "Auth Service"
+          },
+          "description": {
+            "type": "string",
+            "example": "Handles login and refresh.",
+            "nullable": true
+          },
+          "positionX": {
+            "type": "number",
+            "example": 120
+          },
+          "positionY": {
+            "type": "number",
+            "example": 80
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "diagramId",
+          "type",
+          "title",
+          "positionX",
+          "positionY",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DiagramEdgeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagramId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "example": "calls",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription)."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "diagramId",
+          "sourceNodeId",
+          "targetNodeId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DiagramDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Auth Flow"
+          },
+          "description": {
+            "type": "string",
+            "example": "Email verification and refresh token flow.",
+            "nullable": true
+          },
+          "publicationStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "previewImage": {
+            "type": "string",
+            "description": "Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.",
+            "nullable": true
+          },
+          "publicShowTitle": {
+            "type": "boolean",
+            "default": true
+          },
+          "publicAllowPanZoom": {
+            "type": "boolean",
+            "default": true
+          },
+          "viewCount": {
+            "type": "number",
+            "default": 0
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "layout": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiagramCanvasLayoutResponseDto"
+              }
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagramNodeResponseDto"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagramEdgeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "publicationStatus",
+          "publicId",
+          "publishedAt",
+          "previewImage",
+          "publicShowTitle",
+          "publicAllowPanZoom",
+          "viewCount",
+          "lastViewedAt",
+          "createdAt",
+          "updatedAt",
+          "nodes",
+          "edges"
+        ]
+      },
+      "UpdateDiagramNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "presetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Ссылка на пресет блока (BlockPreset). null/отсутствует — блок без пресета."
+          },
+          "type": {
+            "type": "string",
+            "example": "service"
+          },
+          "title": {
+            "type": "string",
+            "example": "Customer"
+          },
+          "description": {
+            "type": "string",
+            "example": "Initiates the payment.",
+            "nullable": true
+          },
+          "positionX": {
+            "type": "number",
+            "example": 120
+          },
+          "positionY": {
+            "type": "number",
+            "example": 80
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "positionX",
+          "positionY"
+        ]
+      },
+      "UpdateDiagramEdgeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "example": "Next",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription)."
+          }
+        },
+        "required": [
+          "id",
+          "sourceNodeId",
+          "targetNodeId"
+        ]
+      },
+      "UpdateDiagramLayoutDto": {
+        "type": "object",
+        "properties": {
+          "viewportX": {
+            "type": "number",
+            "example": 0
+          },
+          "viewportY": {
+            "type": "number",
+            "example": 0
+          },
+          "zoom": {
+            "type": "number",
+            "example": 1
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "viewportX",
+          "viewportY",
+          "zoom"
+        ]
+      },
+      "UpdateDiagramDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Auth Flow",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "updatedAt диаграммы на момент её загрузки клиентом; при несовпадении сервер отвечает 409."
+          },
+          "nodes": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateDiagramNodeDto"
+            }
+          },
+          "edges": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateDiagramEdgeDto"
+            }
+          },
+          "previewImage": {
+            "type": "string",
+            "description": "Снапшот-тамбнейл диаграммы: PNG data URL до 512 KiB и не более 400x300 пикселей.",
+            "maxLength": 699074,
+            "nullable": true
+          },
+          "layout": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateDiagramLayoutDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedUpdatedAt",
+          "nodes",
+          "edges"
+        ]
+      },
+      "RenameDiagramDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Payments flow",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BlockPresetFieldResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "example": "owner-team"
+          },
+          "label": {
+            "type": "string",
+            "example": "Owner team"
+          },
+          "icon": {
+            "type": "string",
+            "example": "Users",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "LONG_TEXT",
+              "LINK",
+              "NUMBER",
+              "DATE",
+              "BOOLEAN",
+              "SELECT"
+            ],
+            "example": "TEXT"
+          },
+          "options": {
+            "nullable": true,
+            "description": "Варианты значения для типа SELECT.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "order": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "label",
+          "type",
+          "order"
+        ]
+      },
+      "BlockPresetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null для системных пресетов."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Сегмент/категория пресета (BlockPresetCategory)."
+          },
+          "key": {
+            "type": "string",
+            "example": "payment-gateway"
+          },
+          "name": {
+            "type": "string",
+            "example": "Payment gateway"
+          },
+          "icon": {
+            "type": "string",
+            "example": "Server",
+            "description": "Имя иконки из курируемого реестра."
+          },
+          "accent": {
+            "type": "string",
+            "example": "indigo",
+            "nullable": true
+          },
+          "isSystem": {
+            "type": "boolean",
+            "default": false,
+            "description": "Системный пресет доступен только для чтения."
+          },
+          "isFavorite": {
+            "type": "boolean",
+            "default": false,
+            "description": "Помечен ли пресет избранным текущим пользователем (per-user)."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockPresetFieldResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "icon",
+          "isSystem",
+          "isFavorite",
+          "fields"
+        ]
+      },
+      "BlockPresetCategoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null для системных категорий."
+          },
+          "key": {
+            "type": "string",
+            "example": "payments"
+          },
+          "name": {
+            "type": "string",
+            "example": "Payments"
+          },
+          "order": {
+            "type": "number",
+            "example": 0
+          },
+          "isSystem": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "order",
+          "isSystem"
+        ]
+      },
+      "BlockPresetFieldDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Owner team",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "LONG_TEXT",
+              "LINK",
+              "NUMBER",
+              "DATE",
+              "BOOLEAN",
+              "SELECT"
+            ],
+            "default": "TEXT"
+          },
+          "icon": {
+            "type": "string",
+            "example": "Users",
+            "maxLength": 64,
+            "description": "Имя иконки из курируемого frontend-реестра."
+          },
+          "options": {
+            "description": "Варианты значения для типа SELECT.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "CreateBlockPresetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Payment gateway",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Сегмент/категория пресета (BlockPresetCategory). null — без сегмента."
+          },
+          "icon": {
+            "type": "string",
+            "example": "Server",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Имя иконки из курируемого frontend-реестра."
+          },
+          "accent": {
+            "type": "string",
+            "example": "indigo",
+            "maxLength": 32,
+            "description": "Цветовой токен акцента блока."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockPresetFieldDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "icon"
+        ]
+      },
+      "UpdateBlockPresetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Payment gateway",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Сегмент/категория пресета; null — убрать из сегмента."
+          },
+          "icon": {
+            "type": "string",
+            "example": "Server",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Имя иконки из курируемого frontend-реестра."
+          },
+          "accent": {
+            "type": "string",
+            "example": "indigo",
+            "maxLength": 32
+          },
+          "fields": {
+            "description": "Если передано — полностью заменяет набор полей пресета.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockPresetFieldDto"
+            }
+          }
+        }
+      },
+      "DiagramPatternNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "presetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "positionX": {
+            "type": "number"
+          },
+          "positionY": {
+            "type": "number"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "key",
+          "presetId",
+          "type",
+          "title",
+          "positionX",
+          "positionY"
+        ]
+      },
+      "DiagramPatternEdgeResponseDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ]
+      },
+      "DiagramPatternResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "payment-flow"
+          },
+          "name": {
+            "type": "string",
+            "example": "Card payment flow"
+          },
+          "version": {
+            "type": "number",
+            "example": 2
+          },
+          "description": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagramPatternNodeResponseDto"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagramPatternEdgeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "version",
+          "description",
+          "nodes",
+          "edges"
+        ]
+      },
+      "DiagramPublicationResponseDto": {
+        "type": "object",
+        "properties": {
+          "publicationStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "showTitle": {
+            "type": "boolean"
+          },
+          "allowPanZoom": {
+            "type": "boolean"
+          },
+          "viewCount": {
+            "type": "number"
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "publicationStatus",
+          "publicId",
+          "publishedAt",
+          "showTitle",
+          "allowPanZoom",
+          "viewCount",
+          "lastViewedAt"
+        ]
+      },
+      "UpdatePublicationSettingsDto": {
+        "type": "object",
+        "properties": {
+          "showTitle": {
+            "type": "boolean",
+            "example": true
+          },
+          "allowPanZoom": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "PublicDiagramNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "presetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "presetIcon": {
+            "type": "string",
+            "nullable": true
+          },
+          "presetAccent": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "positionX": {
+            "type": "number"
+          },
+          "positionY": {
+            "type": "number"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "positionX",
+          "positionY"
+        ]
+      },
+      "PublicDiagramEdgeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetNodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "sourceNodeId",
+          "targetNodeId"
+        ]
+      },
+      "PublicDiagramResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "showTitle": {
+            "type": "boolean"
+          },
+          "allowPanZoom": {
+            "type": "boolean"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDiagramNodeResponseDto"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDiagramEdgeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "showTitle",
+          "allowPanZoom",
+          "nodes",
+          "edges"
+        ]
+      },
+      "PublishedDiagramResponseDto": {
+        "type": "object",
+        "properties": {
+          "publicationStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "showTitle": {
+            "type": "boolean"
+          },
+          "allowPanZoom": {
+            "type": "boolean"
+          },
+          "viewCount": {
+            "type": "number"
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicationStatus",
+          "publicId",
+          "publishedAt",
+          "showTitle",
+          "allowPanZoom",
+          "viewCount",
+          "lastViewedAt",
+          "id",
+          "projectId",
+          "name",
+          "projectName"
+        ]
+      },
+      "CreateWorkspaceInvitationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "teammate@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER",
+            "description": "OWNER is not allowed for invitations."
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ]
+      },
+      "CreatedWorkspaceInvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "teammate@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "acceptedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "invitedById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "inviteToken": {
+            "type": "string",
+            "example": "temporary-plaintext-token-for-mvp-frontend-development",
+            "description": "Temporary MVP field. Remove from JSON responses before production."
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "role",
+          "expiresAt",
+          "invitedById",
+          "createdAt",
+          "inviteToken"
+        ]
+      },
+      "WorkspaceInvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "teammate@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "acceptedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "invitedById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "role",
+          "expiresAt",
+          "invitedById",
+          "createdAt"
+        ]
+      },
+      "AcceptWorkspaceInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "invite-token-from-email",
+            "minLength": 20
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "WorkspaceInvitationAcceptedResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "workspace_invitation_accepted"
+            ],
+            "example": "workspace_invitation_accepted"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "MEMBER",
+              "VIEWER"
+            ],
+            "example": "MEMBER"
+          }
+        },
+        "required": [
+          "status",
+          "workspaceId",
+          "role"
+        ]
+      }
+    }
+  }
+}

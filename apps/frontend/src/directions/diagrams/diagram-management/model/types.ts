@@ -1,16 +1,6 @@
-// Хранит REST-типы управления списком диаграмм внутри diagram-проекта.
+// Переэкспортирует OpenAPI-контракты управления списком диаграмм.
 
-export type DiagramSummary = {
-  id: string;
-  projectId: string;
-  name: string;
-  description?: string | null;
-  previewImage?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
-};
-
-export type CreateDiagramPayload = {
-  name: string;
-  description?: string;
-};
+export type {
+  CreateDiagramPayload,
+  DiagramSummary,
+} from '@/directions/diagrams/core/api/contracts';

@@ -9,6 +9,13 @@ const detail: DiagramDetail = {
   projectId: 'project',
   name: 'Payment flow',
   publicationStatus: 'DRAFT',
+  publicId: null,
+  publishedAt: null,
+  previewImage: null,
+  publicShowTitle: true,
+  publicAllowPanZoom: true,
+  viewCount: 0,
+  lastViewedAt: null,
   createdAt: '2026-07-20T00:00:00.000Z',
   updatedAt: '2026-07-20T00:00:00.000Z',
   nodes: [
@@ -85,25 +92,32 @@ describe('diagramMapper frames', () => {
 
   it('writes frame data and child ownership back to metadata', () => {
     const diagram = fromDetail(detail);
-    const payload = toUpdatePayload({ ...diagram, updatedAt: detail.updatedAt });
+    const payload = toUpdatePayload({
+      ...diagram,
+      updatedAt: detail.updatedAt,
+    });
 
-    expect(payload.nodes.find((node) => node.id === 'frame')?.metadata).toEqual({
-      kind: 'frame',
-      color: 'violet',
-      width: 720,
-      height: 420,
-      layout: 'vertical',
-      lanes: [
-        { id: 'merchant', title: 'Merchant', ratio: 0.4 },
-        { id: 'provider', title: 'Provider', ratio: 0.6 },
-      ],
-    });
-    expect(payload.nodes.find((node) => node.id === 'child')?.metadata).toEqual({
-      parentId: 'frame',
-      layerOrder: 4,
-      hidden: true,
-      locked: true,
-    });
+    expect(payload.nodes.find((node) => node.id === 'frame')?.metadata).toEqual(
+      {
+        kind: 'frame',
+        color: 'violet',
+        width: 720,
+        height: 420,
+        layout: 'vertical',
+        lanes: [
+          { id: 'merchant', title: 'Merchant', ratio: 0.4 },
+          { id: 'provider', title: 'Provider', ratio: 0.6 },
+        ],
+      },
+    );
+    expect(payload.nodes.find((node) => node.id === 'child')?.metadata).toEqual(
+      {
+        parentId: 'frame',
+        layerOrder: 4,
+        hidden: true,
+        locked: true,
+      },
+    );
   });
 });
 
@@ -173,12 +187,12 @@ describe('diagramMapper public view', () => {
       target: 'external',
       data: { label: 'Authorize' },
     });
-    expect(diagram.nodes.find((node) => node.id === 'block')?.data).toMatchObject(
-      {
-        presetIcon: 'server',
-        presetAccent: 'blue',
-      },
-    );
+    expect(
+      diagram.nodes.find((node) => node.id === 'block')?.data,
+    ).toMatchObject({
+      presetIcon: 'server',
+      presetAccent: 'blue',
+    });
     expect(
       diagram.nodes.find((node) => node.id === 'external')?.data,
     ).toMatchObject({

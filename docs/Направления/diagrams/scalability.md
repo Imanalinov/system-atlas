@@ -189,6 +189,8 @@ direction A -X→ direction B
 
 ### Этап 4. API contracts и интеграционные тесты
 
+Статус: реализован 2026-07-26.
+
 Зоны:
 
 - backend OpenAPI DTO;
@@ -207,6 +209,16 @@ direction A -X→ direction B
 - contract generation/check в CI;
 - frontend route integration tests;
 - backend E2E happy paths.
+
+Реализация:
+
+- backend собирает детерминированный `openapi/openapi.json` из полного `AppModule` без HTTP listener и подключения к PostgreSQL;
+- frontend-файл `shared/api/generated/openapi.ts` генерируется из сохранённой OpenAPI-схемы;
+- request/response типы diagrams выводятся из конкретных path + method contracts, а ручные копии DTO удалены;
+- `pnpm contracts:check` падает, если backend OpenAPI JSON или сгенерированные frontend-типы устарели;
+- CI запускает проверку контрактов до lint, tests и build;
+- HTTP contract test поднимает собранный `AppModule` с infrastructure stubs и проверяет create/open flow через реальные routes, guards override, UUIDv7 parsing и validation pipe;
+- синхронизация выявила и устранила неполную Swagger-схему полей публикации диаграммы.
 
 ### Этап 5. Производительность списка проектов
 

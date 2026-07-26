@@ -6,15 +6,18 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasFrameLane,
-  DiagramDetail,
   EdgeColor,
   EditorDiagram,
-  PublicDiagramDetail,
   ShapeKind,
   StickyColor,
   FrameColor,
   FrameLayout,
 } from '@/directions/diagrams/core/model/editor';
+import type {
+  DiagramDetail,
+  PublicDiagramDetail,
+  UpdateDiagramPayload,
+} from '@/directions/diagrams/core/api/contracts';
 import {
   DEFAULT_FRAME_COLOR,
   DEFAULT_SHAPE_KIND,
@@ -38,30 +41,7 @@ import {
   type EdgeSide,
 } from './edgeMarkers';
 
-// Тело запроса полной замены контента диаграммы (соответствует backend UpdateDiagramDto).
-export type UpdateDiagramPayload = {
-  name: string;
-  // Optimistic lock: updatedAt диаграммы на момент загрузки; при расхождении backend вернёт 409.
-  expectedUpdatedAt: string;
-  nodes: Array<{
-    id: string;
-    presetId?: string;
-    type: string;
-    title: string;
-    description?: string;
-    positionX: number;
-    positionY: number;
-    metadata?: Record<string, unknown>;
-  }>;
-  edges: Array<{
-    id: string;
-    sourceNodeId: string;
-    targetNodeId: string;
-    label?: string;
-    metadata?: Record<string, unknown>;
-  }>;
-  previewImage?: string;
-};
+export type { UpdateDiagramPayload } from '@/directions/diagrams/core/api/contracts';
 
 // Валидирует значение стороны привязки из metadata (с фолбэком на дефолт).
 const toSide = (value: unknown, fallback: EdgeSide): EdgeSide =>
@@ -134,177 +114,179 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
   publicAllowPanZoom: detail.publicAllowPanZoom,
   viewCount: detail.viewCount,
   lastViewedAt: detail.lastViewedAt,
-  nodes: detail.nodes.map((node) => {
-    const parentId =
-      typeof node.metadata?.parentId === 'string'
-        ? node.metadata.parentId
-        : undefined;
-    const parentProps = parentId ? { parentId, zIndex: 1 } : {};
-    const locked = node.metadata?.locked === true;
-    const layerProps = {
-      hidden: node.metadata?.hidden === true,
-      draggable: !locked,
-      connectable: !locked,
-    };
-    const layerData = {
-      layerOrder: toLayerOrder(node.metadata?.layerOrder),
-      locked,
-    };
+  nodes: detail.nodes
+    .map((node) => {
+      const parentId =
+        typeof node.metadata?.parentId === 'string'
+          ? node.metadata.parentId
+          : undefined;
+      const parentProps = parentId ? { parentId, zIndex: 1 } : {};
+      const locked = node.metadata?.locked === true;
+      const layerProps = {
+        hidden: node.metadata?.hidden === true,
+        draggable: !locked,
+        connectable: !locked,
+      };
+      const layerData = {
+        layerOrder: toLayerOrder(node.metadata?.layerOrder),
+        locked,
+      };
 
-    if (node.metadata?.kind === 'frame') {
-      const color = node.metadata.color;
-      const layout = FRAME_LAYOUTS.includes(
-        node.metadata.layout as FrameLayout,
-      )
-        ? (node.metadata.layout as FrameLayout)
-        : 'free';
-      const storedLanes = toFrameLanes(node.metadata.lanes);
-      const lanes =
-        storedLanes ??
-        (layout !== 'free'
-          ? [
-              { id: `${node.id}:lane:1`, title: 'Lane 1', ratio: 0.5 },
-              { id: `${node.id}:lane:2`, title: 'Lane 2', ratio: 0.5 },
-            ]
-          : undefined);
+      if (node.metadata?.kind === 'frame') {
+        const color = node.metadata.color;
+        const layout = FRAME_LAYOUTS.includes(
+          node.metadata.layout as FrameLayout,
+        )
+          ? (node.metadata.layout as FrameLayout)
+          : 'free';
+        const storedLanes = toFrameLanes(node.metadata.lanes);
+        const lanes =
+          storedLanes ??
+          (layout !== 'free'
+            ? [
+                { id: `${node.id}:lane:1`, title: 'Lane 1', ratio: 0.5 },
+                { id: `${node.id}:lane:2`, title: 'Lane 2', ratio: 0.5 },
+              ]
+            : undefined);
+        return {
+          id: node.id,
+          type: 'frameNode',
+          position: { x: node.positionX, y: node.positionY },
+          ...layerProps,
+          width:
+            typeof node.metadata.width === 'number'
+              ? node.metadata.width
+              : FRAME_DEFAULT_WIDTH,
+          height:
+            typeof node.metadata.height === 'number'
+              ? node.metadata.height
+              : FRAME_DEFAULT_HEIGHT,
+          data: {
+            ...layerData,
+            title: node.title,
+            color: FRAME_COLOR_KEYS.includes(color as FrameColor)
+              ? (color as FrameColor)
+              : DEFAULT_FRAME_COLOR,
+            layout,
+            lanes,
+          },
+        };
+      }
+
+      // Текст-нода (kind='text') — отдельный nodeType; специфика лежит в metadata (#18 шаг 4).
+      if (node.metadata?.kind === 'text') {
+        const align = node.metadata?.align;
+        return {
+          id: node.id,
+          type: 'textNode',
+          position: { x: node.positionX, y: node.positionY },
+          ...parentProps,
+          ...layerProps,
+          data: {
+            ...layerData,
+            text:
+              typeof node.metadata?.text === 'string'
+                ? node.metadata.text
+                : node.title,
+            fontSize:
+              typeof node.metadata?.fontSize === 'number'
+                ? node.metadata.fontSize
+                : undefined,
+            align:
+              align === 'left' || align === 'center' || align === 'right'
+                ? align
+                : undefined,
+          },
+        };
+      }
+
+      // Стикер (kind='sticky') — отдельный nodeType с цветом и размером (#18 шаг 5).
+      if (node.metadata?.kind === 'sticky') {
+        const color = node.metadata?.color;
+        return {
+          id: node.id,
+          type: 'stickyNode',
+          position: { x: node.positionX, y: node.positionY },
+          ...parentProps,
+          ...layerProps,
+          ...(typeof node.metadata?.width === 'number'
+            ? { width: node.metadata.width }
+            : {}),
+          ...(typeof node.metadata?.height === 'number'
+            ? { height: node.metadata.height }
+            : {}),
+          data: {
+            ...layerData,
+            text:
+              typeof node.metadata?.text === 'string'
+                ? node.metadata.text
+                : node.title,
+            color: STICKY_COLOR_KEYS.includes(color as StickyColor)
+              ? (color as StickyColor)
+              : undefined,
+          },
+        };
+      }
+
+      // Фигура (kind='shape') — отдельный nodeType с типом фигуры, цветом и размером (#18 шаг 6).
+      if (node.metadata?.kind === 'shape') {
+        const shape = node.metadata?.shape;
+        const color = node.metadata?.color;
+        return {
+          id: node.id,
+          type: 'shapeNode',
+          position: { x: node.positionX, y: node.positionY },
+          ...parentProps,
+          ...layerProps,
+          ...(typeof node.metadata?.width === 'number'
+            ? { width: node.metadata.width }
+            : {}),
+          ...(typeof node.metadata?.height === 'number'
+            ? { height: node.metadata.height }
+            : {}),
+          data: {
+            ...layerData,
+            shape: SHAPE_KINDS.includes(shape as ShapeKind)
+              ? (shape as ShapeKind)
+              : DEFAULT_SHAPE_KIND,
+            color: STICKY_COLOR_KEYS.includes(color as StickyColor)
+              ? (color as StickyColor)
+              : undefined,
+          },
+        };
+      }
+
       return {
         id: node.id,
-        type: 'frameNode',
+        type: 'diagramNode',
         position: { x: node.positionX, y: node.positionY },
+        ...parentProps,
         ...layerProps,
-        width:
-          typeof node.metadata.width === 'number'
-            ? node.metadata.width
-            : FRAME_DEFAULT_WIDTH,
-        height:
-          typeof node.metadata.height === 'number'
-            ? node.metadata.height
-            : FRAME_DEFAULT_HEIGHT,
+        // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
+        ...(typeof node.metadata?.width === 'number'
+          ? { width: node.metadata.width }
+          : {}),
+        ...(typeof node.metadata?.height === 'number'
+          ? { height: node.metadata.height }
+          : {}),
         data: {
           ...layerData,
+          presetId: node.presetId ?? undefined,
+          type: node.type,
           title: node.title,
-          color: FRAME_COLOR_KEYS.includes(color as FrameColor)
-            ? (color as FrameColor)
-            : DEFAULT_FRAME_COLOR,
-          layout,
-          lanes,
+          description: node.description ?? undefined,
+          fields:
+            (node.metadata?.fields as Record<string, unknown> | undefined) ??
+            undefined,
         },
       };
-    }
-
-    // Текст-нода (kind='text') — отдельный nodeType; специфика лежит в metadata (#18 шаг 4).
-    if (node.metadata?.kind === 'text') {
-      const align = node.metadata?.align;
-      return {
-        id: node.id,
-        type: 'textNode',
-        position: { x: node.positionX, y: node.positionY },
-        ...parentProps,
-        ...layerProps,
-        data: {
-          ...layerData,
-          text:
-            typeof node.metadata?.text === 'string'
-              ? node.metadata.text
-              : node.title,
-          fontSize:
-            typeof node.metadata?.fontSize === 'number'
-              ? node.metadata.fontSize
-              : undefined,
-          align:
-            align === 'left' || align === 'center' || align === 'right'
-              ? align
-              : undefined,
-        },
-      };
-    }
-
-    // Стикер (kind='sticky') — отдельный nodeType с цветом и размером (#18 шаг 5).
-    if (node.metadata?.kind === 'sticky') {
-      const color = node.metadata?.color;
-      return {
-        id: node.id,
-        type: 'stickyNode',
-        position: { x: node.positionX, y: node.positionY },
-        ...parentProps,
-        ...layerProps,
-        ...(typeof node.metadata?.width === 'number'
-          ? { width: node.metadata.width }
-          : {}),
-        ...(typeof node.metadata?.height === 'number'
-          ? { height: node.metadata.height }
-          : {}),
-        data: {
-          ...layerData,
-          text:
-            typeof node.metadata?.text === 'string'
-              ? node.metadata.text
-              : node.title,
-          color: STICKY_COLOR_KEYS.includes(color as StickyColor)
-            ? (color as StickyColor)
-            : undefined,
-        },
-      };
-    }
-
-    // Фигура (kind='shape') — отдельный nodeType с типом фигуры, цветом и размером (#18 шаг 6).
-    if (node.metadata?.kind === 'shape') {
-      const shape = node.metadata?.shape;
-      const color = node.metadata?.color;
-      return {
-        id: node.id,
-        type: 'shapeNode',
-        position: { x: node.positionX, y: node.positionY },
-        ...parentProps,
-        ...layerProps,
-        ...(typeof node.metadata?.width === 'number'
-          ? { width: node.metadata.width }
-          : {}),
-        ...(typeof node.metadata?.height === 'number'
-          ? { height: node.metadata.height }
-          : {}),
-        data: {
-          ...layerData,
-          shape: SHAPE_KINDS.includes(shape as ShapeKind)
-            ? (shape as ShapeKind)
-            : DEFAULT_SHAPE_KIND,
-          color: STICKY_COLOR_KEYS.includes(color as StickyColor)
-            ? (color as StickyColor)
-            : undefined,
-        },
-      };
-    }
-
-    return {
-      id: node.id,
-      type: 'diagramNode',
-      position: { x: node.positionX, y: node.positionY },
-      ...parentProps,
-      ...layerProps,
-      // Размеры ноды (если её ресайзили) восстанавливаются из metadata; иначе нода по контенту.
-      ...(typeof node.metadata?.width === 'number'
-        ? { width: node.metadata.width }
-        : {}),
-      ...(typeof node.metadata?.height === 'number'
-        ? { height: node.metadata.height }
-        : {}),
-      data: {
-        ...layerData,
-        presetId: node.presetId ?? undefined,
-        type: node.type,
-        title: node.title,
-        description: node.description ?? undefined,
-        fields:
-          (node.metadata?.fields as Record<string, unknown> | undefined) ??
-          undefined,
-      },
-    };
-  }).sort((left, right) => {
-    // React Flow ожидает, что parent располагается в массиве раньше дочерних нод.
-    if (left.type === 'frameNode' && right.type !== 'frameNode') return -1;
-    if (right.type === 'frameNode' && left.type !== 'frameNode') return 1;
-    return 0;
-  }) as CanvasFlowNode[],
+    })
+    .sort((left, right) => {
+      // React Flow ожидает, что parent располагается в массиве раньше дочерних нод.
+      if (left.type === 'frameNode' && right.type !== 'frameNode') return -1;
+      if (right.type === 'frameNode' && left.type !== 'frameNode') return 1;
+      return 0;
+    }) as CanvasFlowNode[],
   edges: detail.edges.map((edge) => ({
     id: edge.id,
     type: 'labeled',
@@ -556,6 +538,13 @@ export const fromPublicDetail = (detail: PublicDiagramDetail) => {
     projectId: '',
     name: detail.name,
     publicationStatus: 'PUBLISHED',
+    publicId: null,
+    publishedAt: null,
+    previewImage: null,
+    publicShowTitle: detail.showTitle,
+    publicAllowPanZoom: detail.allowPanZoom,
+    viewCount: 0,
+    lastViewedAt: null,
     createdAt: '',
     updatedAt: '',
     nodes: detail.nodes.map((node) => ({

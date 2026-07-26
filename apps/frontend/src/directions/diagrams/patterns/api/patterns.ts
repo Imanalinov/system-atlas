@@ -51,6 +51,8 @@ export const instantiateDiagramPattern = (
   );
   const diagram = fromPublicDetail({
     name: pattern.name,
+    showTitle: true,
+    allowPanZoom: true,
     nodes: pattern.nodes.map((node) => ({
       id: nodeIds.get(node.key) as string,
       presetId: node.presetId,

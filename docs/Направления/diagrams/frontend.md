@@ -103,11 +103,15 @@ directions/diagrams/
 
 ## Интеграция с backend
 
-- При работе с backend-контрактами сверяться с актуальной OpenAPI-документацией.
+- OpenAPI является источником TypeScript-типов HTTP-контрактов.
 - Swagger UI: `http://localhost:8000/api/docs`.
 - OpenAPI JSON: `http://localhost:8000/api/docs-json`.
-- Не придумывать frontend-типы ответов API отдельно от backend-контракта.
-- Если API-контракт меняется, обновлять backend DTO/OpenAPI и frontend-клиент вместе с документацией.
+- Сохранённая схема находится в `apps/backend/openapi/openapi.json`, сгенерированные типы — в `shared/api/generated/openapi.ts`.
+- `directions/diagrams/core/api/contracts.ts` выводит request/response типы из конкретных OpenAPI path + method, чтобы контракт учитывал не только DTO, но и привязку DTO к endpoint.
+- Ручные копии backend request/response DTO во frontend запрещены. Отдельными остаются только UI/domain-модели, например `EditorDiagram` и React Flow types.
+- После изменения REST-контракта запускать `pnpm contracts:generate` из корня и коммитить оба сгенерированных артефакта.
+- `pnpm contracts:check` проверяет, что артефакты актуальны; та же команда выполняется в CI.
+- Если API-контракт меняется, обновлять backend DTO/OpenAPI, frontend-клиент и документацию в одном изменении.
 
 ## Auth runtime
 
@@ -627,4 +631,5 @@ UX создания diagram project должен быть похож на быс
 - для каждого участника видимый источник эффективного доступа: `OWNER / ADMIN`, весь workspace, direct grant или конкретная группа.
 
 Переход workspace в `EXPLICIT` и проекта в `RESTRICTED` требует подтверждения с предупреждением о немедленной потере доступа. Frontend-гейты служат для UX; список проектов, открытие проекта и все diagram API повторно проверяются backend.
+
 - Палитра живёт в общем шелле `/main`; экран редактора (`/diagrams/editor/:id`) — отдельный, там палитры пока нет (кандидат на расширение).

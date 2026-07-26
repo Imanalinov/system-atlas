@@ -4,7 +4,6 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
@@ -13,6 +12,7 @@ import {
   createUrlencodedBodyParser,
 } from './common/http/body-parsers';
 import { EnvironmentVariables } from './config/env.validation';
+import { configureApiPrefix, setupOpenApi } from './openapi';
 
 function getCorsOrigin(configuredOrigins: string | undefined) {
   if (!configuredOrigins) {
@@ -47,39 +47,6 @@ function getCorsOrigin(configuredOrigins: string | undefined) {
   }
 
   return origins.length > 0 ? origins : false;
-}
-
-function setupSwagger(app: Awaited<ReturnType<typeof NestFactory.create>>) {
-  const config = new DocumentBuilder()
-    .setTitle('System Atlas Backend API')
-    .setDescription(
-      'REST API contract for the System Atlas backend MVP. Refresh tokens are stored in an httpOnly cookie and are not exposed in JSON responses.',
-    )
-    .setVersion('1.0.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        description: 'JWT access token returned by auth success responses.',
-      },
-      'access-token',
-    )
-    .addCookieAuth(
-      'refreshToken',
-      {
-        type: 'apiKey',
-        in: 'cookie',
-        description: 'HttpOnly refresh token cookie used by refresh/logout.',
-      },
-      'refresh-token',
-    )
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-
-  SwaggerModule.setup('api/docs', app, document, {
-    jsonDocumentUrl: 'api/docs-json',
-  });
 }
 
 async function bootstrap() {
@@ -117,11 +84,9 @@ async function bootstrap() {
     }),
   );
 
-  app.setGlobalPrefix('api/v1', {
-    exclude: ['health', 'health/ready'],
-  });
+  configureApiPrefix(app);
 
-  setupSwagger(app);
+  setupOpenApi(app);
 
   await app.listen(configService.get('PORT', { infer: true }));
 }

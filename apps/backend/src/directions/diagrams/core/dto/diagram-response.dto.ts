@@ -20,18 +20,30 @@ export class DiagramResponseDto {
   @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
   publicationStatus: 'DRAFT' | 'PUBLISHED';
 
-  @ApiPropertyOptional({ nullable: true })
-  publicId?: string | null;
+  @ApiProperty({ nullable: true })
+  publicId: string | null;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
-  publishedAt?: Date | null;
+  @ApiProperty({ format: 'date-time', nullable: true })
+  publishedAt: Date | null;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
       'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
     nullable: true,
   })
-  previewImage?: string | null;
+  previewImage: string | null;
+
+  @ApiProperty({ default: true })
+  publicShowTitle: boolean;
+
+  @ApiProperty({ default: true })
+  publicAllowPanZoom: boolean;
+
+  @ApiProperty({ default: 0 })
+  viewCount: number;
+
+  @ApiProperty({ format: 'date-time', nullable: true })
+  lastViewedAt: Date | null;
 
   @ApiProperty({ format: 'date-time' })
   createdAt: Date;
@@ -159,10 +171,10 @@ export class DiagramPublicationResponseDto {
   @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
   publicationStatus: 'DRAFT' | 'PUBLISHED';
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty({ nullable: true })
   publicId: string | null;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiProperty({ format: 'date-time', nullable: true })
   publishedAt: Date | null;
 
   @ApiProperty()
@@ -174,7 +186,7 @@ export class DiagramPublicationResponseDto {
   @ApiProperty()
   viewCount: number;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiProperty({ format: 'date-time', nullable: true })
   lastViewedAt: Date | null;
 }
 

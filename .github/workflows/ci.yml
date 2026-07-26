@@ -1,0 +1,47 @@
+# Проверяет код и гарантирует синхронность OpenAPI-контрактов frontend/backend.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.6.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check generated API contracts
+        run: pnpm contracts:check
+
+      - name: Lint backend
+        run: pnpm --filter system-atlas-backend exec eslint "src/**/*.ts"
+
+      - name: Lint frontend
+        run: pnpm --filter system-atlas-frontend lint
+
+      - name: Test backend
+        run: pnpm --filter system-atlas-backend exec jest --runInBand
+
+      - name: Test frontend
+        run: pnpm --filter system-atlas-frontend test
+
+      - name: Build
+        run: pnpm build
