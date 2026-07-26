@@ -2435,6 +2435,99 @@
         ]
       }
     },
+    "/api/v1/system-map/projects/{projectId}": {
+      "get": {
+        "operationId": "SystemMapController_findProject",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemMapProjectResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "System map project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get minimal system-map project content",
+        "tags": [
+          "system-map"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/system-map-project-card-summaries": {
+      "get": {
+        "operationId": "SystemMapController_findProjectCardSummaries",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemMapProjectCardSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "System map project/workspace not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Load card summaries for all accessible system-map projects",
+        "tags": [
+          "system-map"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/invitations": {
       "post": {
         "operationId": "WorkspaceInvitationsController_create",
@@ -4534,6 +4627,51 @@
           "projectId",
           "name",
           "projectName"
+        ]
+      },
+      "SystemMapProjectResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ARCHITECTURE_PROBE"
+            ]
+          }
+        },
+        "required": [
+          "projectId",
+          "name",
+          "status"
+        ]
+      },
+      "SystemMapProjectCardSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemCount": {
+            "type": "number",
+            "minimum": 0,
+            "example": 0
+          }
+        },
+        "required": [
+          "projectId",
+          "itemCount"
         ]
       },
       "CreateWorkspaceInvitationDto": {

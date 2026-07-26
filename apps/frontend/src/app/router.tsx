@@ -11,6 +11,7 @@ import {
   diagramsWorkspaceSettingsRoutes,
   publicDiagramRoute,
 } from '@/directions/diagrams/routes';
+import { systemMapRoutes } from '@/directions/system-map/routes';
 
 const mainRoutes = createMainRoutes({
   workspaceSettingsRoutes: diagramsWorkspaceSettingsRoutes,
@@ -36,6 +37,7 @@ export const router: ReturnType<typeof createBrowserRouter> =
         authRoutes,
         mainRoutes,
         diagramsRoutes,
+        systemMapRoutes,
       ],
     },
   ]);

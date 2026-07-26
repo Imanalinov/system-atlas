@@ -1,18 +1,14 @@
 // Собирает definitions всех project-направлений в единой frontend composition point.
 
-import { Boxes, Map, Server, Sparkles } from 'lucide-react';
+import { Boxes, Server, Sparkles } from 'lucide-react';
 import { diagramsProjectDirection } from '@/directions/diagrams/projectDirection';
+import { systemMapProjectDirection } from '@/directions/system-map/projectDirection';
 import {
   createProjectDirectionRegistry,
   type ProjectDirectionDefinition,
 } from '@/modules/core/project-directions/projectDirection';
 
 const futureProjectDirections: ProjectDirectionDefinition[] = [
-  {
-    type: 'SYSTEM_MAP',
-    typeLabelKey: 'core:projects.type.systemMap',
-    icon: Map,
-  },
   {
     type: 'INFRASTRUCTURE',
     typeLabelKey: 'core:projects.type.infrastructure',
@@ -32,5 +28,6 @@ const futureProjectDirections: ProjectDirectionDefinition[] = [
 
 export const projectDirections = createProjectDirectionRegistry([
   diagramsProjectDirection,
+  systemMapProjectDirection,
   ...futureProjectDirections,
 ]);

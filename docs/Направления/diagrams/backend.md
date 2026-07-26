@@ -64,6 +64,7 @@ apps/backend/src/
     projects/
   directions/
     diagrams/
+    system-map/       минимальный architecture probe
 ```
 
 `core` хранит общие понятия:
@@ -92,6 +93,7 @@ apps/backend/src/
 - `block-presets` — workspace/system пресеты и валидация полей нод;
 - `patterns` — read-only каталог системных паттернов;
 - `publishing` — lifecycle публикации и публичная allowlist-выдача.
+- `system-map` — минимальный независимый architecture probe второго направления без persistent domain model.
 
 Внутренняя структура направления:
 
@@ -110,7 +112,6 @@ Future direction modules:
 
 - `embeds`
 - `guests`
-- `system-map`
 - `infrastructure`
 - `entity-details`
 - `ai-assistant`

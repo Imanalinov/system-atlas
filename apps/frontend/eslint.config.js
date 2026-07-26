@@ -68,6 +68,10 @@ export default tseslint.config(
           patterns: [
             {
               group: [
+                '@/directions/system-map/**',
+                '@/directions/infrastructure/**',
+                '@/directions/entity-details/**',
+                '@/directions/ai-assistant/**',
                 '@/directions/diagrams/block-presets/**',
                 '@/directions/diagrams/canvas/**',
                 '@/directions/diagrams/diagram-management/**',
@@ -102,6 +106,54 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/directions/diagrams/**/*.{ts,tsx}'],
+    ignores: [
+      'src/directions/diagrams/core/**/*.{ts,tsx}',
+      'src/directions/diagrams/canvas/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/directions/system-map/**',
+                '@/directions/infrastructure/**',
+                '@/directions/entity-details/**',
+                '@/directions/ai-assistant/**',
+              ],
+              message:
+                'Product directions cannot import sibling directions; compose them in app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/directions/system-map/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/directions/diagrams/**',
+                '@/directions/infrastructure/**',
+                '@/directions/entity-details/**',
+                '@/directions/ai-assistant/**',
+              ],
+              message:
+                'Product directions cannot import sibling directions; compose them in app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/directions/diagrams/canvas/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -110,6 +162,10 @@ export default tseslint.config(
           patterns: [
             {
               group: [
+                '@/directions/system-map/**',
+                '@/directions/infrastructure/**',
+                '@/directions/entity-details/**',
+                '@/directions/ai-assistant/**',
                 '@/directions/diagrams/editor/**',
                 '../editor/**',
                 '../../editor/**',

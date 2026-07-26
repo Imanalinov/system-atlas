@@ -1,4 +1,4 @@
-// Проверяет, что корневой backend модуль поднимается и подключает diagrams только через агрегирующий модуль.
+// Проверяет, что корневой backend подключает направления только через агрегирующие модули.
 
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -6,6 +6,8 @@ import { PrismaService } from './prisma/prisma.service';
 import { DiagramsModule } from './directions/diagrams/diagrams.module';
 import { BlockPresetsModule } from './directions/diagrams/block-presets/block-presets.module';
 import { DiagramsService } from './directions/diagrams/core/diagrams.service';
+import { SystemMapModule } from './directions/system-map/system-map.module';
+import { SystemMapService } from './directions/system-map/system-map.service';
 
 describe('AppModule composition', () => {
   let testingModule: TestingModule;
@@ -49,6 +51,12 @@ describe('AppModule composition', () => {
     expect(testingModule.get(DiagramsService)).toBeInstanceOf(DiagramsService);
   });
 
+  it('boots the second direction through its aggregate module', () => {
+    expect(testingModule.get(SystemMapService)).toBeInstanceOf(
+      SystemMapService,
+    );
+  });
+
   it('does not expose internal diagrams modules in the AppModule imports', () => {
     const imports = Reflect.getMetadata(
       MODULE_METADATA.IMPORTS,
@@ -56,6 +64,7 @@ describe('AppModule composition', () => {
     ) as unknown[];
 
     expect(imports).toContain(DiagramsModule);
+    expect(imports).toContain(SystemMapModule);
     expect(imports).not.toContain(BlockPresetsModule);
   });
 });

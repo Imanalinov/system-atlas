@@ -40,7 +40,7 @@
 - card data загружаются через `loadCards(projects)`: общий helper группирует проекты и выполняет один batch-запрос на направление вместо N запросов на проекты;
 - относительные workspace settings routes `diagrams` экспортируются направлением и подключаются в `app/router.tsx`;
 - diagram CRUD и его типы находятся в `directions/diagrams/diagram-management`, а не в `modules/core/api.ts`;
-- project types будущих направлений зарегистрированы как недоступные definitions: они сохраняют корректные label/icon, но не открываются через diagram editor;
+- `SYSTEM_MAP` зарегистрирован как минимальный architecture probe со своими definition/API/routes, а остальные project types будущих направлений остаются недоступными definitions;
 - старый backend-ответ без `Project.type` временно трактуется как primary direction для обратной совместимости;
 - ESLint запрещает импорты `modules/core → directions/*` и `shared → modules/* | directions/*`.
 

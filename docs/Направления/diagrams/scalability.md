@@ -253,6 +253,8 @@ direction A -X→ direction B
 
 ### Этап 6. Проверка новым направлением
 
+Статус: реализован 2026-07-26. Программа масштабируемости завершена.
+
 Зоны:
 
 - минимальный тестовый direction module;
@@ -266,6 +268,16 @@ direction A -X→ direction B
 - межмодульные import rules не нарушаются.
 
 Это критерий завершения текущей программы масштабируемости.
+
+Реализация:
+
+- `SYSTEM_MAP` подключён как минимальный architecture probe, не как новый продуктовый MVP;
+- frontend-модуль владеет `projectDirection` definition, batch-card adapter, OpenAPI-derived API, route tree и project content screen;
+- backend-модуль владеет controller/service/DTO, проверяет общий project access и обязательный `ProjectType.SYSTEM_MAP`;
+- frontend composition root регистрирует definition и route, backend `AppModule` — только агрегирующий `SystemMapModule`;
+- внутренние файлы `modules/core` и backend core не изменялись для подключения направления;
+- app composition, access/type boundary, HTTP routes, batch cards и OpenAPI contracts покрыты тестами;
+- persistent system-map entities, canvas и редактор намеренно не добавлялись: текущий продуктовый фокус `diagrams` не изменён.
 
 ## Не делаем
 

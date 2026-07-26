@@ -7,6 +7,23 @@
 - [../../README.md](../../README.md) - главная навигация и история принятых решений.
 - [../diagrams/README.md](../diagrams/README.md) - текущий первый фокус и более узкий продукт.
 
+## Текущий статус
+
+2026-07-26 подключён минимальный architecture probe направления.
+
+Это техническая проверка модульности, а не возвращение `system-map` в текущий
+MVP или изменение продуктового фокуса `diagrams`. Probe включает:
+
+- отдельный backend `SystemMapModule`;
+- проверку общего project access и инварианта `ProjectType.SYSTEM_MAP`;
+- direction-owned detail и batch-card REST contracts;
+- отдельные frontend definition, API, route tree и минимальный content screen;
+- composition и integration tests.
+
+Probe не включает persistent system-map entities, canvas, создание карт,
+редактирование, версии или пользовательский create flow. Эти возможности
+остаются future scope и требуют отдельного продуктового решения.
+
 ---
 
 # 1. Суть направления

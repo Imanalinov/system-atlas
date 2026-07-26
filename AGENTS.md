@@ -106,7 +106,7 @@ apps/frontend/src/
     core/              базовый модуль: workspaces, projects, invitations
   directions/
     diagrams/          активное направление
-    system-map/        заглушки будущих направлений
+    system-map/        минимальный architecture probe второго направления
     infrastructure/
     entity-details/
     ai-assistant/

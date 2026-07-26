@@ -10,6 +10,7 @@ import { DiagramsController } from '../../directions/diagrams/core/diagrams.cont
 import { PublicDiagramsController } from '../../directions/diagrams/publishing/public-diagrams.controller';
 import { PublicationController } from '../../directions/diagrams/publishing/publication.controller';
 import { WorkspacePublicationsController } from '../../directions/diagrams/publishing/workspace-publications.controller';
+import { SystemMapController } from '../../directions/system-map/system-map.controller';
 
 describe('resource controller access boundary', () => {
   const protectedControllers = [
@@ -21,6 +22,7 @@ describe('resource controller access boundary', () => {
     PublicationController,
     WorkspacePublicationsController,
     BlockPresetsController,
+    SystemMapController,
   ];
 
   it.each(protectedControllers)(

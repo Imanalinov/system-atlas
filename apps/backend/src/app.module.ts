@@ -12,6 +12,7 @@ import { SecurityAuditModule } from './core/security-audit/security-audit.module
 import { WorkspaceInvitationsModule } from './core/workspace-invitations/workspace-invitations.module';
 import { WorkspacesModule } from './core/workspaces/workspaces.module';
 import { DiagramsModule } from './directions/diagrams/diagrams.module';
+import { SystemMapModule } from './directions/system-map/system-map.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -35,6 +36,7 @@ import { HealthController } from './health.controller';
     WorkspacesModule,
     ProjectsModule,
     DiagramsModule,
+    SystemMapModule,
     WorkspaceInvitationsModule,
   ],
   controllers: [HealthController],
