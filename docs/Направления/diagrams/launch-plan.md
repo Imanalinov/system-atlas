@@ -8,7 +8,6 @@
 - [business.md](business.md) - бизнесовые и продуктовые решения;
 - [frontend.md](frontend.md) - frontend-решения;
 - [backend.md](backend.md) - backend-решения;
-- [../../backlog.md](../../backlog.md) - рабочий backlog идей и технических задач.
 
 ---
 
