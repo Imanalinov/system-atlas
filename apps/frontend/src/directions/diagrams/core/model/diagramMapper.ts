@@ -17,13 +17,11 @@ import type {
 } from '@/directions/diagrams/core/model/editor';
 import {
   DEFAULT_FRAME_COLOR,
-  FRAME_DEFAULT_HEIGHT,
-  FRAME_DEFAULT_WIDTH,
-  FRAME_COLOR_KEYS,
-} from '@/directions/diagrams/canvas/config/frameColors';
-import {
   DEFAULT_SHAPE_KIND,
   EDGE_COLOR_KEYS,
+  FRAME_COLOR_KEYS,
+  FRAME_DEFAULT_HEIGHT,
+  FRAME_DEFAULT_WIDTH,
   SHAPE_KINDS,
   STICKY_COLOR_KEYS,
 } from './diagramMetadata';

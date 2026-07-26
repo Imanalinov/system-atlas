@@ -1,12 +1,12 @@
 // Подмодуль diagrams: Отвечает за отображение и инлайн-редактирование стикера доски (#18 шаг 5).
-// Текст и цвет хранятся в editor-store; компонент сам пишет правки своей ноды по id.
+// Изменения передаются владельцу состояния через узкий canvas actions context.
 
 import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasStickyNode } from '@/directions/diagrams/core/model/editor';
+import { useCanvasActions } from '@/directions/diagrams/canvas/context/canvasActionsContext';
 import { useCanvasEditable } from '@/directions/diagrams/canvas/context/editableContext';
-import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 import {
   DEFAULT_STICKY_COLOR,
   STICKY_COLORS,
@@ -21,8 +21,7 @@ export function StickyNode({
   selected,
 }: NodeProps<CanvasStickyNode>) {
   const editable = useCanvasEditable() && !data.locked;
-  const setNodes = useEditorStore((state) => state.setNodes);
-  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const { takeSnapshot, updateNodes } = useCanvasActions();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Новый (пустой) стикер сразу открывается в режиме ввода.
@@ -44,7 +43,7 @@ export function StickyNode({
       return;
     }
     takeSnapshot();
-    setNodes((current) =>
+    updateNodes((current) =>
       current.map((node) =>
         node.id === id && node.type === 'stickyNode'
           ? { ...node, data: { ...node.data, text: next } }

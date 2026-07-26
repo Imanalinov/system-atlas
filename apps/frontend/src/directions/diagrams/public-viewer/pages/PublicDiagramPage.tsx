@@ -19,7 +19,8 @@ import {
   withEdgeLayers,
   withElementLayers,
 } from '@/directions/diagrams/canvas/config/elementLayers';
-import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
+import type { CanvasActions } from '@/directions/diagrams/canvas/context/canvasActionsContext';
+import { CanvasRuntimeProvider } from '@/directions/diagrams/canvas/context/CanvasRuntimeProvider';
 import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
 import { useTheme } from '@/shared/ui/theme-provider';
 import type { CanvasFlowEdge } from '@/directions/diagrams/core/model/editor';
@@ -32,6 +33,10 @@ const nodeTypes = {
   frameNode: FrameNode,
 };
 const edgeTypes = { labeled: LabeledEdge };
+const readOnlyCanvasActions: CanvasActions = {
+  takeSnapshot: () => undefined,
+  updateNodes: () => undefined,
+};
 
 export function PublicDiagramPage() {
   const { t } = useTranslation('diagrams');
@@ -104,7 +109,7 @@ export function PublicDiagramPage() {
   }
 
   return (
-    <EditableProvider value={false}>
+    <CanvasRuntimeProvider actions={readOnlyCanvasActions} editable={false}>
       <PresetsProvider value={new Map()}>
         <main className="bg-background flex h-dvh min-h-0 flex-col">
           {diagram.publicShowTitle ? (
@@ -147,6 +152,6 @@ export function PublicDiagramPage() {
           </a>
         </main>
       </PresetsProvider>
-    </EditableProvider>
+    </CanvasRuntimeProvider>
   );
 }

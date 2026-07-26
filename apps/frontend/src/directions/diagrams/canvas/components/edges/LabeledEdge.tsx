@@ -25,7 +25,7 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/directions/diagrams/core/model/editor';
-import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
+import { useCanvasActions } from '@/directions/diagrams/canvas/context/canvasActionsContext';
 import { resolveEdgeColor } from '@/directions/diagrams/canvas/config/edgeColors';
 import { sideToPosition } from '@/directions/diagrams/core/model/edgeMarkers';
 import {
@@ -92,7 +92,7 @@ export function LabeledEdge({
     CanvasFlowNode,
     CanvasFlowEdge
   >();
-  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const { takeSnapshot } = useCanvasActions();
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
   const draggingLabelRef = useRef(false);
@@ -316,9 +316,7 @@ export function LabeledEdge({
     return bestT;
   };
 
-  const handleLabelPointerDown = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const handleLabelPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
       return;
     }
@@ -450,8 +448,7 @@ export function LabeledEdge({
   // Drag midpoint-маркера превращает его в новую точку перегиба. Обычный клик
   // ничего не создаёт, поэтому выбор связи не порождает случайную геометрию.
   const handleSegmentPointerDown =
-    (segmentIndex: number) =>
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
+    (segmentIndex: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
         return;
       }
@@ -509,9 +506,7 @@ export function LabeledEdge({
       return;
     }
     updateWaypoints((current) =>
-      current.map((point, index) =>
-        index === segmentIndex ? snapped : point,
-      ),
+      current.map((point, index) => (index === segmentIndex ? snapped : point)),
     );
   };
 

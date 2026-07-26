@@ -123,6 +123,8 @@ direction A -X→ direction B
 
 ### Этап 2. Внутренние границы frontend `diagrams`
 
+Статус: реализован 2026-07-26.
+
 Зоны:
 
 - `directions/diagrams/core`;
@@ -142,6 +144,15 @@ direction A -X→ direction B
 - автоматические import-boundary rules;
 - существующие editor tests;
 - component tests для editable и read-only canvas.
+
+Реализация:
+
+- канонические frame-токены и размеры перенесены из визуального canvas config в `core/model/diagramMetadata.ts`;
+- canvas-компоненты используют `CanvasActions` с операциями `updateNodes` и `takeSnapshot`, не импортируя глобальный editor store;
+- editor подключает store через `editorCanvasActions`, а public viewer — явный read-only adapter;
+- контракт `AlignmentGuide` принадлежит canvas, editor-only snapping лишь вычисляет его значения;
+- ESLint запрещает зависимости `diagrams/core → feature/UI submodules` и `diagrams/canvas → editor`;
+- adapter и обе композиции canvas (`editable`/`read-only`) покрыты автоматическими тестами.
 
 ### Этап 3. Backend contract направления
 

@@ -63,8 +63,9 @@ import {
   withEdgeLayers,
   withElementLayers,
 } from '@/directions/diagrams/canvas/config/elementLayers';
-import { EditableProvider } from '@/directions/diagrams/canvas/context/editableContext';
+import { CanvasRuntimeProvider } from '@/directions/diagrams/canvas/context/CanvasRuntimeProvider';
 import { PresetsProvider } from '@/directions/diagrams/canvas/context/presetsContext';
+import { editorCanvasActions } from '@/directions/diagrams/editor/model/editorCanvasActions';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 import { isInputLikeTarget } from '@/directions/diagrams/editor/lib/dom';
 import { getBlockPositionNearViewportCenter } from '@/directions/diagrams/editor/lib/blockPlacement';
@@ -578,7 +579,10 @@ export function EditorPage() {
       ) : null}
 
       <PresetsProvider value={presetsMap}>
-        <EditableProvider value={editable}>
+        <CanvasRuntimeProvider
+          actions={editorCanvasActions}
+          editable={editable}
+        >
           <div className="flex min-h-0 flex-1">
             <EditorAside
               preferredPanel={
@@ -824,7 +828,7 @@ export function EditorPage() {
               onEndEdit={board.endPropertyEdit}
             />
           </div>
-        </EditableProvider>
+        </CanvasRuntimeProvider>
       </PresetsProvider>
     </main>
   );

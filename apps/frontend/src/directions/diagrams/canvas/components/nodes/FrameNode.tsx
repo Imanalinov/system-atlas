@@ -10,23 +10,20 @@ import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasFrameNode } from '@/directions/diagrams/core/model/editor';
+import { DEFAULT_FRAME_COLOR } from '@/directions/diagrams/core/model/diagramMetadata';
+import { useCanvasActions } from '@/directions/diagrams/canvas/context/canvasActionsContext';
 import { useCanvasEditable } from '@/directions/diagrams/canvas/context/editableContext';
-import {
-  DEFAULT_FRAME_COLOR,
-  FRAME_COLORS,
-} from '@/directions/diagrams/canvas/config/frameColors';
+import { FRAME_COLORS } from '@/directions/diagrams/canvas/config/frameColors';
 import { resizeFrameLaneDivider } from '@/directions/diagrams/canvas/config/frameLanes';
 import {
   FRAME_MIN_HEIGHT,
   FRAME_MIN_WIDTH,
 } from '@/directions/diagrams/canvas/config/nodeGeometry';
-import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 
 export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
   const { t } = useTranslation('diagrams');
   const editable = useCanvasEditable() && !data.locked;
-  const setNodes = useEditorStore((state) => state.setNodes);
-  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const { takeSnapshot, updateNodes } = useCanvasActions();
   const frameRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -44,7 +41,7 @@ export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
     const nextTitle = titleDraft.trim();
     if (!nextTitle || nextTitle === data.title) return;
     takeSnapshot();
-    setNodes((nodes) =>
+    updateNodes((nodes) =>
       nodes.map((node) =>
         node.id === id && node.type === 'frameNode'
           ? { ...node, data: { ...node.data, title: nextTitle } }
@@ -76,7 +73,7 @@ export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
         dividerIndex,
         (current - start) / total,
       );
-      setNodes((nodes) =>
+      updateNodes((nodes) =>
         nodes.map((node) =>
           node.id === id && node.type === 'frameNode'
             ? { ...node, data: { ...node.data, lanes: nextLanes } }
@@ -191,9 +188,7 @@ export function FrameNode({ id, data, selected }: NodeProps<CanvasFrameNode>) {
                         ? { left: `${offset}%` }
                         : { top: `${offset}%` }
                     }
-                    onPointerDown={(event) =>
-                      startDividerDrag(event, index)
-                    }
+                    onPointerDown={(event) => startDividerDrag(event, index)}
                   />
                 );
               })

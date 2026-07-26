@@ -69,11 +69,20 @@ directions/diagrams/
 
 Правила зависимостей:
 
-- `core` не импортирует `editor`, `publishing`, `public-viewer`, `patterns` или `diagram-management`;
-- `canvas` может использовать канонические типы `core`, но не route-level страницы;
+- `core` не импортирует feature/UI-подмодули направления; канонические metadata-токены и дефолты принадлежат `core`, а CSS-палитры остаются в `canvas`;
+- `canvas` может использовать канонические типы `core`, но не импортирует editor store, editor-only helpers или route-level страницы;
 - каждый сценарный подмодуль владеет своим API/UI/model; общая папка `components` на уровне направления не создаётся;
 - `editor` является композицией подмодулей, поэтому может собирать canvas, presets, patterns, management и publishing;
 - код выносится в глобальный `shared` только если он действительно нужен другому направлению.
+
+Второй frontend-этап масштабируемости реализован 2026-07-26:
+
+- `canvas/context/canvasActionsContext.ts` задаёт узкий контракт `updateNodes` + `takeSnapshot`;
+- `editor/model/editorCanvasActions.ts` адаптирует этот контракт к `editorStore`, не раскрывая store canvas-компонентам;
+- public viewer передаёт явный read-only adapter и не зависит от наличия editor store;
+- визуальный контракт направляющих находится в `canvas/model/alignmentGuide.ts`;
+- ESLint автоматически защищает границы `diagrams/core → feature/UI submodules` и `diagrams/canvas → editor`;
+- контракты editable/read-only композиции и editor adapter покрыты тестами.
 
 ## Визуальный язык
 
@@ -433,7 +442,7 @@ Rail и aside реализованы компонентом `editor/components/E
 Детали:
 
 - `canvas/components/nodes/DiagramNode` рендерит `NodeResizer` (React Flow), видимый только когда нода выбрана и доступно редактирование; корневой div ноды тянется на 100% (`h-full w-full`) с минимумами `min-w-[160px]`/`min-h`.
-- Флаг редактируемости приходит нодам через контекст `canvas/context/editableContext` (`EditableProvider value={editable}` в `EditorPage`), а не через данные каждой ноды — поэтому в read-only ресайз скрыт.
+- Флаг редактируемости приходит нодам через `canvas/context/editableContext`, а мутации — через `canvas/context/canvasActionsContext`. `EditorPage` передаёт adapter к editor store, public viewer — read-only adapter; canvas-компоненты не знают реализацию владельца состояния.
 - Размер сохраняется только при явном ресайзе: `node.width`/`node.height` → `DiagramNode.metadata.width`/`height` (не measured-габариты, иначе блок перестал бы расти под контент). Маппинг — `core/model/diagramMapper.ts`; ноды без размера остаются по контенту. См. [backend.md](backend.md).
 
 ## Preview карточки проекта
@@ -460,7 +469,7 @@ Rail и aside реализованы компонентом `editor/components/E
 
 Шаг 3 сделан (#18): выбор обобщён до групп. В сторе вместо одиночных `selectedNodeId/selectedEdgeId` — массивы `selectedNodeIds/selectedEdgeIds` с `setSelection`/`clearSelection`; `onSelectionChange` React Flow синхронизирует их в канон. Properties-панель `EditorPage` показывает один элемент только при ровно одном выбранном (нода или связь); при группе (`>1`) — заголовок «Выбор» и счётчик, а кнопка удаления в шапке (`deleteSelected`) чистит весь выбор: ноды + связи, привязанные к ним по `source`/`target`, + явно выбранные связи. Групповой bbox рисует `canvas/components/SelectionBounds.tsx` — пунктирный прямоугольник вокруг нод (показывается от 2 нод), позиционируется в координатах полотна через `ViewportPortal`, а размеры берёт из internal-стора RF (`useStore` → `nodeLookup`, `internals.positionAbsolute` + `measured`), поэтому автоматически трекает pan/zoom. Рамка выделения по drag и shift-клик — встроенное поведение React Flow (включено в навигации #15).
 
-Шаг 4 сделан (#18): добавлен первый небоковый тип элемента — `text`. Каноничная нода доски стала дискриминированным объединением `CanvasFlowNode = CanvasBlockNode | CanvasTextNode` по `nodeType` (`'diagramNode' | 'textNode'`); блок рендерит `DiagramNode` (типизирован `CanvasBlockNode`), текст — `canvas/components/nodes/TextNode.tsx`. Инструмент `text` в Toolbar (иконка `Type`, хоткей `T`): клик по пустому холсту (`onPaneClick` + `screenToFlowPosition` через инстанс из `onInit`) ставит пустую текст-ноду в точке клика и возвращает инструмент в `select`. `TextNode` сам пишет правки своего текста в стор по `id` (инлайн-`textarea` с классами `nodrag`/`nowheel`; новая пустая нода сразу в режиме ввода, дабл-клик открывает редактирование, Esc/блюр фиксируют). Properties для текста — размер шрифта и выравнивание (`updateSelectedTextNode`), выбор ноды узко проецируется по типу (`selectedBlockNode`/`selectedTextNode`). Хранение — `DiagramNode` с `metadata.kind='text'`, маппинг в `core/model/diagramMapper.ts` (`fromDetail`/`toNodePayload`), см. [backend.md](backend.md).
+Шаг 4 сделан (#18): добавлен первый небоковый тип элемента — `text`. Каноничная нода доски стала дискриминированным объединением `CanvasFlowNode = CanvasBlockNode | CanvasTextNode` по `nodeType` (`'diagramNode' | 'textNode'`); блок рендерит `DiagramNode` (типизирован `CanvasBlockNode`), текст — `canvas/components/nodes/TextNode.tsx`. Инструмент `text` в Toolbar (иконка `Type`, хоткей `T`): клик по пустому холсту (`onPaneClick` + `screenToFlowPosition` через инстанс из `onInit`) ставит пустую текст-ноду в точке клика и возвращает инструмент в `select`. `TextNode` передаёт правку текста по `id` через canvas actions context (инлайн-`textarea` с классами `nodrag`/`nowheel`; новая пустая нода сразу в режиме ввода, дабл-клик открывает редактирование, Esc/блюр фиксируют). Properties для текста — размер шрифта и выравнивание (`updateSelectedTextNode`), выбор ноды узко проецируется по типу (`selectedBlockNode`/`selectedTextNode`). Хранение — `DiagramNode` с `metadata.kind='text'`, маппинг в `core/model/diagramMapper.ts` (`fromDetail`/`toNodePayload`), см. [backend.md](backend.md).
 
 Шаг 5 сделан (#18): добавлен элемент `sticky` (цветной стикер). Объединение нод расширено до `CanvasBlockNode | CanvasTextNode | CanvasStickyNode`; рендер — `canvas/components/nodes/StickyNode.tsx` (инлайн-`textarea` как у текста, плюс цветной фон и ресайз через `NodeResizer` с сохранением размера в metadata). Палитра цветов вынесена в data-модуль `canvas/config/stickyColors.ts` (`STICKY_COLORS`/`STICKY_COLOR_KEYS`/`DEFAULT_STICKY_COLOR`) — по аналогии с `accents.ts`/`icons.ts`. Инструмент `sticky` в Toolbar (иконка `StickyNote`, хоткей `S`): click-to-place ставит стикер дефолтного размера (`handlePaneClick` обобщён на text+sticky) и возвращает `select`. Properties стикера — выбор цвета свотчами (`updateSelectedStickyNode`). Хранение — `DiagramNode` c `metadata.kind='sticky'` (текст в `metadata.text`, цвет/размер в metadata), маппинг там же, см. [backend.md](backend.md).
 

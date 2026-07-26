@@ -29,9 +29,9 @@ import {
 } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
   DEFAULT_FRAME_COLOR,
-  FRAME_COLORS,
   FRAME_COLOR_KEYS,
-} from '@/directions/diagrams/canvas/config/frameColors';
+} from '@/directions/diagrams/core/model/diagramMetadata';
+import { FRAME_COLORS } from '@/directions/diagrams/canvas/config/frameColors';
 import {
   addFrameLane,
   createDefaultFrameLanes,
@@ -574,8 +574,7 @@ export function PropertiesPanel({
                 onUpdateFrameNode({
                   layout,
                   ...(layout !== 'free' &&
-                  (selectedFrameNode.data.lanes?.length ?? 0) <
-                    MIN_FRAME_LANES
+                  (selectedFrameNode.data.lanes?.length ?? 0) < MIN_FRAME_LANES
                     ? {
                         lanes: createDefaultFrameLanes([
                           t('editor.frameLaneDefault', { number: 1 }),

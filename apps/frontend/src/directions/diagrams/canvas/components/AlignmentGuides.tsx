@@ -1,7 +1,7 @@
 // Подмодуль diagrams: Рисует magnetic guides в координатах viewport React Flow.
 
 import { ViewportPortal } from '@xyflow/react';
-import type { AlignmentGuide } from '@/directions/diagrams/editor/lib/nodeLayout';
+import type { AlignmentGuide } from '@/directions/diagrams/canvas/model/alignmentGuide';
 
 export function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {
   if (guides.length === 0) return null;

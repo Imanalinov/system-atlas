@@ -4,6 +4,7 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/directions/diagrams/core/model/editor';
+import type { AlignmentGuide } from '@/directions/diagrams/canvas/model/alignmentGuide';
 
 export type NodeAlignAction =
   | 'left'
@@ -14,11 +15,6 @@ export type NodeAlignAction =
   | 'bottom';
 export type NodeDistributeAxis = 'horizontal' | 'vertical';
 export type NodeEqualSize = 'width' | 'height';
-
-export type AlignmentGuide = {
-  axis: 'x' | 'y';
-  position: number;
-};
 
 const nodeSize = (node: CanvasFlowNode) => ({
   width: node.width ?? node.measured?.width ?? 0,
@@ -214,8 +210,7 @@ export function distributeNodes(
   const positions = new Map<string, number>();
   for (const node of sorted) {
     positions.set(node.id, cursor);
-    cursor +=
-      (horizontal ? nodeSize(node).width : nodeSize(node).height) + gap;
+    cursor += (horizontal ? nodeSize(node).width : nodeSize(node).height) + gap;
   }
 
   return nodes.map((node) => {
@@ -368,9 +363,7 @@ export function arrangeFlowNodes(
   const positions = new Map<string, { x: number; y: number }>();
   let x = minX;
   for (const [, layerNodes] of layerEntries) {
-    layerNodes.sort(
-      (left, right) => left.position.y - right.position.y,
-    );
+    layerNodes.sort((left, right) => left.position.y - right.position.y);
     const layerWidth = Math.max(
       ...layerNodes.map((node) => nodeSize(node).width),
     );

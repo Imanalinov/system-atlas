@@ -5,7 +5,7 @@ import {
   DEFAULT_FRAME_COLOR,
   FRAME_DEFAULT_HEIGHT,
   FRAME_DEFAULT_WIDTH,
-} from '@/directions/diagrams/canvas/config/frameColors';
+} from '@/directions/diagrams/core/model/diagramMetadata';
 import { DEFAULT_STICKY_COLOR } from '@/directions/diagrams/canvas/config/stickyColors';
 import { newElementId } from '@/directions/diagrams/core/lib/id';
 import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
@@ -70,7 +70,9 @@ export function reparentNodeInFrames(
     .sort((left, right) => {
       const leftSize = nodeSize(left);
       const rightSize = nodeSize(right);
-      return leftSize.width * leftSize.height - rightSize.width * rightSize.height;
+      return (
+        leftSize.width * leftSize.height - rightSize.width * rightSize.height
+      );
     })[0];
 
   if (target?.id === dragged.parentId) return nodes;

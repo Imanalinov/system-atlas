@@ -1,19 +1,18 @@
 // Подмодуль diagrams: Отвечает за отображение и инлайн-редактирование текст-элемента доски (#18 шаг 4).
-// Текст хранится в editor-store; компонент сам пишет правки своей ноды по id.
+// Изменения передаются владельцу состояния через узкий canvas actions context.
 
 import { useEffect, useRef, useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { cn } from '@/shared/lib/utils';
 import type { CanvasTextNode } from '@/directions/diagrams/core/model/editor';
+import { useCanvasActions } from '@/directions/diagrams/canvas/context/canvasActionsContext';
 import { useCanvasEditable } from '@/directions/diagrams/canvas/context/editableContext';
-import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 
 export const DEFAULT_TEXT_FONT_SIZE = 16;
 
 export function TextNode({ id, data, selected }: NodeProps<CanvasTextNode>) {
   const editable = useCanvasEditable() && !data.locked;
-  const setNodes = useEditorStore((state) => state.setNodes);
-  const takeSnapshot = useEditorStore((state) => state.takeSnapshot);
+  const { takeSnapshot, updateNodes } = useCanvasActions();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Новая (пустая) текст-нода сразу открывается в режиме ввода.
@@ -36,7 +35,7 @@ export function TextNode({ id, data, selected }: NodeProps<CanvasTextNode>) {
       return;
     }
     takeSnapshot();
-    setNodes((current) =>
+    updateNodes((current) =>
       current.map((node) =>
         node.id === id && node.type === 'textNode'
           ? { ...node, data: { ...node.data, text: next } }

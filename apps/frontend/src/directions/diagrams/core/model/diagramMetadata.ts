@@ -1,6 +1,6 @@
 // Хранит допустимые канонические токены metadata диаграммы без визуальных CSS-значений.
 
-import type { EdgeColor, ShapeKind, StickyColor } from './editor';
+import type { EdgeColor, FrameColor, ShapeKind, StickyColor } from './editor';
 
 export const STICKY_COLOR_KEYS: StickyColor[] = [
   'yellow',
@@ -15,6 +15,18 @@ export const EDGE_COLOR_KEYS: EdgeColor[] = [
   'green',
   'amber',
   'red',
+  'violet',
+];
+
+export const DEFAULT_FRAME_COLOR: FrameColor = 'gray';
+export const FRAME_DEFAULT_WIDTH = 640;
+export const FRAME_DEFAULT_HEIGHT = 360;
+
+export const FRAME_COLOR_KEYS: FrameColor[] = [
+  'gray',
+  'blue',
+  'green',
+  'amber',
   'violet',
 ];
 

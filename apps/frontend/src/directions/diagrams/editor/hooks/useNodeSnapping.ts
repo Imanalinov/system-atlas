@@ -3,11 +3,9 @@
 import { useCallback, useRef, useState } from 'react';
 import type { NodeChange } from '@xyflow/react';
 import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
+import type { AlignmentGuide } from '@/directions/diagrams/canvas/model/alignmentGuide';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
-import {
-  snapNodePosition,
-  type AlignmentGuide,
-} from '@/directions/diagrams/editor/lib/nodeLayout';
+import { snapNodePosition } from '@/directions/diagrams/editor/lib/nodeLayout';
 
 type SnappedNodePosition = {
   id: string;
@@ -46,8 +44,7 @@ export function useNodeSnapping(
           change.position,
       );
       const dragEnded = changes.some(
-        (change) =>
-          change.type === 'position' && change.dragging === false,
+        (change) => change.type === 'position' && change.dragging === false,
       );
 
       if (!enabled || dragging.length !== 1 || selectedNodeIds.length > 1) {
@@ -79,7 +76,9 @@ export function useNodeSnapping(
       setGuides(snapped.guides);
       onNodesChange(
         changes.map((change) =>
-          change === active ? { ...change, position: snapped.position } : change,
+          change === active
+            ? { ...change, position: snapped.position }
+            : change,
         ),
       );
     },

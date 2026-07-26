@@ -59,4 +59,69 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/directions/diagrams/core/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/directions/diagrams/block-presets/**',
+                '@/directions/diagrams/canvas/**',
+                '@/directions/diagrams/diagram-management/**',
+                '@/directions/diagrams/editor/**',
+                '@/directions/diagrams/patterns/**',
+                '@/directions/diagrams/publishing/**',
+                '@/directions/diagrams/public-viewer/**',
+                '@/directions/diagrams/shell/**',
+                '../block-presets/**',
+                '../canvas/**',
+                '../diagram-management/**',
+                '../editor/**',
+                '../patterns/**',
+                '../publishing/**',
+                '../public-viewer/**',
+                '../shell/**',
+                '../../block-presets/**',
+                '../../canvas/**',
+                '../../diagram-management/**',
+                '../../editor/**',
+                '../../patterns/**',
+                '../../publishing/**',
+                '../../public-viewer/**',
+                '../../shell/**',
+              ],
+              message:
+                'Diagrams core owns canonical contracts and cannot depend on feature or UI submodules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/directions/diagrams/canvas/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/directions/diagrams/editor/**',
+                '../editor/**',
+                '../../editor/**',
+                '../../../editor/**',
+                '../../../../editor/**',
+              ],
+              message:
+                'Canvas cannot depend on editor implementation; use canvas contracts and adapters.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
