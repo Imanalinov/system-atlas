@@ -222,6 +222,8 @@ direction A -X→ direction B
 
 ### Этап 5. Производительность списка проектов
 
+Статус: реализован 2026-07-26.
+
 Зоны:
 
 - backend projects API;
@@ -239,6 +241,15 @@ direction A -X→ direction B
 - API/repository tests;
 - frontend test карточек нескольких project types;
 - ручная проверка количества network requests.
+
+Реализация:
+
+- direction contract заменил `loadCard(project)` на `loadCards(projects)`, а общий helper группирует проекты по направлению;
+- `WorkspaceProjectsPage` выполняет не более одного card-data запроса на зарегистрированное направление, а не по запросу на каждый проект;
+- diagrams владеет batch endpoint `GET /workspaces/:workspaceId/diagram-project-card-summaries`;
+- endpoint одним repository-вызовом возвращает `projectId`, preview первой диаграммы и количество диаграмм для всех доступных `DIAGRAM`-проектов;
+- backend `projects` и frontend `modules/core` не импортируют diagram DTO: направление адаптирует OpenAPI-ответ к нейтральному `ProjectCardData`;
+- repository, service, HTTP contract и frontend multi-direction tests фиксируют фильтры доступа и постоянное число запросов.
 
 ### Этап 6. Проверка новым направлением
 

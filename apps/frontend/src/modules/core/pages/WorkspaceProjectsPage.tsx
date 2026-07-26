@@ -23,7 +23,10 @@ import { ProjectSettingsDialog } from '../components/ProjectSettingsDialog';
 import { mainApi } from '../api';
 import type { Project, Workspace } from '../types';
 import { useProjectDirections } from '../project-directions/projectDirectionsContext';
-import type { ProjectCardData } from '../project-directions/projectDirection';
+import {
+  loadProjectCards,
+  type ProjectCardDataByProjectId,
+} from '../project-directions/projectDirection';
 
 export function WorkspaceProjectsPage() {
   const { t } = useTranslation(['core', 'common']);
@@ -64,7 +67,7 @@ export function WorkspaceProjectsPage() {
   const [renameProject, setRenameProject] = useState<Project | null>(null);
   const [deleteProject, setDeleteProject] = useState<Project | null>(null);
   // Direction-neutral данные карточек; ключ — projectId.
-  const [cardData, setCardData] = useState<Record<string, ProjectCardData>>({});
+  const [cardData, setCardData] = useState<ProjectCardDataByProjectId>({});
 
   const canCreate =
     canCreateProject(workspace?.role) &&
@@ -91,26 +94,17 @@ export function WorkspaceProjectsPage() {
     if (workspaceId) load();
   }, [load, workspaceId]);
 
-  // Каждое направление само загружает необязательные card data своего проекта.
+  // Каждое направление загружает card data всех своих проектов одним batch-запросом.
   useEffect(() => {
-    if (!projects.length) return;
+    if (!projects.length) {
+      setCardData({});
+      return;
+    }
     let active = true;
 
-    Promise.all(
-      projects.map(async (project) => {
-        const direction = projectDirections.resolve(project.type);
-        if (!direction?.loadCard) {
-          return [project.id, {}] as const;
-        }
-        try {
-          return [project.id, await direction.loadCard(project)] as const;
-        } catch {
-          return [project.id, {}] as const;
-        }
-      }),
-    ).then((entries) => {
+    loadProjectCards(projectDirections, projects).then((nextCardData) => {
       if (!active) return;
-      setCardData(Object.fromEntries(entries));
+      setCardData(nextCardData);
     });
 
     return () => {

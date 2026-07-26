@@ -8,6 +8,8 @@ type PublicationPath = paths['/api/v1/diagrams/{diagramId}/publication'];
 type PublicDiagramPath = paths['/api/v1/public/diagrams/{publicId}'];
 type WorkspacePublicationsPath =
   paths['/api/v1/workspaces/{workspaceId}/published-diagrams'];
+type ProjectCardSummariesPath =
+  paths['/api/v1/workspaces/{workspaceId}/diagram-project-card-summaries'];
 
 export type DiagramSummary =
   ProjectDiagramsPath['post']['responses'][201]['content']['application/json'];
@@ -35,3 +37,6 @@ export type PublicDiagramDetail =
 
 export type PublishedDiagram =
   WorkspacePublicationsPath['get']['responses'][200]['content']['application/json'][number];
+
+export type DiagramProjectCardSummary =
+  ProjectCardSummariesPath['get']['responses'][200]['content']['application/json'][number];

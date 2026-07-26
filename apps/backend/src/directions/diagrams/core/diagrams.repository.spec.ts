@@ -7,11 +7,15 @@ import { DiagramsRepository } from './diagrams.repository';
 describe('DiagramsRepository access contracts', () => {
   const findFirst = jest.fn();
   const findMany = jest.fn();
+  const findManyProjects = jest.fn();
   const updateMany = jest.fn();
   const prisma = {
     diagram: {
       findFirst,
       findMany,
+    },
+    project: {
+      findMany: findManyProjects,
     },
     $transaction: jest.fn(async (callback) =>
       callback({ diagram: { findFirst, updateMany } }),
@@ -22,6 +26,7 @@ describe('DiagramsRepository access contracts', () => {
   beforeEach(() => {
     findFirst.mockReset();
     findMany.mockReset();
+    findManyProjects.mockReset();
     updateMany.mockReset();
   });
 
@@ -143,5 +148,61 @@ describe('DiagramsRepository access contracts', () => {
         },
       }),
     );
+  });
+
+  it('loads all accessible project card summaries with one project query', async () => {
+    findManyProjects.mockResolvedValue([
+      {
+        id: 'project-with-preview',
+        _count: { diagrams: 2 },
+        diagrams: [{ previewImage: 'data:image/png;base64,preview' }],
+      },
+      {
+        id: 'empty-project',
+        _count: { diagrams: 0 },
+        diagrams: [],
+      },
+    ]);
+
+    await expect(
+      repository.findProjectCardSummaries('workspace-id', 'user-id'),
+    ).resolves.toEqual([
+      {
+        projectId: 'project-with-preview',
+        previewImage: 'data:image/png;base64,preview',
+        itemCount: 2,
+      },
+      {
+        projectId: 'empty-project',
+        previewImage: null,
+        itemCount: 0,
+      },
+    ]);
+
+    expect(findManyProjects).toHaveBeenCalledTimes(1);
+    expect(findManyProjects).toHaveBeenCalledWith({
+      where: {
+        workspaceId: 'workspace-id',
+        type: ProjectType.DIAGRAM,
+        AND: [projectAccessWhere('user-id')],
+      },
+      select: {
+        id: true,
+        _count: {
+          select: {
+            diagrams: true,
+          },
+        },
+        diagrams: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1,
+          select: {
+            previewImage: true,
+          },
+        },
+      },
+    });
   });
 });

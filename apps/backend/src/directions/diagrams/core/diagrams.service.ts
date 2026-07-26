@@ -9,6 +9,7 @@ import {
 import { ProjectType } from '../../../../generated/prisma/enums';
 import { canPerform } from '../../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { BlockPresetsService } from '../block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
@@ -19,6 +20,7 @@ export class DiagramsService {
   constructor(
     private readonly diagramsRepository: DiagramsRepository,
     private readonly projectsService: ProjectsService,
+    private readonly workspacesService: WorkspacesService,
     private readonly blockPresetsService: BlockPresetsService,
   ) {}
 
@@ -128,6 +130,15 @@ export class DiagramsService {
     this.assertDiagramProject(project);
 
     return this.diagramsRepository.findManyForProject(projectId);
+  }
+
+  async findProjectCardSummaries(workspaceId: string, userId: string) {
+    await this.workspacesService.assertMembership(workspaceId, userId);
+
+    return this.diagramsRepository.findProjectCardSummaries(
+      workspaceId,
+      userId,
+    );
   }
 
   async findByIdForUser(id: string, userId: string) {

@@ -110,31 +110,42 @@ describe('diagrams project direction', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('loads direction-neutral card data', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        jsonResponse([
-          {
-            id: 'diagram-3',
-            projectId: project.id,
-            name: 'Preview',
-            previewImage: 'data:image/png;base64,preview',
-          },
-          {
-            id: 'diagram-4',
-            projectId: project.id,
-            name: 'Second',
-          },
-        ]),
-      ),
+  it('loads all direction-neutral card data with one workspace request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse([
+        {
+          projectId: project.id,
+          previewImage: 'data:image/png;base64,preview',
+          itemCount: 2,
+        },
+        {
+          projectId: 'project-2',
+          previewImage: null,
+          itemCount: 0,
+        },
+      ]),
     );
+    vi.stubGlobal('fetch', fetchMock);
 
-    await expect(diagramsProjectDirection.loadCard?.(project)).resolves.toEqual(
-      {
+    await expect(
+      diagramsProjectDirection.loadCards?.([
+        project,
+        { ...project, id: 'project-2' },
+      ]),
+    ).resolves.toEqual({
+      [project.id]: {
         previewImage: 'data:image/png;base64,preview',
         itemCount: 2,
       },
+      'project-2': {
+        previewImage: null,
+        itemCount: 0,
+      },
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/workspaces/workspace-1/diagram-project-card-summaries',
+      expect.any(Object),
     );
   });
 });

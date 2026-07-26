@@ -1,4 +1,4 @@
-// Проверяет собранные HTTP-контракты создания и открытия диаграммы без подключения к БД.
+// Проверяет собранные HTTP-контракты create/open/card summaries без подключения к БД.
 
 import {
   ExecutionContext,
@@ -15,6 +15,7 @@ import { DiagramsService } from './diagrams.service';
 const projectId = '018f0000-0000-7000-8000-000000000001';
 const diagramId = '018f0000-0000-7000-8000-000000000002';
 const userId = '018f0000-0000-7000-8000-000000000003';
+const workspaceId = '018f0000-0000-7000-8000-000000000004';
 const timestamp = '2026-07-26T00:00:00.000Z';
 
 const diagramSummary = {
@@ -39,6 +40,7 @@ describe('Diagrams HTTP contract', () => {
   const diagramsService = {
     create: jest.fn(),
     findByIdForUser: jest.fn(),
+    findProjectCardSummaries: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -118,6 +120,27 @@ describe('Diagrams HTTP contract', () => {
 
     expect(diagramsService.findByIdForUser).toHaveBeenCalledWith(
       diagramId,
+      userId,
+    );
+  });
+
+  it('loads project card summaries through one workspace route', async () => {
+    const summaries = [
+      {
+        projectId,
+        previewImage: null,
+        itemCount: 1,
+      },
+    ];
+    diagramsService.findProjectCardSummaries.mockResolvedValue(summaries);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/workspaces/${workspaceId}/diagram-project-card-summaries`)
+      .expect(200)
+      .expect(summaries);
+
+    expect(diagramsService.findProjectCardSummaries).toHaveBeenCalledWith(
+      workspaceId,
       userId,
     );
   });

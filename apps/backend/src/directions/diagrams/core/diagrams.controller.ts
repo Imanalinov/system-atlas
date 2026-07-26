@@ -45,6 +45,7 @@ import {
   DiagramDetailResponseDto,
   DiagramResponseDto,
 } from './dto/diagram-response.dto';
+import { DiagramProjectCardSummaryResponseDto } from './dto/diagram-project-card-summary-response.dto';
 
 type AuthenticatedRequest = Request & {
   user: RequestUser;
@@ -85,6 +86,21 @@ export class DiagramsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.diagramsService.findManyForProject(projectId, request.user.id);
+  }
+
+  @Get('workspaces/:workspaceId/diagram-project-card-summaries')
+  @ApiOperation({
+    summary: 'Load card summaries for all accessible diagram projects',
+  })
+  @ApiOkResponse({ type: [DiagramProjectCardSummaryResponseDto] })
+  findProjectCardSummaries(
+    @UuidV7Param('workspaceId') workspaceId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.diagramsService.findProjectCardSummaries(
+      workspaceId,
+      request.user.id,
+    );
   }
 
   @Get('diagrams/:diagramId')

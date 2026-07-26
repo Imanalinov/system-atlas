@@ -4,7 +4,11 @@ import { Boxes, Network } from 'lucide-react';
 import { mainApi } from '@/modules/core/api';
 import type { ProjectDirectionDefinition } from '@/modules/core/project-directions/projectDirection';
 import { canCreateDiagram } from '@/shared/types/roles';
-import { createDiagram, getDiagrams } from './diagram-management/api/diagrams';
+import {
+  createDiagram,
+  getDiagramProjectCardSummaries,
+  getDiagrams,
+} from './diagram-management/api/diagrams';
 
 export const diagramsProjectDirection: ProjectDirectionDefinition = {
   type: 'DIAGRAM',
@@ -50,11 +54,23 @@ export const diagramsProjectDirection: ProjectDirectionDefinition = {
     return `/diagrams/projects/${project.id}/empty`;
   },
 
-  async loadCard(project) {
-    const diagrams = await getDiagrams(project.id);
-    return {
-      previewImage: diagrams[0]?.previewImage ?? null,
-      itemCount: diagrams.length,
-    };
+  async loadCards(projects) {
+    const workspaceId = projects[0]?.workspaceId;
+    if (!workspaceId) return {};
+
+    const projectIds = new Set(projects.map((project) => project.id));
+    const summaries = await getDiagramProjectCardSummaries(workspaceId);
+
+    return Object.fromEntries(
+      summaries
+        .filter((summary) => projectIds.has(summary.projectId))
+        .map((summary) => [
+          summary.projectId,
+          {
+            previewImage: summary.previewImage,
+            itemCount: summary.itemCount,
+          },
+        ]),
+    );
   },
 };

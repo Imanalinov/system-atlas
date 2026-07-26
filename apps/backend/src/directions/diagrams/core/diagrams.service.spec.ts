@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ProjectType, WorkspaceRole } from '../../../../generated/prisma/enums';
 import { ProjectsService } from '../../../core/projects/projects.service';
+import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
 import { BlockPresetsService } from '../block-presets/block-presets.service';
 import { DiagramsRepository } from './diagrams.repository';
 import { DiagramsService } from './diagrams.service';
@@ -49,6 +50,7 @@ describe('DiagramsService', () => {
       DiagramsRepository,
       | 'create'
       | 'findManyForProject'
+      | 'findProjectCardSummaries'
       | 'findByIdForUser'
       | 'findAccessById'
       | 'replaceContent'
@@ -64,6 +66,9 @@ describe('DiagramsService', () => {
   >;
   let blockPresetsService: jest.Mocked<
     Pick<BlockPresetsService, 'validateNodeFields'>
+  >;
+  let workspacesService: jest.Mocked<
+    Pick<WorkspacesService, 'assertMembership'>
   >;
 
   const mockAccess = (role: WorkspaceRole | undefined) => {
@@ -87,6 +92,7 @@ describe('DiagramsService', () => {
     repository = {
       create: jest.fn(),
       findManyForProject: jest.fn(),
+      findProjectCardSummaries: jest.fn(),
       findByIdForUser: jest.fn(),
       findAccessById: jest.fn(),
       replaceContent: jest.fn(),
@@ -110,10 +116,14 @@ describe('DiagramsService', () => {
     blockPresetsService = {
       validateNodeFields: jest.fn(),
     };
+    workspacesService = {
+      assertMembership: jest.fn(),
+    };
 
     service = new DiagramsService(
       repository as unknown as DiagramsRepository,
       projectsService as unknown as ProjectsService,
+      workspacesService as unknown as WorkspacesService,
       blockPresetsService as unknown as BlockPresetsService,
     );
   });
@@ -153,6 +163,30 @@ describe('DiagramsService', () => {
 
     expect(projectsService.assertAccess).toHaveBeenCalledWith(
       'project-id',
+      'user-id',
+    );
+  });
+
+  it('loads all diagram card summaries after one workspace membership check', async () => {
+    const summaries = [
+      {
+        projectId: 'project-id',
+        previewImage: null,
+        itemCount: 2,
+      },
+    ];
+    repository.findProjectCardSummaries.mockResolvedValue(summaries);
+
+    await expect(
+      service.findProjectCardSummaries('workspace-id', 'user-id'),
+    ).resolves.toEqual(summaries);
+
+    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
+      'workspace-id',
+      'user-id',
+    );
+    expect(repository.findProjectCardSummaries).toHaveBeenCalledWith(
+      'workspace-id',
       'user-id',
     );
   });

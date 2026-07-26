@@ -1539,6 +1539,54 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/diagram-project-card-summaries": {
+      "get": {
+        "operationId": "DiagramsController_findProjectCardSummaries",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiagramProjectCardSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Insufficient workspace role"
+          },
+          "404": {
+            "description": "Diagram/project not found or inaccessible"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Load card summaries for all accessible diagram projects",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
     "/api/v1/diagrams/{diagramId}": {
       "get": {
         "operationId": "DiagramsController_findById",
@@ -3418,6 +3466,29 @@
           "lastViewedAt",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "DiagramProjectCardSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previewImage": {
+            "type": "string",
+            "description": "Preview первой диаграммы проекта.",
+            "nullable": true
+          },
+          "itemCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "projectId",
+          "previewImage",
+          "itemCount"
         ]
       },
       "DiagramCanvasLayoutResponseDto": {

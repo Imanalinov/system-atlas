@@ -447,6 +447,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/diagram-project-card-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load card summaries for all accessible diagram projects */
+        get: operations["DiagramsController_findProjectCardSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagrams/{diagramId}": {
         parameters: {
             query?: never;
@@ -965,6 +982,13 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        DiagramProjectCardSummaryResponseDto: {
+            /** Format: uuid */
+            projectId: string;
+            /** @description Preview первой диаграммы проекта. */
+            previewImage: string | null;
+            itemCount: number;
         };
         DiagramCanvasLayoutResponseDto: {
             /** Format: uuid */
@@ -2687,6 +2711,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagramResponseDto"];
+                };
+            };
+            /** @description Missing or invalid access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient workspace role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diagram/project not found or inaccessible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DiagramsController_findProjectCardSummaries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramProjectCardSummaryResponseDto"][];
                 };
             };
             /** @description Missing or invalid access token */

@@ -37,6 +37,7 @@
 - `app/projectDirections.ts` является composition point definitions всех project-направлений;
 - `modules/core/project-directions` описывает общий контракт create/open/card behavior и workspace-команд, но не импортирует реализации направлений;
 - `directions/diagrams/projectDirection.ts` владеет поведением `DIAGRAM`-проекта;
+- card data загружаются через `loadCards(projects)`: общий helper группирует проекты и выполняет один batch-запрос на направление вместо N запросов на проекты;
 - относительные workspace settings routes `diagrams` экспортируются направлением и подключаются в `app/router.tsx`;
 - diagram CRUD и его типы находятся в `directions/diagrams/diagram-management`, а не в `modules/core/api.ts`;
 - project types будущих направлений зарегистрированы как недоступные definitions: они сохраняют корректные label/icon, но не открываются через diagram editor;
@@ -456,7 +457,7 @@ Rail и aside реализованы компонентом `editor/components/E
 - Подход — **статический снапшот** (не живой React Flow в каждой карточке): `editor/lib/diagramSnapshot.captureDiagramPreview` снимает текущие ноды в PNG (`html-to-image` + `getNodesBounds`/`getViewportForBounds`, fitView, фикс. размер). Ошибка генерации не срывает save.
 - Тайминг (2026-07-06, аудит п.24): генерация вынесена из критического пути save. Снапшот снимается **в фоне после успешного сохранения** и отправляется полем `previewImage` со **следующим** `PUT /diagrams/:diagramId`; PUT без поля `previewImage` сохраняет прежний тамбнейл на backend. Пауза перед сохранением исчезла ценой отставания превью на одно сохранение.
 - Технический контракт preview: PNG data URL, не более `400 × 300` пикселей и `512 KiB` после base64-декодирования. Frontend генерирует снапшот ровно `400 × 300` с `pixelRatio: 1`.
-- `previewImage` хранится на backend (`Diagram.previewImage`) и возвращается в `DiagramSummary`, поэтому карточке хватает `getDiagrams(projectId)` без дочитывания полной диаграммы.
+- `previewImage` хранится на backend (`Diagram.previewImage`). Карточки получают preview первой диаграммы и `itemCount` одним workspace batch-запросом `GET /workspaces/:workspaceId/diagram-project-card-summaries`, без `getDiagrams(projectId)` для каждого проекта.
 - У существующих диаграмм превью появляется после первого пересохранения; до этого карточка показывает иконку типа.
 
 ## Архитектура редактора-доски (FigJam-направление, #18/#20)

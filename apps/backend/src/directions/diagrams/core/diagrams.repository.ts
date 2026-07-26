@@ -315,6 +315,39 @@ export class DiagramsRepository {
     });
   }
 
+  async findProjectCardSummaries(workspaceId: string, userId: string) {
+    const projects = await this.prisma.project.findMany({
+      where: {
+        workspaceId,
+        type: ProjectType.DIAGRAM,
+        AND: [projectAccessWhere(userId)],
+      },
+      select: {
+        id: true,
+        _count: {
+          select: {
+            diagrams: true,
+          },
+        },
+        diagrams: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1,
+          select: {
+            previewImage: true,
+          },
+        },
+      },
+    });
+
+    return projects.map((project) => ({
+      projectId: project.id,
+      previewImage: project.diagrams[0]?.previewImage ?? null,
+      itemCount: project._count.diagrams,
+    }));
+  }
+
   findByIdForUser(id: string, userId: string) {
     return this.prisma.diagram.findFirst({
       where: {

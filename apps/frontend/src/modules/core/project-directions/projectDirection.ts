@@ -9,6 +9,8 @@ export type ProjectCardData = {
   itemCount?: number;
 };
 
+export type ProjectCardDataByProjectId = Record<string, ProjectCardData>;
+
 export type OpenProjectOptions = {
   canCreateContent: boolean;
 };
@@ -36,7 +38,9 @@ export type ProjectDirectionDefinition = {
     project: Project,
     options: OpenProjectOptions,
   ) => Promise<string>;
-  loadCard?: (project: Project) => Promise<ProjectCardData>;
+  loadCards?: (
+    projects: readonly Project[],
+  ) => Promise<ProjectCardDataByProjectId>;
 };
 
 export type ProjectDirectionRegistry = {
@@ -72,4 +76,39 @@ export const createProjectDirectionRegistry = (
     // Старые backend-ответы без type относятся к текущему primary direction.
     resolve: (type) => (type ? byType.get(type) : primary),
   };
+};
+
+// Группирует проекты по направлению: один batch-запрос на direction вместо запроса на карточку.
+export const loadProjectCards = async (
+  registry: ProjectDirectionRegistry,
+  projects: readonly Project[],
+): Promise<ProjectCardDataByProjectId> => {
+  const projectsByDirection = new Map<
+    ProjectDirectionDefinition,
+    Project[]
+  >();
+
+  for (const project of projects) {
+    const direction = registry.resolve(project.type);
+    if (!direction?.loadCards) continue;
+
+    const directionProjects = projectsByDirection.get(direction) ?? [];
+    directionProjects.push(project);
+    projectsByDirection.set(direction, directionProjects);
+  }
+
+  const batches = await Promise.all(
+    [...projectsByDirection].map(async ([direction, directionProjects]) => {
+      const loadCards = direction.loadCards;
+      if (!loadCards) return {};
+
+      try {
+        return await loadCards(directionProjects);
+      } catch {
+        return {};
+      }
+    }),
+  );
+
+  return Object.assign({}, ...batches);
 };
