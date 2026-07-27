@@ -2,6 +2,7 @@
 
 import { createBrowserRouter } from 'react-router-dom';
 import { RouterProviders } from './RouterProviders';
+import { RouteHydrateFallback } from './RouteHydrateFallback';
 import { authRoutes } from '@/modules/auth/routes';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 import { createMainRoutes } from '@/modules/core/routes';
@@ -21,10 +22,14 @@ export const router: ReturnType<typeof createBrowserRouter> =
   createBrowserRouter([
     // Public embed не монтирует AuthProvider: просмотр схемы не должен читать или
     // ротировать приватную refresh-session пользователя.
-    publicDiagramRoute,
+    {
+      ...publicDiagramRoute,
+      HydrateFallback: RouteHydrateFallback,
+    },
     {
       // Остальные маршруты участвуют в auth runtime и восстановлении cookie-сессии.
       element: <RouterProviders />,
+      HydrateFallback: RouteHydrateFallback,
       children: [
         {
           index: true,

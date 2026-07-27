@@ -1,10 +1,11 @@
 // Отвечает за auth guard для защищённых маршрутов.
 
+import type { ReactElement } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from './authContext';
 
-export function RequireAuth({ children }: { children: JSX.Element }) {
+export function RequireAuth({ children }: { children: ReactElement }) {
   const { isAuthenticated, isBootstrapping } = useAuth();
 
   if (isBootstrapping) {
