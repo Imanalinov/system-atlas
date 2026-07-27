@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
+    // Сохраняем browser baseline Vite 6; повышение target требует отдельного решения.
+    build: {
+      target: ['chrome87', 'edge88', 'firefox78', 'safari14'],
+    },
     server: {
       host: true,
       port: 5173,
