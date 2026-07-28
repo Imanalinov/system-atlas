@@ -1,0 +1,2 @@
+# Настраивает проверки Git для детерминированно сгенерированных артефактов.
+apps/backend/generated/prisma/** whitespace=-trailing-space
