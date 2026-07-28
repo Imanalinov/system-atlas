@@ -3,7 +3,7 @@
 import { Lock, Pencil, Plus, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateProject } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';

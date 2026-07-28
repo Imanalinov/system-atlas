@@ -1,7 +1,7 @@
 // Отвечает за маршруты направления diagrams под префиксом /diagrams.
 // Страницы и ReactFlowProvider грузятся лениво: редактор не попадает в eager-чанк.
 
-import { Outlet, type RouteObject } from 'react-router-dom';
+import { Outlet, type RouteObject } from 'react-router';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 
 export const diagramsWorkspaceSettingsRoutes: RouteObject[] = [

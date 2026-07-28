@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ConnectionMode } from '@xyflow/react';
 import { FileQuestion, Hexagon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 import { AtlasCanvas } from '@/shared/canvas/AtlasCanvas';
 import { getPublicDiagram } from '../api/publicDiagram';
 import { DiagramNode } from '@/directions/diagrams/canvas/components/nodes/DiagramNode';

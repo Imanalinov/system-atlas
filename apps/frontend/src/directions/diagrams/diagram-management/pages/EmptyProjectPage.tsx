@@ -3,7 +3,7 @@
 import { FileQuestion, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { mainApi } from '@/modules/core/api';
 import type { Project, Workspace } from '@/modules/core/types';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';

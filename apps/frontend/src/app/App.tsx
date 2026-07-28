@@ -1,6 +1,6 @@
 // Отвечает за корневой компонент приложения.
 
-import { RouterProvider } from 'react-router-dom';
+import { RouterProvider } from 'react-router/dom';
 import { router } from './router';
 
 export function App() {

@@ -3,7 +3,7 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { useAuth } from '../../auth/authContext';

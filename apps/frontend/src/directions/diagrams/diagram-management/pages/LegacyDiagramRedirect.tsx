@@ -1,6 +1,6 @@
 // Подмодуль diagrams: Отвечает за редирект старых ссылок /diagrams/:diagramId на единый editor-экран.
 
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router';
 
 export function LegacyDiagramRedirect() {
   const { diagramId } = useParams();

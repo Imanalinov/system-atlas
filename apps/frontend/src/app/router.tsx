@@ -1,6 +1,6 @@
 // Отвечает за сборку маршрутов приложения из модульных префикс-роутов.
 
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router';
 import { RouterProviders } from './RouterProviders';
 import { RouteHydrateFallback } from './RouteHydrateFallback';
 import { authRoutes } from '@/modules/auth/routes';

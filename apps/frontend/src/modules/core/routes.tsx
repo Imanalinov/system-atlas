@@ -1,7 +1,7 @@
 // Отвечает за маршруты модуля core (main) под префиксом /main.
 // Layout и страницы грузятся лениво (code splitting по модулям).
 
-import { Navigate, Outlet, type RouteObject } from 'react-router-dom';
+import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 
 export const createMainRoutes = ({

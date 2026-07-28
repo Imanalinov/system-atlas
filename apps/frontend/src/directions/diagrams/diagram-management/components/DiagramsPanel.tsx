@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FilePlus2, FileText, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/utils';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';

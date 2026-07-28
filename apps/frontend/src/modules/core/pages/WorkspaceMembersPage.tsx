@@ -3,7 +3,7 @@
 import { Copy, Send, ShieldAlert, Trash2, UserCog } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import {
   canManageInvitations,

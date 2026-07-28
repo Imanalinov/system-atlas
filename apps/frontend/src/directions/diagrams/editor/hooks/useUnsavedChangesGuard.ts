@@ -2,7 +2,7 @@
 // нативное beforeunload-предупреждение и блокировку внутренней навигации (useBlocker).
 
 import { useEffect } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker } from 'react-router';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 
 export function useUnsavedChangesGuard(editable: boolean) {

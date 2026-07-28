@@ -2,7 +2,7 @@
 // Живёт в lazy-чанке, чтобы React Flow не грузился вне редактора.
 
 import { ReactFlowProvider } from '@xyflow/react';
-import { Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router';
 
 export function DiagramsShell() {
   return (

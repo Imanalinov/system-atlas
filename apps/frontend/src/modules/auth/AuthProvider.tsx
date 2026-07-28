@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { configureHttpAuth, refreshAccessToken } from '@/shared/api/http';
 import { authApi } from './api';
 import { AuthContext, type AuthContextValue } from './authContext';

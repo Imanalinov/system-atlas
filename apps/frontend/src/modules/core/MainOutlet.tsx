@@ -20,7 +20,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import {
   canDeleteWorkspace,

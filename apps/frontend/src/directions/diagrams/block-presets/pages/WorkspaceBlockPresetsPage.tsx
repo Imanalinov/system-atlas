@@ -3,7 +3,7 @@
 import { Boxes, Lock, Pencil, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { mainApi } from '@/modules/core/api';
 import { PageHeader } from '@/modules/core/components/PageHeader';

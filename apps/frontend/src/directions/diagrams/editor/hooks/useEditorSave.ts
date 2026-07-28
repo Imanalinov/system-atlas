@@ -4,7 +4,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { saveDiagram } from '@/directions/diagrams/core/api/diagrams';
 import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';

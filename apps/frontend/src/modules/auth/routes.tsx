@@ -1,6 +1,6 @@
 // Отвечает за маршруты модуля auth под префиксом /auth (страницы грузятся лениво).
 
-import type { RouteObject } from 'react-router-dom';
+import type { RouteObject } from 'react-router';
 
 export const authRoutes: RouteObject = {
   path: 'auth',

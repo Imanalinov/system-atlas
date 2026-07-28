@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { getFriendlyErrorMessage } from '@/shared/api/errors';
 import { canCreateDiagram, canManageInvitations } from '@/shared/types/roles';
 import { Badge } from '@/shared/ui/badge';

@@ -1,6 +1,6 @@
 // Объявляет защищённые routes минимального направления system-map.
 
-import { Outlet, type RouteObject } from 'react-router-dom';
+import { Outlet, type RouteObject } from 'react-router';
 import { RequireAuth } from '@/modules/auth/RequireAuth';
 
 export const systemMapRoutes: RouteObject = {
