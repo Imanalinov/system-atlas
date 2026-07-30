@@ -59,7 +59,7 @@ export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge
   return (
     <section className={cn('bg-muted/30 min-w-0 flex-1', wrapperClassName)}>
       <ReactFlow<TNode, TEdge>
-        className={className}
+        className={cn('atlas-canvas', className)}
         colorMode={resolvedTheme}
         {...figmaNavigationDefaults}
         nodes={nodes}

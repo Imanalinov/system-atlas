@@ -59,6 +59,7 @@ import { useUnsavedChangesGuard } from '@/directions/diagrams/editor/hooks/useUn
 import { useNodeSnapping } from '@/directions/diagrams/editor/hooks/useNodeSnapping';
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
+  DIAGRAM_CANVAS_LAYER_STYLE,
   EDGE_Z_INDEX,
   withEdgeLayers,
   withElementLayers,
@@ -672,6 +673,7 @@ export function EditorPage() {
               className="relative flex min-w-0 flex-1"
             >
               <AtlasCanvas
+                style={DIAGRAM_CANVAS_LAYER_STYLE}
                 nodes={layeredNodes}
                 edges={themedEdges}
                 nodeTypes={nodeTypes}

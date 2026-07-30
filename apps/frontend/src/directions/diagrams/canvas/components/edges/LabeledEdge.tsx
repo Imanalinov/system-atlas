@@ -88,11 +88,11 @@ export function LabeledEdge({
   selected,
 }: EdgeProps<CanvasFlowEdge>) {
   const { t } = useTranslation('diagrams');
-  const { setEdges, screenToFlowPosition, getZoom } = useReactFlow<
+  const { screenToFlowPosition, getZoom } = useReactFlow<
     CanvasFlowNode,
     CanvasFlowEdge
   >();
-  const { takeSnapshot } = useCanvasActions();
+  const { takeSnapshot, updateEdges } = useCanvasActions();
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
   const draggingLabelRef = useRef(false);
@@ -211,7 +211,7 @@ export function LabeledEdge({
     }
     labelEditCommittedRef.current = false;
     setEditingLabel(true);
-    setEdges((edges) =>
+    updateEdges((edges) =>
       edges.map((edge) =>
         edge.id === id
           ? {
@@ -224,7 +224,7 @@ export function LabeledEdge({
           : edge,
       ),
     );
-  }, [data?.startLabelEditing, editable, id, setEdges]);
+  }, [data?.startLabelEditing, editable, id, updateEdges]);
 
   // Delete/Backspace при точке в фокусе удаляет её с линии. Перехват в capture-фазе, чтобы
   // опередить глобальный delete React Flow (иначе удалится вся связь).
@@ -255,7 +255,7 @@ export function LabeledEdge({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-    // updateWaypoints стабилен по поведению (setEdges/id); пере-подписка только при смене фокуса.
+    // updateWaypoints стабилен по поведению (updateEdges/id); пере-подписка только при смене фокуса.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedWaypoint, takeSnapshot]);
 
@@ -273,7 +273,7 @@ export function LabeledEdge({
   const updateWaypoints = (
     updater: (current: CanvasEdgePoint[]) => CanvasEdgePoint[],
   ) => {
-    setEdges((edges) =>
+    updateEdges((edges) =>
       edges.map((edge) =>
         edge.id === id
           ? {
@@ -324,38 +324,38 @@ export function LabeledEdge({
     event.stopPropagation();
     draggingLabelRef.current = true;
     labelSnapshotTakenRef.current = false;
+    window.addEventListener('pointermove', handleLabelPointerMove);
+    window.addEventListener('pointerup', handleLabelPointerEnd);
+    window.addEventListener('pointercancel', handleLabelPointerEnd);
+  };
 
-    const handlePointerMove = (event: globalThis.PointerEvent) => {
-      if (!draggingLabelRef.current) {
-        return;
-      }
-      const nextPosition = projectPointerToPath(event.clientX, event.clientY);
-      if (nextPosition === null) {
-        return;
-      }
-      if (!labelSnapshotTakenRef.current) {
-        takeSnapshot();
-        labelSnapshotTakenRef.current = true;
-      }
-      setEdges((edges) =>
-        edges.map((edge) =>
-          edge.id === id
-            ? { ...edge, data: { ...edge.data, labelPosition: nextPosition } }
-            : edge,
-        ),
-      );
-    };
-    const handlePointerEnd = () => {
-      draggingLabelRef.current = false;
-      labelSnapshotTakenRef.current = false;
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerEnd);
-      window.removeEventListener('pointercancel', handlePointerEnd);
-    };
+  const handleLabelPointerMove = (event: globalThis.PointerEvent) => {
+    if (!draggingLabelRef.current) {
+      return;
+    }
+    const nextPosition = projectPointerToPath(event.clientX, event.clientY);
+    if (nextPosition === null) {
+      return;
+    }
+    if (!labelSnapshotTakenRef.current) {
+      takeSnapshot();
+      labelSnapshotTakenRef.current = true;
+    }
+    updateEdges((edges) =>
+      edges.map((edge) =>
+        edge.id === id
+          ? { ...edge, data: { ...edge.data, labelPosition: nextPosition } }
+          : edge,
+      ),
+    );
+  };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
+  const handleLabelPointerEnd = () => {
+    draggingLabelRef.current = false;
+    labelSnapshotTakenRef.current = false;
+    window.removeEventListener('pointermove', handleLabelPointerMove);
+    window.removeEventListener('pointerup', handleLabelPointerEnd);
+    window.removeEventListener('pointercancel', handleLabelPointerEnd);
   };
 
   // Удаляет точку перегиба по индексу и снимает фокус.
@@ -528,7 +528,7 @@ export function LabeledEdge({
     if (position === null) return;
     event.stopPropagation();
     takeSnapshot();
-    setEdges((edges) =>
+    updateEdges((edges) =>
       edges.map((edge) =>
         edge.id === id
           ? { ...edge, data: { ...edge.data, labelPosition: position } }
@@ -554,7 +554,7 @@ export function LabeledEdge({
     labelEditCommittedRef.current = true;
     setEditingLabel(false);
     const trimmed = value.trim();
-    setEdges((edges) =>
+    updateEdges((edges) =>
       edges.map((edge) =>
         edge.id === id
           ? { ...edge, data: { ...edge.data, label: trimmed || undefined } }
@@ -653,6 +653,7 @@ export function LabeledEdge({
             style={{
               transform: `translate(-50%, -50%) translate(${labelXY.x}px, ${labelXY.y}px)`,
               pointerEvents: 'all',
+              touchAction: 'none',
             }}
             onPointerDown={editable ? handleLabelPointerDown : undefined}
             onDoubleClick={editable ? handleLabelDoubleClick : undefined}

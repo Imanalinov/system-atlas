@@ -1,12 +1,18 @@
 // Подмодуль diagrams: Описывает узкий контракт мутаций между canvas-компонентами и владельцем изменяемого состояния.
 
 import { createContext, useContext } from 'react';
-import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+} from '@/directions/diagrams/core/model/editor';
 
 export type CanvasActions = {
   takeSnapshot: () => void;
   updateNodes: (
     updater: (current: CanvasFlowNode[]) => CanvasFlowNode[],
+  ) => void;
+  updateEdges: (
+    updater: (current: CanvasFlowEdge[]) => CanvasFlowEdge[],
   ) => void;
 };
 

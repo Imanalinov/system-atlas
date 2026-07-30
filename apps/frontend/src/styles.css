@@ -157,3 +157,8 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* DOM-overlay связей должен участвовать в том же stacking-порядке, что SVG и ноды canvas. */
+.atlas-canvas .react-flow__edgelabel-renderer {
+  z-index: var(--atlas-edge-overlay-z-index, auto);
+}

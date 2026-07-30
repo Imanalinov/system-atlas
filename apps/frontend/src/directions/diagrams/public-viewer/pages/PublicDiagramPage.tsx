@@ -15,6 +15,7 @@ import { StickyNode } from '@/directions/diagrams/canvas/components/nodes/Sticky
 import { TextNode } from '@/directions/diagrams/canvas/components/nodes/TextNode';
 import { withEdgeMarkerColors } from '@/directions/diagrams/canvas/config/edgeColors';
 import {
+  DIAGRAM_CANVAS_LAYER_STYLE,
   EDGE_Z_INDEX,
   withEdgeLayers,
   withElementLayers,
@@ -36,6 +37,7 @@ const edgeTypes = { labeled: LabeledEdge };
 const readOnlyCanvasActions: CanvasActions = {
   takeSnapshot: () => undefined,
   updateNodes: () => undefined,
+  updateEdges: () => undefined,
 };
 
 export function PublicDiagramPage() {
@@ -120,6 +122,7 @@ export function PublicDiagramPage() {
             </header>
           ) : null}
           <AtlasCanvas
+            style={DIAGRAM_CANVAS_LAYER_STYLE}
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}

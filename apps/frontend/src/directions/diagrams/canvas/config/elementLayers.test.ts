@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { CanvasFlowNode } from '@/directions/diagrams/core/model/editor';
 import {
   CONTENT_NODE_Z_INDEX,
+  DIAGRAM_CANVAS_LAYER_STYLE,
+  EDGE_OVERLAY_Z_INDEX,
   EDGE_Z_INDEX,
   FRAME_Z_INDEX,
   withEdgeLayers,
@@ -36,7 +38,15 @@ describe('elementLayers', () => {
       CONTENT_NODE_Z_INDEX + 1,
     );
     expect(FRAME_Z_INDEX).toBeLessThan(EDGE_Z_INDEX);
+    expect(EDGE_Z_INDEX).toBeLessThan(EDGE_OVERLAY_Z_INDEX);
     expect(EDGE_Z_INDEX).toBeLessThan(CONTENT_NODE_Z_INDEX);
+    expect(CONTENT_NODE_Z_INDEX).toBeLessThan(EDGE_OVERLAY_Z_INDEX);
+    expect(EDGE_OVERLAY_Z_INDEX).toBeGreaterThan(
+      EDGE_Z_INDEX + CONTENT_NODE_Z_INDEX,
+    );
+    expect(DIAGRAM_CANVAS_LAYER_STYLE).toEqual({
+      '--atlas-edge-overlay-z-index': EDGE_OVERLAY_Z_INDEX,
+    });
   });
 
   it('does not mutate canonical nodes', () => {

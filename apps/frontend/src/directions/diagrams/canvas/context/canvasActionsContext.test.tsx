@@ -28,6 +28,7 @@ describe('canvas contexts', () => {
     const actions: CanvasActions = {
       takeSnapshot: vi.fn(),
       updateNodes: vi.fn(),
+      updateEdges: vi.fn(),
     };
     const onActions = vi.fn();
 

@@ -1,5 +1,6 @@
 // Подмодуль diagrams: Задаёт производный порядок рендера frame, связей и контентных нод.
 
+import type { CSSProperties } from 'react';
 import type {
   CanvasFlowEdge,
   CanvasFlowNode,
@@ -8,6 +9,11 @@ import type {
 export const FRAME_Z_INDEX = 0;
 export const EDGE_Z_INDEX = 10_000;
 export const CONTENT_NODE_Z_INDEX = 20_000;
+// React Flow складывает z-index связи и связанных нод, поэтому overlay нужен отдельный верхний band.
+export const EDGE_OVERLAY_Z_INDEX = 1_000_000;
+export const DIAGRAM_CANVAS_LAYER_STYLE = {
+  '--atlas-edge-overlay-z-index': EDGE_OVERLAY_Z_INDEX,
+} as CSSProperties;
 
 const layerOrder = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
