@@ -38,6 +38,7 @@ import {
   toRoundedPolyline,
   WAYPOINT_SNAP_PX,
 } from '@/directions/diagrams/canvas/lib/edgePath';
+import { isEdgeLabelClearOfNodes } from '@/directions/diagrams/canvas/lib/edgeLabelPlacement';
 
 // Сдвиг точки от драга, после которого pointerup трактуется как перемещение, а не клик-фокус.
 const WAYPOINT_CLICK_SLOP = 3;
@@ -95,6 +96,7 @@ export function LabeledEdge({
   const { takeSnapshot, updateEdges } = useCanvasActions();
   // Скрытый путь нужен только для измерений getPointAtLength, видимую линию рисует BaseEdge.
   const measureRef = useRef<SVGPathElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   const draggingLabelRef = useRef(false);
   const labelSnapshotTakenRef = useRef(false);
   // Midpoint-маркер создаёт новую точку только после реального drag, а не по клику.
@@ -316,6 +318,27 @@ export function LabeledEdge({
     return bestT;
   };
 
+  // Реальный DOM-размер подписи переводим из экранных пикселей в canvas через zoom.
+  // Перенос запрещён, если подпись с защитным зазором пересечёт любой конечный блок.
+  const isLabelPositionAllowed = (position: number): boolean => {
+    const path = measureRef.current;
+    const labelElement = labelRef.current;
+    if (!path || !labelElement) {
+      return true;
+    }
+    const bounds = labelElement.getBoundingClientRect();
+    const point = path.getPointAtLength(position * path.getTotalLength());
+    return isEdgeLabelClearOfNodes({
+      center: point,
+      sizePx: {
+        width: bounds.width,
+        height: bounds.height,
+      },
+      zoom: getZoom(),
+      nodes: [sourceRect, targetRect],
+    });
+  };
+
   const handleLabelPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
       return;
@@ -335,6 +358,9 @@ export function LabeledEdge({
     }
     const nextPosition = projectPointerToPath(event.clientX, event.clientY);
     if (nextPosition === null) {
+      return;
+    }
+    if (!isLabelPositionAllowed(nextPosition)) {
       return;
     }
     if (!labelSnapshotTakenRef.current) {
@@ -528,10 +554,13 @@ export function LabeledEdge({
     if (position === null) return;
     event.stopPropagation();
     takeSnapshot();
+    const nextPosition = isLabelPositionAllowed(position)
+      ? position
+      : labelPosition;
     updateEdges((edges) =>
       edges.map((edge) =>
         edge.id === id
-          ? { ...edge, data: { ...edge.data, labelPosition: position } }
+          ? { ...edge, data: { ...edge.data, labelPosition: nextPosition } }
           : edge,
       ),
     );
@@ -645,6 +674,7 @@ export function LabeledEdge({
       {label && labelXY && !editingLabel ? (
         <EdgeLabelRenderer>
           <div
+            ref={labelRef}
             className={cn(
               'bg-background text-foreground nodrag nopan absolute rounded-md border px-1.5 py-0.5 text-xs select-none',
               editable ? 'cursor-move' : 'cursor-default',
