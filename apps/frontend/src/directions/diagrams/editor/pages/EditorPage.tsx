@@ -125,6 +125,13 @@ export function EditorPage() {
   const blockerProceededRef = useRef(false);
   // Реконнект конца существующей связи: onConnectEnd не должен создавать новую связь.
   const reconnectingRef = useRef(false);
+  // Конкретный переносимый конец нужен render-слою, чтобы скрыть его в исходной точке.
+  const [reconnectingEdge, setReconnectingEdge] = useState<{
+    edgeId: string;
+    handleType: 'source' | 'target';
+    nodeId: string;
+    handleId: string | null;
+  } | null>(null);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [isCreateBlockPresetOpen, setIsCreateBlockPresetOpen] = useState(false);
@@ -263,14 +270,44 @@ export function EditorPage() {
   const themedEdges = useMemo<CanvasFlowEdge[]>(
     () =>
       withEdgeLayers(
-        board.edges.map((edge) => withEdgeMarkerColors(edge, resolvedTheme)),
+        board.edges.map((edge) =>
+          withEdgeMarkerColors(
+            reconnectingEdge?.edgeId === edge.id
+              ? {
+                  ...edge,
+                  className: [
+                    edge.className,
+                    `atlas-edge-reconnecting-${reconnectingEdge.handleType}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                }
+              : edge,
+            resolvedTheme,
+          ),
+        ),
         board.nodes,
       ),
-    [board.edges, board.nodes, resolvedTheme],
+    [board.edges, board.nodes, reconnectingEdge, resolvedTheme],
   );
   const layeredNodes = useMemo(
-    () => withElementLayers(board.nodes),
-    [board.nodes],
+    () =>
+      withElementLayers(
+        board.nodes.map((node) =>
+          reconnectingEdge?.nodeId === node.id
+            ? {
+                ...node,
+                className: [
+                  node.className,
+                  `atlas-node-reconnecting-${reconnectingEdge.handleId ?? 'all'}`,
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : node,
+        ),
+      ),
+    [board.nodes, reconnectingEdge],
   );
 
   const selectedBlockNode =
@@ -683,13 +720,27 @@ export function EditorPage() {
                 onConnect={board.onConnect}
                 onConnectEnd={handleConnectEnd}
                 onReconnect={editable ? board.onReconnect : undefined}
-                onReconnectStart={() => {
+                onReconnectStart={(_event, edge, handleType) => {
                   reconnectingRef.current = true;
+                  setReconnectingEdge({
+                    edgeId: edge.id,
+                    handleType,
+                    nodeId:
+                      handleType === 'source' ? edge.source : edge.target,
+                    handleId:
+                      handleType === 'source'
+                        ? (edge.sourceHandle ?? null)
+                        : (edge.targetHandle ?? null),
+                  });
                 }}
                 onReconnectEnd={() => {
                   reconnectingRef.current = false;
+                  setReconnectingEdge(null);
                 }}
                 edgesReconnectable={editable}
+                // XYFlow сдвигает updater от endpoint на reconnectRadius. Нулевое значение
+                // оставляет центр на точке линии, а видимый hit-area задаётся CSS через r.
+                reconnectRadius={0}
                 connectionRadius={40}
                 onSelectionChange={board.onSelectionChange}
                 onNodeContextMenu={openNodeContextMenu}

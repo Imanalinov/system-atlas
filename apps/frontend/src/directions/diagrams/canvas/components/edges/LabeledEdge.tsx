@@ -17,7 +17,9 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { Trash2 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useTheme } from '@/shared/ui/theme-provider';
 import type {
@@ -34,6 +36,7 @@ import {
   type NodeRect,
 } from '@/directions/diagrams/canvas/lib/floatingEdge';
 import {
+  removeWaypointAt,
   snapPointToNeighbors,
   toRoundedPolyline,
   WAYPOINT_SNAP_PX,
@@ -114,6 +117,11 @@ export function LabeledEdge({
   const waypointMovedRef = useRef(false);
   // Индекс точки перегиба в фокусе (Delete/Backspace удаляет её; null — нет выбора).
   const [focusedWaypoint, setFocusedWaypoint] = useState<number | null>(null);
+  const [waypointContextMenu, setWaypointContextMenu] = useState<{
+    index: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [labelXY, setLabelXY] = useState<{ x: number; y: number } | null>(null);
   // Инлайн-редактор подписи (открывается дабл-кликом по линии или по подписи).
   const [editingLabel, setEditingLabel] = useState(false);
@@ -203,8 +211,31 @@ export function LabeledEdge({
   useEffect(() => {
     if (!showHandles) {
       setFocusedWaypoint(null);
+      setWaypointContextMenu(null);
     }
   }, [showHandles]);
+
+  // Контекстное меню точки закрывается по взаимодействию вне него, Escape и resize.
+  useEffect(() => {
+    if (!waypointContextMenu) {
+      return;
+    }
+    const closeMenu = () => setWaypointContextMenu(null);
+    const closeMenuOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeMenu();
+      }
+    };
+
+    window.addEventListener('pointerdown', closeMenu);
+    window.addEventListener('keydown', closeMenuOnEscape);
+    window.addEventListener('resize', closeMenu);
+    return () => {
+      window.removeEventListener('pointerdown', closeMenu);
+      window.removeEventListener('keydown', closeMenuOnEscape);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, [waypointContextMenu]);
 
   // Новая связь один раз открывает ввод подписи, затем UI-флаг удаляется из канона.
   useEffect(() => {
@@ -249,9 +280,12 @@ export function LabeledEdge({
       }
       event.preventDefault();
       event.stopPropagation();
+      // React Flow слушает тот же window в capture-фазе. Обычный stopPropagation
+      // не блокирует соседний listener и библиотека удаляет выбранный edge целиком.
+      event.stopImmediatePropagation();
       takeSnapshot();
       updateWaypoints((current) =>
-        current.filter((_, i) => i !== focusedWaypoint),
+        removeWaypointAt(current, focusedWaypoint),
       );
       setFocusedWaypoint(null);
     };
@@ -387,13 +421,25 @@ export function LabeledEdge({
   // Удаляет точку перегиба по индексу и снимает фокус.
   const deleteWaypoint = (index: number) => {
     takeSnapshot();
-    updateWaypoints((current) => current.filter((_, i) => i !== index));
+    updateWaypoints((current) => removeWaypointAt(current, index));
     setFocusedWaypoint(null);
   };
 
   // Перетаскивание точки перегиба по индексу; клик без сдвига — фокус (показ меню удаления).
   const handleWaypointPointerDown =
     (index: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button === 2) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation();
+        setFocusedWaypoint(index);
+        setWaypointContextMenu({
+          index,
+          x: event.clientX,
+          y: event.clientY,
+        });
+        return;
+      }
       if (event.button !== 0) {
         return;
       }
@@ -469,6 +515,20 @@ export function LabeledEdge({
       }
       event.stopPropagation();
       deleteWaypoint(index);
+    };
+
+  // Правый клик по точке открывает её меню и не всплывает до меню всей связи.
+  const handleWaypointContextMenu =
+    (index: number) => (event: ReactMouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      event.nativeEvent.stopImmediatePropagation();
+      setFocusedWaypoint(index);
+      setWaypointContextMenu({
+        index,
+        x: event.clientX,
+        y: event.clientY,
+      });
     };
 
   // Drag midpoint-маркера превращает его в новую точку перегиба. Обычный клик
@@ -636,7 +696,8 @@ export function LabeledEdge({
                 key={`add-${segmentIndex}`}
                 type="button"
                 aria-label={t('editor.edgePoint')}
-                className="border-primary/70 bg-background hover:border-primary hover:bg-primary/15 nodrag nopan absolute size-2 cursor-move rounded-full border transition-colors"
+                title={t('editor.edgePoint')}
+                className="border-amber-500/90 bg-background hover:bg-amber-500/25 nodrag nopan absolute size-2 cursor-move rounded-full border shadow-sm transition-colors"
                 style={{
                   transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)`,
                   pointerEvents: 'all',
@@ -652,10 +713,12 @@ export function LabeledEdge({
               key={`wp-${index}`}
               type="button"
               aria-label={t('editor.edgePoint')}
+              title={t('editor.edgePoint')}
+              data-edge-waypoint-index={index}
               className={cn(
-                'border-primary bg-background nodrag nopan absolute size-2.5 cursor-move rounded-full border',
+                'border-amber-300 bg-amber-500 nodrag nopan absolute size-2.5 cursor-move rounded-full border shadow-sm',
                 focusedWaypoint === index &&
-                  'bg-primary ring-primary/40 ring-2',
+                  'ring-amber-500/40 ring-2',
               )}
               style={{
                 transform: `translate(-50%, -50%) translate(${point.x}px, ${point.y}px)`,
@@ -665,11 +728,46 @@ export function LabeledEdge({
               onPointerMove={handleWaypointPointerMove}
               onPointerUp={handleWaypointPointerUp(index)}
               onDoubleClick={handleWaypointDoubleClick(index)}
+              onContextMenu={handleWaypointContextMenu(index)}
               onFocus={() => setFocusedWaypoint(index)}
             />
           ))}
         </EdgeLabelRenderer>
       ) : null}
+
+      {waypointContextMenu
+        ? createPortal(
+            <div
+              role="menu"
+              className="bg-popover text-popover-foreground fixed z-50 min-w-40 overflow-hidden rounded-md border p-1 shadow-md"
+              style={{
+                left: waypointContextMenu.x,
+                top: waypointContextMenu.y,
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="text-destructive hover:bg-destructive/10 flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  deleteWaypoint(waypointContextMenu.index);
+                  setWaypointContextMenu(null);
+                }}
+              >
+                <Trash2 className="size-4" />
+                {t('editor.delete')}
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {label && labelXY && !editingLabel ? (
         <EdgeLabelRenderer>

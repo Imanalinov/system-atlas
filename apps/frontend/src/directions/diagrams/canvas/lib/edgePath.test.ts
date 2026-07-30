@@ -1,7 +1,11 @@
 // Подмодуль diagrams: Тесты геометрии пути связи: скруглённая ломаная и осевой снап точки перегиба.
 
 import { describe, expect, it } from 'vitest';
-import { snapPointToNeighbors, toRoundedPolyline } from './edgePath';
+import {
+  removeWaypointAt,
+  snapPointToNeighbors,
+  toRoundedPolyline,
+} from './edgePath';
 
 describe('toRoundedPolyline', () => {
   it('без углов рисует прямой отрезок', () => {
@@ -79,5 +83,23 @@ describe('snapPointToNeighbors', () => {
       x: 300,
       y: 120,
     });
+  });
+});
+
+describe('removeWaypointAt', () => {
+  it('удаляет единственный угол и возвращает пустой маршрут для выравнивания связи', () => {
+    expect(removeWaypointAt([{ x: 100, y: 50 }], 0)).toEqual([]);
+  });
+
+  it('оставляет остальные углы без изменения', () => {
+    expect(
+      removeWaypointAt(
+        [
+          { x: 100, y: 50 },
+          { x: 200, y: 150 },
+        ],
+        0,
+      ),
+    ).toEqual([{ x: 200, y: 150 }]);
   });
 });

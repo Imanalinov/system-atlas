@@ -75,3 +75,10 @@ export const snapPointToNeighbors = (
 
   return { x, y };
 };
+
+// Удаляет только выбранный waypoint. Пустой результат означает возврат связи
+// к автоматическому smooth-step пути, а не удаление самой связи.
+export const removeWaypointAt = (
+  points: CanvasEdgePoint[],
+  index: number,
+): CanvasEdgePoint[] => points.filter((_, pointIndex) => pointIndex !== index);

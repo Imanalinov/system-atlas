@@ -162,3 +162,50 @@
 .atlas-canvas .react-flow__edgelabel-renderer {
   z-index: var(--atlas-edge-overlay-z-index, auto);
 }
+
+/* XYFlow оставляет reconnect-хэндлы прозрачными. Геометрический reconnectRadius равен нулю,
+   чтобы центр совпадал с endpoint; CSS-радиус сохраняет видимый и кликабельный hit-area. */
+.atlas-canvas .react-flow__edge.selected .react-flow__edgeupdater {
+  r: 5px;
+  fill: var(--background);
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+  filter: drop-shadow(0 1px 2px oklch(0 0 0 / 35%));
+}
+
+.atlas-canvas .react-flow__edge.selected .react-flow__edgeupdater:hover {
+  fill: var(--primary);
+}
+
+/* Во время reconnect линия уже следует за курсором: переносимый updater скрываем
+   в исходной точке, а противоположный оставляем как неподвижный ориентир. */
+.atlas-canvas
+  .react-flow__edge.atlas-edge-reconnecting-source
+  .react-flow__edgeupdater-source,
+.atlas-canvas
+  .react-flow__edge.atlas-edge-reconnecting-target
+  .react-flow__edgeupdater-target {
+  opacity: 0;
+}
+
+/* Под edge-updater находится node-handle создания связи. Скрываем совпадающую
+   сторону исходного блока, чтобы на старом endpoint не оставался второй круг. */
+.atlas-canvas
+  .react-flow__node.atlas-node-reconnecting-top
+  .react-flow__handle-top,
+.atlas-canvas
+  .react-flow__node.atlas-node-reconnecting-right
+  .react-flow__handle-right,
+.atlas-canvas
+  .react-flow__node.atlas-node-reconnecting-bottom
+  .react-flow__handle-bottom,
+.atlas-canvas
+  .react-flow__node.atlas-node-reconnecting-left
+  .react-flow__handle-left,
+.atlas-canvas
+  .react-flow__node.atlas-node-reconnecting-all
+  .react-flow__handle {
+  opacity: 0;
+}
