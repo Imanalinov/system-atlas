@@ -38,17 +38,17 @@ pnpm test
 echo "127.0.0.1 app.atlas.loc api.atlas.loc" | sudo tee -a /etc/hosts
 ```
 
-Запуск с hot reload (сборка в терминале, затем стек поднимается в фоне):
+Запуск с hot reload (сборка образов и запуск стека в фоне):
 
 ```bash
 make up
 ```
 
-Эквивалент без Makefile:
+Пересборка образов и принудительное пересоздание контейнеров вместе с анонимными
+volumes:
 
 ```bash
-docker compose build
-docker compose up -d
+make restart
 ```
 
 Логи запущенного стека:

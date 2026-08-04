@@ -1,24 +1,12 @@
-# Собирает образы в терминале, затем запускает стек в фоне (detached).
-.PHONY: up migrate migrate-local-access build build-backend build-frontend
+# Управляет локальным Docker-стеком и миграциями базы данных.
+.PHONY: up restart migrate migrate-local-access
 
 up:
-	docker compose build
-	docker compose up -d
+	docker compose up -d --build
 
-# Полностью пересобирает контейнеры приложений по отдельности (backend и frontend).
-build: build-backend build-frontend
-
-# Backend: полная пересборка образов api и migrate без кеша, затем пересоздание контейнера api
-# (поднятие api прогоняет зависимость migrate = prisma migrate deploy). Анонимного volume нет — -V не нужен.
-build-backend:
-	docker compose build --no-cache api migrate
-	docker compose up -d --force-recreate api
-
-# Frontend: полная пересборка образа web без кеша, затем пересоздание контейнера с обновлением
-# анонимного node_modules-volume (-V обязателен, иначе старый volume затенит свежие зависимости).
-build-frontend:
-	docker compose build --no-cache web
-	docker compose up -d --force-recreate -V web
+# Пересобирает образы и пересоздаёт контейнеры вместе с анонимными volumes.
+restart:
+	docker compose up -d --build --force-recreate -V
 
 # Применяет миграции Prisma к БД (prisma migrate deploy) через сервис migrate;
 # postgres поднимается автоматически как зависимость. Запускать при поднятом стеке.
