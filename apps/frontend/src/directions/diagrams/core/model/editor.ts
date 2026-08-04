@@ -146,6 +146,8 @@ export type CanvasEdgeData = CanvasLayerData & {
   flowOrder?: number;
   flowTitle?: string;
   flowDescription?: string;
+  // Производное UI-состояние playback; в editor store и backend metadata не сохраняется.
+  playbackState?: 'active' | 'dimmed';
   // Можно ли таскать подпись (false в read-only режиме).
   editable?: boolean;
 };

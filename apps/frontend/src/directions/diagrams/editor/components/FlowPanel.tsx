@@ -6,7 +6,12 @@ import {
   ChevronDown,
   ChevronUp,
   ListOrdered,
+  Pause,
+  Play,
   Plus,
+  SkipBack,
+  SkipForward,
+  Square,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -20,29 +25,46 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/directions/diagrams/core/model/editor';
+import type { FlowPlaybackStatus } from '@/directions/diagrams/editor/lib/flowPlayback';
 
 type FlowPanelProps = {
+  editable: boolean;
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];
   selectedEdgeId: string | null;
+  playbackStatus: FlowPlaybackStatus;
+  activePlaybackEdgeId: string | null;
   onSelectEdge: (edgeId: string) => void;
   onAddStep: (edgeId: string) => void;
   onPatchStep: (edgeId: string, patch: Partial<CanvasEdgeData>) => void;
   onMoveStep: (edgeId: string, direction: -1 | 1) => void;
   onRemoveStep: (edgeId: string) => void;
+  onTogglePlayback: () => void;
+  onStopPlayback: () => void;
+  onPreviousPlaybackStep: () => void;
+  onNextPlaybackStep: () => void;
+  onSelectPlaybackStep: (edgeId: string) => void;
   onBeginEdit: (key: string) => void;
   onEndEdit: () => void;
 };
 
 export function FlowPanel({
+  editable,
   nodes,
   edges,
   selectedEdgeId,
+  playbackStatus,
+  activePlaybackEdgeId,
   onSelectEdge,
   onAddStep,
   onPatchStep,
   onMoveStep,
   onRemoveStep,
+  onTogglePlayback,
+  onStopPlayback,
+  onPreviousPlaybackStep,
+  onNextPlaybackStep,
+  onSelectPlaybackStep,
   onBeginEdit,
   onEndEdit,
 }: FlowPanelProps) {
@@ -77,7 +99,16 @@ export function FlowPanel({
     ? edges.find((edge) => edge.id === selectedEdgeId)
     : undefined;
   const canAddSelected =
-    Boolean(selectedEdge) && typeof selectedEdge?.data?.flowOrder !== 'number';
+    editable &&
+    !activePlaybackEdgeId &&
+    Boolean(selectedEdge) &&
+    typeof selectedEdge?.data?.flowOrder !== 'number';
+  const activePlaybackIndex = steps.findIndex(
+    (edge) => edge.id === activePlaybackEdgeId,
+  );
+  const activePlaybackStep =
+    activePlaybackIndex >= 0 ? steps[activePlaybackIndex] : undefined;
+  const isPlaying = playbackStatus === 'playing';
 
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center">
@@ -88,15 +119,78 @@ export function FlowPanel({
         </span>
 
         {steps.length > 0 ? (
+          <div className="flex shrink-0 items-center gap-0.5 border-r pr-1">
+            {activePlaybackStep ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                disabled={activePlaybackIndex === 0}
+                aria-label={t('editor.previousFlowStep')}
+                onClick={onPreviousPlaybackStep}
+              >
+                <SkipBack />
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant={activePlaybackStep ? 'secondary' : 'ghost'}
+              size="icon"
+              className="size-7"
+              aria-label={
+                isPlaying ? t('editor.pauseFlow') : t('editor.playFlow')
+              }
+              onClick={() => {
+                setExpanded(false);
+                onTogglePlayback();
+              }}
+            >
+              {isPlaying ? <Pause /> : <Play />}
+            </Button>
+            {activePlaybackStep ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  disabled={activePlaybackIndex === steps.length - 1}
+                  aria-label={t('editor.nextFlowStep')}
+                  onClick={onNextPlaybackStep}
+                >
+                  <SkipForward />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  aria-label={t('editor.stopFlow')}
+                  onClick={onStopPlayback}
+                >
+                  <Square />
+                </Button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        {steps.length > 0 ? (
           <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
             {steps.map((edge, index) => (
               <button
                 key={edge.id}
                 type="button"
-                onClick={() => onSelectEdge(edge.id)}
+                onClick={() =>
+                  activePlaybackEdgeId || !editable
+                    ? onSelectPlaybackStep(edge.id)
+                    : onSelectEdge(edge.id)
+                }
                 className={cn(
                   'shrink-0 rounded-md px-2 py-1.5 text-xs transition-colors',
-                  edge.id === selectedEdgeId
+                  edge.id === activePlaybackEdgeId ||
+                    (!activePlaybackEdgeId && edge.id === selectedEdgeId)
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}
@@ -128,7 +222,7 @@ export function FlowPanel({
           </Button>
         ) : null}
 
-        {steps.length > 0 ? (
+        {editable && steps.length > 0 && !activePlaybackEdgeId ? (
           <Button
             type="button"
             variant="ghost"
@@ -145,7 +239,7 @@ export function FlowPanel({
           </Button>
         ) : null}
 
-        {expanded && steps.length > 0 ? (
+        {editable && expanded && steps.length > 0 ? (
           <div className="absolute top-full left-1/2 mt-2 grid max-h-[min(32rem,70vh)] w-72 -translate-x-1/2 gap-2 overflow-auto rounded-lg border bg-background p-2 shadow-lg">
             <div className="flex items-center justify-between px-1">
               <span className="text-muted-foreground text-xs">
@@ -240,6 +334,32 @@ export function FlowPanel({
                 </div>
               );
             })}
+          </div>
+        ) : null}
+
+        {activePlaybackStep ? (
+          <div
+            className="bg-background absolute top-full left-1/2 mt-2 grid w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-1 rounded-lg border p-3 shadow-lg"
+            aria-live="polite"
+          >
+            <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+              {t('editor.flowStepProgress', {
+                current: activePlaybackIndex + 1,
+                total: steps.length,
+              })}
+            </span>
+            <strong className="text-sm font-medium">
+              {activePlaybackStep.data?.flowTitle ||
+                activePlaybackStep.data?.label ||
+                t('editor.flowStepDefault', {
+                  number: activePlaybackIndex + 1,
+                })}
+            </strong>
+            {activePlaybackStep.data?.flowDescription ? (
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                {activePlaybackStep.data.flowDescription}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>

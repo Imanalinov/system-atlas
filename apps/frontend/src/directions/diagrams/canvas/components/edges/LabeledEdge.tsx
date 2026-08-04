@@ -777,6 +777,10 @@ export function LabeledEdge({
               'bg-background text-foreground nodrag nopan absolute rounded-md border px-1.5 py-0.5 text-xs select-none',
               editable ? 'cursor-move' : 'cursor-default',
               selected && 'ring-primary ring-1',
+              data?.playbackState === 'active' &&
+                'border-primary ring-primary/30 ring-2',
+              data?.playbackState === 'dimmed' &&
+                'pointer-events-none opacity-20',
             )}
             style={{
               transform: `translate(-50%, -50%) translate(${labelXY.x}px, ${labelXY.y}px)`,

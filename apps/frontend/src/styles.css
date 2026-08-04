@@ -163,6 +163,39 @@
   z-index: var(--atlas-edge-overlay-z-index, auto);
 }
 
+/* Flow playback — производный presentation-слой: канонические node/edge не меняются. */
+.atlas-canvas .react-flow__node,
+.atlas-canvas .react-flow__edge,
+.atlas-canvas .react-flow__edgelabel-renderer > * {
+  transition:
+    opacity 180ms ease,
+    filter 180ms ease;
+}
+
+.atlas-canvas .react-flow__node.atlas-flow-node-dimmed,
+.atlas-canvas .react-flow__edge.atlas-flow-edge-dimmed {
+  opacity: 0.18;
+}
+
+.atlas-canvas .react-flow__node.atlas-flow-node-active {
+  filter: drop-shadow(0 0 7px color-mix(in oklch, var(--primary) 55%, transparent));
+}
+
+.atlas-canvas
+  .react-flow__edge.atlas-flow-edge-active
+  .react-flow__edge-path {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--primary) 65%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-canvas .react-flow__node,
+  .atlas-canvas .react-flow__edge,
+  .atlas-canvas .react-flow__edgelabel-renderer > * {
+    transition: none;
+  }
+}
+
 /* XYFlow оставляет reconnect-хэндлы прозрачными. Геометрический reconnectRadius равен нулю,
    чтобы центр совпадал с endpoint; CSS-радиус сохраняет видимый и кликабельный hit-area. */
 .atlas-canvas .react-flow__edge.selected .react-flow__edgeupdater {

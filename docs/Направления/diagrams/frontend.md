@@ -54,7 +54,8 @@
 - Edge поддерживает подпись, позицию подписи, start/end markers, цвет, dashed style и редактируемые waypoints. При переносе позиция подписи учитывает её фактический размер и не допускает пересечения с конечными блоками. Старые связи без metadata сохраняют прежние дефолты.
 - Waypoints хранятся в координатах canvas; углы снапятся по осям и могут скругляться только визуально.
 - Минимальный progressive flow — необязательный линейный порядок существующих edges с title и description. Flow не требуется для обычной диаграммы и не занимает постоянную панель.
-- Future scope: obstacle-aware orthogonal routing, семантические типы request/response/event/async и полноценный step-by-step public view.
+- Flow playback работает только на экране редактора и доступен также в read-only режиме. Его временное состояние не попадает в editor store, undo или autosave: render-слой подсвечивает active edge и конечные nodes, приглушает остальные элементы, а viewport фокусируется на текущем шаге. Автопереход идёт раз в 3 секунды без зацикливания; доступны pause, previous, next, выбор шага и stop. `prefers-reduced-motion` отключает анимацию viewport и presentation-переходы.
+- Future scope: obstacle-aware orthogonal routing, семантические типы request/response/event/async, анимация запросов и полноценный step-by-step public view/iframe.
 
 ## Block presets
 
@@ -75,4 +76,4 @@
 
 - Изменённая логика editor store, geometry, permissions UX и route composition должна сопровождаться релевантными тестами.
 - Launch-проверки перечислены в [launch-plan.md](launch-plan.md).
-- После MVP подтверждены group/ungroup, экспорт PNG/SVG/PDF/clipboard и выбранной области, расширенный routing и flow presentation.
+- После MVP подтверждены group/ungroup, экспорт PNG/SVG/PDF/clipboard и выбранной области, расширенный routing и публичный flow presentation.

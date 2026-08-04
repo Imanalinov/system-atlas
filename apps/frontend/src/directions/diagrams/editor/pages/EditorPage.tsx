@@ -8,6 +8,7 @@ import {
 } from '@xyflow/react';
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -54,6 +55,7 @@ import { Toolbar } from '@/directions/diagrams/editor/components/Toolbar';
 import { useBoardActions } from '@/directions/diagrams/editor/hooks/useBoardActions';
 import { useEditorData } from '@/directions/diagrams/editor/hooks/useEditorData';
 import { useEditorHotkeys } from '@/directions/diagrams/editor/hooks/useEditorHotkeys';
+import { useFlowPlayback } from '@/directions/diagrams/editor/hooks/useFlowPlayback';
 import { useEditorSave } from '@/directions/diagrams/editor/hooks/useEditorSave';
 import { useUnsavedChangesGuard } from '@/directions/diagrams/editor/hooks/useUnsavedChangesGuard';
 import { useNodeSnapping } from '@/directions/diagrams/editor/hooks/useNodeSnapping';
@@ -173,6 +175,12 @@ export function EditorPage() {
 
   // Канон доски и производные выбора + все действия над контентом.
   const board = useBoardActions(editable);
+  const flowPlayback = useFlowPlayback(board.edges);
+  const stopFlowPlayback = flowPlayback.stop;
+
+  useEffect(() => {
+    stopFlowPlayback();
+  }, [diagramId, stopFlowPlayback]);
 
   const completeOnboarding = useCallback(() => {
     localStorage.setItem(EDITOR_ONBOARDING_KEY, '1');
@@ -267,47 +275,114 @@ export function EditorPage() {
   // Производный слой рендера: канон хранит токен цвета, маркерам React Flow нужен
   // конкретный цвет текущей темы — подкрашиваем связи перед передачей в canvas.
   const { resolvedTheme } = useTheme();
+  const activePlaybackEdge = flowPlayback.activeEdgeId
+    ? board.edges.find((edge) => edge.id === flowPlayback.activeEdgeId)
+    : undefined;
+  const activePlaybackSourceId = activePlaybackEdge?.source;
+  const activePlaybackTargetId = activePlaybackEdge?.target;
+  const activePlaybackNodeIds = useMemo(
+    () =>
+      new Set(
+        activePlaybackSourceId && activePlaybackTargetId
+          ? [activePlaybackSourceId, activePlaybackTargetId]
+          : [],
+      ),
+    [activePlaybackSourceId, activePlaybackTargetId],
+  );
+
+  useEffect(() => {
+    const instance = rfInstance.current;
+    if (!instance || !activePlaybackSourceId || !activePlaybackTargetId) {
+      return;
+    }
+
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    void instance.fitView({
+      nodes: [
+        { id: activePlaybackSourceId },
+        { id: activePlaybackTargetId },
+      ],
+      padding: 0.35,
+      maxZoom: 1.4,
+      duration: reduceMotion ? 0 : 500,
+    });
+  }, [
+    flowPlayback.activeEdgeId,
+    activePlaybackSourceId,
+    activePlaybackTargetId,
+  ]);
+
   const themedEdges = useMemo<CanvasFlowEdge[]>(
     () =>
       withEdgeLayers(
-        board.edges.map((edge) =>
-          withEdgeMarkerColors(
-            reconnectingEdge?.edgeId === edge.id
-              ? {
-                  ...edge,
-                  className: [
-                    edge.className,
-                    `atlas-edge-reconnecting-${reconnectingEdge.handleType}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' '),
-                }
-              : edge,
+        board.edges.map((edge) => {
+          const playbackState = activePlaybackEdge
+            ? edge.id === activePlaybackEdge.id
+              ? 'active'
+              : 'dimmed'
+            : undefined;
+          return withEdgeMarkerColors(
+            {
+              ...edge,
+              selected: activePlaybackEdge ? false : edge.selected,
+              className: [
+                edge.className,
+                reconnectingEdge?.edgeId === edge.id
+                  ? `atlas-edge-reconnecting-${reconnectingEdge.handleType}`
+                  : undefined,
+                playbackState
+                  ? `atlas-flow-edge-${playbackState}`
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(' '),
+              data: {
+                ...edge.data,
+                playbackState,
+              },
+            },
             resolvedTheme,
-          ),
-        ),
+          );
+        }),
         board.nodes,
       ),
-    [board.edges, board.nodes, reconnectingEdge, resolvedTheme],
+    [
+      activePlaybackEdge,
+      board.edges,
+      board.nodes,
+      reconnectingEdge,
+      resolvedTheme,
+    ],
   );
   const layeredNodes = useMemo(
     () =>
       withElementLayers(
-        board.nodes.map((node) =>
-          reconnectingEdge?.nodeId === node.id
-            ? {
-                ...node,
-                className: [
-                  node.className,
-                  `atlas-node-reconnecting-${reconnectingEdge.handleId ?? 'all'}`,
-                ]
-                  .filter(Boolean)
-                  .join(' '),
-              }
-            : node,
-        ),
+        board.nodes.map((node) => ({
+          ...node,
+          selected: activePlaybackEdge ? false : node.selected,
+          className: [
+            node.className,
+            reconnectingEdge?.nodeId === node.id
+              ? `atlas-node-reconnecting-${reconnectingEdge.handleId ?? 'all'}`
+              : undefined,
+            activePlaybackEdge
+              ? activePlaybackNodeIds.has(node.id)
+                ? 'atlas-flow-node-active'
+                : 'atlas-flow-node-dimmed'
+              : undefined,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        })),
       ),
-    [board.nodes, reconnectingEdge],
+    [
+      activePlaybackEdge,
+      activePlaybackNodeIds,
+      board.nodes,
+      reconnectingEdge,
+    ],
   );
 
   const selectedBlockNode =
@@ -767,18 +842,30 @@ export function EditorPage() {
                 {...toolCanvasProps}
               >
                 <AlignmentGuides guides={guides} />
-                <SelectionBounds nodeIds={board.selectedNodeIds} />
+                <SelectionBounds
+                  nodeIds={
+                    activePlaybackEdge ? [] : board.selectedNodeIds
+                  }
+                />
               </AtlasCanvas>
-              {editable && (hasFlowSteps || board.selectedEdgeId) ? (
+              {hasFlowSteps || (editable && board.selectedEdgeId) ? (
                 <FlowPanel
+                  editable={editable}
                   nodes={board.nodes}
                   edges={board.edges}
                   selectedEdgeId={board.selectedEdgeId}
+                  playbackStatus={flowPlayback.status}
+                  activePlaybackEdgeId={flowPlayback.activeEdgeId}
                   onSelectEdge={board.selectFlowEdge}
                   onAddStep={board.addFlowStep}
                   onPatchStep={board.patchFlowStep}
                   onMoveStep={board.moveFlowStep}
                   onRemoveStep={board.removeFlowStep}
+                  onTogglePlayback={flowPlayback.toggle}
+                  onStopPlayback={stopFlowPlayback}
+                  onPreviousPlaybackStep={flowPlayback.previous}
+                  onNextPlaybackStep={flowPlayback.next}
+                  onSelectPlaybackStep={flowPlayback.selectStep}
                   onBeginEdit={board.beginPropertyEdit}
                   onEndEdit={board.endPropertyEdit}
                 />
