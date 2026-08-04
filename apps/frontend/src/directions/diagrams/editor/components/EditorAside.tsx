@@ -4,6 +4,7 @@
 import {
   Files,
   Layers3,
+  ListOrdered,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -12,17 +13,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
-export type EditorPanel = 'add' | 'diagrams' | 'layers';
+export type EditorPanel = 'add' | 'diagrams' | 'layers' | 'steps';
 
 const ASIDE_PANEL_KEY = 'editor:aside:panel';
 const ASIDE_COLLAPSED_KEY = 'editor:aside:collapsed';
 
-const PANEL_ORDER: EditorPanel[] = ['add', 'diagrams', 'layers'];
+const PANEL_ORDER: EditorPanel[] = ['add', 'diagrams', 'layers', 'steps'];
 
 const PANEL_ICONS = {
   add: Plus,
   diagrams: Files,
   layers: Layers3,
+  steps: ListOrdered,
 } as const;
 
 // Читает сохранённую активную секцию rail-панели (между сессиями).
@@ -31,7 +33,9 @@ const readStoredPanel = (): EditorPanel => {
   if (value === 'patterns' || value === 'blocks') {
     return 'add';
   }
-  return value === 'add' || value === 'layers' ? value : 'diagrams';
+  return value === 'add' || value === 'layers' || value === 'steps'
+    ? value
+    : 'diagrams';
 };
 
 const readStoredCollapsed = (): boolean =>
@@ -85,7 +89,9 @@ export function EditorAside({
       ? t('editor.add')
       : panel === 'diagrams'
         ? t('editor.diagrams')
-        : t('editor.layers');
+        : panel === 'layers'
+          ? t('editor.layers')
+          : t('editor.steps');
 
   // Клик по иконке секции: переключает секцию и раскрывает свёрнутый aside.
   const selectPanel = (panel: EditorPanel) => {
@@ -141,7 +147,12 @@ export function EditorAside({
       </div>
 
       {asideOpen ? (
-        <aside className="flex w-56 shrink-0 flex-col gap-3 overflow-auto border-l p-3">
+        <aside
+          className={cn(
+            'flex shrink-0 flex-col gap-3 overflow-auto border-l p-3',
+            effectivePanel === 'steps' ? 'w-80' : 'w-56',
+          )}
+        >
           {activeContent}
         </aside>
       ) : null}

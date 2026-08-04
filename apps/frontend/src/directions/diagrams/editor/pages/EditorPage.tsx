@@ -40,6 +40,7 @@ import {
 import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
 import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
 import { FlowPanel } from '@/directions/diagrams/editor/components/FlowPanel';
+import { FlowStepsPanel } from '@/directions/diagrams/editor/components/FlowStepsPanel';
 import { LayersPanel } from '@/directions/diagrams/editor/components/LayersPanel';
 import { LabeledEdge } from '@/directions/diagrams/canvas/components/edges/LabeledEdge';
 import { PropertiesPanel } from '@/directions/diagrams/editor/components/PropertiesPanel';
@@ -777,6 +778,26 @@ export function EditorPage() {
                     onReorderEdge={board.reorderLayerEdge}
                   />
                 ),
+                steps: (
+                  <FlowStepsPanel
+                    editable={editable}
+                    nodes={board.nodes}
+                    edges={board.edges}
+                    selectedEdgeId={board.selectedEdgeId}
+                    activePlaybackEdgeId={flowPlayback.activeEdgeId}
+                    onSelectStep={(edgeId) =>
+                      !editable || flowPlayback.activeEdgeId
+                        ? flowPlayback.selectStep(edgeId)
+                        : board.selectFlowEdge(edgeId)
+                    }
+                    onAddStep={board.addFlowStep}
+                    onPatchStep={board.patchFlowStep}
+                    onMoveStep={board.moveFlowStep}
+                    onRemoveStep={board.removeFlowStep}
+                    onBeginEdit={board.beginPropertyEdit}
+                    onEndEdit={board.endPropertyEdit}
+                  />
+                ),
               }}
             />
 
@@ -848,26 +869,15 @@ export function EditorPage() {
                   }
                 />
               </AtlasCanvas>
-              {hasFlowSteps || (editable && board.selectedEdgeId) ? (
+              {hasFlowSteps ? (
                 <FlowPanel
-                  editable={editable}
-                  nodes={board.nodes}
                   edges={board.edges}
-                  selectedEdgeId={board.selectedEdgeId}
                   playbackStatus={flowPlayback.status}
                   activePlaybackEdgeId={flowPlayback.activeEdgeId}
-                  onSelectEdge={board.selectFlowEdge}
-                  onAddStep={board.addFlowStep}
-                  onPatchStep={board.patchFlowStep}
-                  onMoveStep={board.moveFlowStep}
-                  onRemoveStep={board.removeFlowStep}
                   onTogglePlayback={flowPlayback.toggle}
                   onStopPlayback={stopFlowPlayback}
                   onPreviousPlaybackStep={flowPlayback.previous}
                   onNextPlaybackStep={flowPlayback.next}
-                  onSelectPlaybackStep={flowPlayback.selectStep}
-                  onBeginEdit={board.beginPropertyEdit}
-                  onEndEdit={board.endPropertyEdit}
                 />
               ) : null}
               {showOnboarding ? (
