@@ -108,6 +108,10 @@ export function WorkspaceGroupsPage() {
   return (
     <div>
       <PageHeader
+        backLink={{
+          to: '..',
+          label: t('settings.back'),
+        }}
         eyebrow={t('groups.eyebrow')}
         title={t('groups.title')}
         description={t('groups.description')}

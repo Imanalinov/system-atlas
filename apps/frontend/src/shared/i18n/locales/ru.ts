@@ -53,10 +53,17 @@ export const ru: typeof en = {
     settings: {
       eyebrow: 'Workspace',
       title: 'Настройки workspace',
+      back: 'Назад к настройкам',
       defaultAccess: 'Доступ к проектам по умолчанию',
+      defaultAllLabel: 'Все участники',
+      defaultExplicitLabel: 'Явный доступ',
       defaultAll: 'Все участники workspace наследуют доступ ко всем проектам.',
       defaultExplicit:
         'Участникам нужен прямой доступ или группа, если проект не переопределяет настройку.',
+      manageAccess: 'Настроить доступ',
+      sectionsTitle: 'Разделы настроек',
+      sectionsDescription:
+        'Управляйте командой, доступами и общими ресурсами workspace.',
       members: 'Участники',
       membersDescription: 'Приглашения и роли участников workspace.',
       groups: 'Группы',

@@ -15,7 +15,7 @@ import {
 } from '../api/publication';
 
 export function WorkspacePublishedDiagramsPage() {
-  const { t } = useTranslation('diagrams');
+  const { t } = useTranslation(['diagrams', 'core']);
   const { workspaceId = '' } = useParams();
   const [diagrams, setDiagrams] = useState<PublishedDiagram[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +46,10 @@ export function WorkspacePublishedDiagramsPage() {
   return (
     <div>
       <PageHeader
+        backLink={{
+          to: '..',
+          label: t('core:settings.back'),
+        }}
         eyebrow={t('publishedPage.eyebrow')}
         title={t('publishedPage.title')}
         description={t('publishedPage.description')}

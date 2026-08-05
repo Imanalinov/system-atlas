@@ -51,10 +51,17 @@ export const en = {
     settings: {
       eyebrow: 'Workspace',
       title: 'Workspace settings',
+      back: 'Back to settings',
       defaultAccess: 'Default project access',
+      defaultAllLabel: 'All members',
+      defaultExplicitLabel: 'Explicit access',
       defaultAll: 'All workspace members inherit access to all projects.',
       defaultExplicit:
         'Members need a direct or group grant unless a project overrides this setting.',
+      manageAccess: 'Manage access',
+      sectionsTitle: 'Settings sections',
+      sectionsDescription:
+        'Manage your team, access rules and shared workspace resources.',
       members: 'Members',
       membersDescription: 'Invite users and manage workspace roles.',
       groups: 'Groups',

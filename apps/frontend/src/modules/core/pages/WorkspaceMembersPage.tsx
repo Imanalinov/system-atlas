@@ -155,6 +155,10 @@ export function WorkspaceMembersPage() {
   return (
     <>
       <PageHeader
+        backLink={{
+          to: '..',
+          label: t('settings.back'),
+        }}
         eyebrow={t('members.eyebrow')}
         title={t('members.title')}
         description={workspace?.name ?? null}

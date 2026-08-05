@@ -160,6 +160,10 @@ export function WorkspaceProjectAccessPage() {
   return (
     <div>
       <PageHeader
+        backLink={{
+          to: '..',
+          label: t('settings.back'),
+        }}
         eyebrow={t('projectAccess.eyebrow')}
         title={t('projectAccess.title')}
         description={t('projectAccess.description')}

@@ -41,7 +41,7 @@ const ALL_TAB = 'all';
 const UNCATEGORIZED_TAB = 'uncategorized';
 
 export function WorkspaceBlockPresetsPage() {
-  const { t } = useTranslation('diagrams');
+  const { t } = useTranslation(['diagrams', 'core']);
   const { workspaceId = '' } = useParams();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [presets, setPresets] = useState<BlockPreset[]>([]);
@@ -171,6 +171,10 @@ export function WorkspaceBlockPresetsPage() {
   return (
     <>
       <PageHeader
+        backLink={{
+          to: '..',
+          label: t('core:settings.back'),
+        }}
         eyebrow={t('presets.eyebrow')}
         title={t('presets.title')}
         description={workspace?.name ?? null}
