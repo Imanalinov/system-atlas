@@ -93,24 +93,60 @@ export const ru: typeof en = {
     projectAccess: {
       eyebrow: 'Настройки workspace',
       title: 'Доступ к проектам',
-      description:
-        'Workspace-роль задаёт уровень прав, а direct/group grants — видимость проекта.',
-      workspaceDefault: 'Настройка workspace',
+      description: 'Выберите, кто может открывать каждый проект workspace.',
+      rolesTitle: 'Роль и доступ — это разные вещи',
+      rolesDescription:
+        'Роль workspace определяет, что может делать участник. Настройки ниже определяют только видимость проектов. OWNER и ADMIN всегда имеют доступ.',
+      workspaceDefault: '1. Правило workspace',
       workspaceDefaultDescription:
-        'Проекты с наследованием используют это правило. OWNER и ADMIN всегда сохраняют доступ.',
-      allMembers: 'Все участники workspace',
-      explicitOnly: 'Только явный доступ',
-      inherit: 'Наследовать workspace',
-      restricted: 'Ограниченный доступ',
-      directMembers: 'Участники и источник доступа',
-      groups: 'Группы с доступом',
+        'Проекты с вариантом «Как в workspace» используют это правило.',
+      allMembers: 'Все участники',
+      allMembersShort: 'Все участники',
+      allMembersDescription:
+        'Любой участник workspace по умолчанию может открывать проекты.',
+      explicitOnly: 'Только выбранные',
+      selectedOnlyShort: 'Только выбранные',
+      explicitOnlyDescription:
+        'По умолчанию проекты видят только выбранные участники и группы.',
+      projectsTitle: '2. Отдельные проекты',
+      projectsDescription:
+        'Выберите проект и переопределите правило workspace, только если это нужно.',
+      projectsCount_one: '{{count}} проект',
+      projectsCount_few: '{{count}} проекта',
+      projectsCount_many: '{{count}} проектов',
+      projectsCount_other: '{{count}} проекта',
+      projectSummaryInherited: 'Как в workspace · {{access}}',
+      projectRuleDescription: 'Кто может открывать этот проект?',
+      inherit: 'Как в workspace',
+      inheritDescription: 'Сейчас: {{access}}.',
+      projectAllDescription:
+        'Переопределить правило workspace для этого проекта.',
+      projectRestrictedDescription:
+        'Использовать только участников и групп, выбранных ниже.',
+      effectiveAccess: 'Итоговый доступ',
+      effectiveAllDescription:
+        'Проект могут открывать все участники workspace. Источник: {{source}}.',
+      effectiveRestrictedDescription:
+        'Проект могут открывать {{count}} из {{total}} участников workspace.',
+      sourceWorkspaceRule: 'правило workspace',
+      sourceProjectRule: 'правило проекта',
+      directMembers: 'Участники с прямым доступом',
+      directMembersDescription:
+        'Доступ через группу показан меткой и не требует прямой выдачи.',
+      groups: 'Группы',
+      groupsDescription:
+        'Все участники выбранной группы могут открывать этот проект.',
       noGroups: 'Создайте группу, чтобы выдать доступ нескольким участникам.',
+      noEditableMembers: 'Нет участников с ролью MEMBER или VIEWER.',
+      emptyProjects: 'Пока нет проектов, для которых можно настроить доступ.',
       sourceAdmin: 'OWNER / ADMIN',
       sourceWorkspace: 'Весь workspace',
       sourceDirect: 'Прямой доступ',
       restrictConfirmTitle: 'Ограничить доступ к проектам?',
-      restrictConfirmDescription:
-        'Участники без direct/group grant потеряют доступ сразу, включая тех, у кого проект уже открыт.',
+      restrictWorkspaceConfirmDescription:
+        'Новое правило сразу применится к проектам с наследованием ({{count}}). Участники без прямого или группового доступа могут потерять его.',
+      restrictProjectConfirmDescription:
+        '{{count}} участников workspace сразу потеряют доступ к этому проекту.',
       restrictConfirm: 'Ограничить доступ',
     },
     workspaceDialog: {

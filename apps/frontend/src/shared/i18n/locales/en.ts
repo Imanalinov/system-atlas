@@ -90,24 +90,58 @@ export const en = {
     projectAccess: {
       eyebrow: 'Workspace settings',
       title: 'Project access',
-      description:
-        'Workspace roles define permission level; direct and group grants define visibility.',
-      workspaceDefault: 'Workspace default',
+      description: 'Choose who can open each project in this workspace.',
+      rolesTitle: 'Roles and access are different',
+      rolesDescription:
+        'A workspace role controls what a person can do. The settings below only control which projects they can open. OWNER and ADMIN always have access.',
+      workspaceDefault: '1. Workspace rule',
       workspaceDefaultDescription:
-        'Inherited projects use this rule. OWNER and ADMIN always retain access.',
-      allMembers: 'All workspace members',
-      explicitOnly: 'Explicit access only',
-      inherit: 'Inherit workspace default',
-      restricted: 'Restricted',
-      directMembers: 'Members and effective access',
-      groups: 'Groups with access',
+        'Projects set to “Same as workspace” use this rule.',
+      allMembers: 'All members',
+      allMembersShort: 'All members',
+      allMembersDescription:
+        'Every workspace member can open projects by default.',
+      explicitOnly: 'Selected people only',
+      selectedOnlyShort: 'Selected people only',
+      explicitOnlyDescription:
+        'Only selected people and groups can open projects by default.',
+      projectsTitle: '2. Individual projects',
+      projectsDescription:
+        'Select a project, then override the workspace rule only when needed.',
+      projectsCount_one: '{{count}} project',
+      projectsCount_few: '{{count}} projects',
+      projectsCount_many: '{{count}} projects',
+      projectsCount_other: '{{count}} projects',
+      projectSummaryInherited: 'Same as workspace · {{access}}',
+      projectRuleDescription: 'Who can open this project?',
+      inherit: 'Same as workspace',
+      inheritDescription: 'Currently: {{access}}.',
+      projectAllDescription: 'Override the workspace rule for this project.',
+      projectRestrictedDescription:
+        'Use only the people and groups selected below.',
+      effectiveAccess: 'Effective access',
+      effectiveAllDescription:
+        'Every workspace member can open this project. Source: {{source}}.',
+      effectiveRestrictedDescription:
+        '{{count}} of {{total}} workspace members can open this project.',
+      sourceWorkspaceRule: 'workspace rule',
+      sourceProjectRule: 'project rule',
+      directMembers: 'People with direct access',
+      directMembersDescription:
+        'Group access is shown as a label and does not require a direct grant.',
+      groups: 'Groups',
+      groupsDescription: 'Everyone in a selected group can open this project.',
       noGroups: 'Create a group to grant access to several members at once.',
+      noEditableMembers: 'There are no MEMBER or VIEWER users to add.',
+      emptyProjects: 'There are no projects to configure yet.',
       sourceAdmin: 'OWNER / ADMIN',
       sourceWorkspace: 'Workspace-wide',
       sourceDirect: 'Direct',
       restrictConfirmTitle: 'Restrict project access?',
-      restrictConfirmDescription:
-        'Members without a direct or group grant lose access immediately, including users with this project currently open.',
+      restrictWorkspaceConfirmDescription:
+        'The new rule applies immediately to inherited projects ({{count}}). People without direct or group access may lose access.',
+      restrictProjectConfirmDescription:
+        '{{count}} workspace members will lose access to this project immediately.',
       restrictConfirm: 'Restrict access',
     },
     workspaceDialog: {
