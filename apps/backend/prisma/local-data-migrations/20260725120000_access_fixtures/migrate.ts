@@ -34,6 +34,10 @@ const ids = {
   publishedSourceNode: '019f9b00-0000-7000-8000-000000000030',
   publishedTargetNode: '019f9b00-0000-7000-8000-000000000031',
   publishedEdge: '019f9b00-0000-7000-8000-000000000032',
+  publishedAcquirerNode: '019f9b00-0000-7000-8000-000000000033',
+  publishedLedgerNode: '019f9b00-0000-7000-8000-000000000034',
+  publishedAuthorizeEdge: '019f9b00-0000-7000-8000-000000000035',
+  publishedLedgerEdge: '019f9b00-0000-7000-8000-000000000036',
 } as const;
 
 const fixtureUsers = [
@@ -354,20 +358,70 @@ const main = async () => {
             positionX: 420,
             positionY: 120,
           },
+          {
+            id: ids.publishedAcquirerNode,
+            diagramId: ids.sharedPublishedDiagram,
+            type: 'external',
+            title: 'Acquirer',
+            positionX: 760,
+            positionY: 120,
+          },
+          {
+            id: ids.publishedLedgerNode,
+            diagramId: ids.sharedPublishedDiagram,
+            type: 'database',
+            title: 'Ledger',
+            positionX: 1100,
+            positionY: 120,
+          },
         ],
       });
 
-      await transaction.diagramEdge.create({
-        data: {
-          id: ids.publishedEdge,
-          diagramId: ids.sharedPublishedDiagram,
-          sourceNodeId: ids.publishedSourceNode,
-          targetNodeId: ids.publishedTargetNode,
-          label: 'POST /payments',
-          metadata: {
-            markerEnd: 'arrowclosed',
+      await transaction.diagramEdge.createMany({
+        data: [
+          {
+            id: ids.publishedEdge,
+            diagramId: ids.sharedPublishedDiagram,
+            sourceNodeId: ids.publishedSourceNode,
+            targetNodeId: ids.publishedTargetNode,
+            label: 'POST /payments',
+            metadata: {
+              markerEnd: 'arrowclosed',
+              flowOrder: 0,
+              flowTitle: 'Create payment',
+              flowDescription:
+                'Customer starts a payment through the public API.',
+            },
           },
-        },
+          {
+            id: ids.publishedAuthorizeEdge,
+            diagramId: ids.sharedPublishedDiagram,
+            sourceNodeId: ids.publishedTargetNode,
+            targetNodeId: ids.publishedAcquirerNode,
+            label: 'Authorize',
+            metadata: {
+              markerEnd: 'arrowclosed',
+              flowOrder: 1,
+              flowTitle: 'Authorize transaction',
+              flowDescription:
+                'Payment API sends the authorization to the acquirer.',
+            },
+          },
+          {
+            id: ids.publishedLedgerEdge,
+            diagramId: ids.sharedPublishedDiagram,
+            sourceNodeId: ids.publishedAcquirerNode,
+            targetNodeId: ids.publishedLedgerNode,
+            label: 'Record result',
+            metadata: {
+              markerEnd: 'arrowclosed',
+              flowOrder: 2,
+              flowTitle: 'Record authorization',
+              flowDescription:
+                'The authorization result is recorded for reconciliation.',
+            },
+          },
+        ],
       });
     },
     {

@@ -13,7 +13,7 @@ restart:
 migrate:
 	docker compose run --rm migrate
 
-# Пересоздаёт только локальные fixtures ролей и project access.
+# Пересоздаёт локальные fixtures ролей, project access и редактора diagrams.
 # Отдельна от prisma migrate deploy и защищена проверками окружения внутри скрипта.
 migrate-local-access:
 	docker compose build migrate
