@@ -19,6 +19,7 @@ export type DiagramTemplate = {
     metadata?: Record<string, unknown>;
   }>;
   edges: Array<{
+    key: string;
     source: string;
     target: string;
     label?: string;
@@ -51,7 +52,7 @@ const edgeMetadata = (extra: Record<string, unknown> = {}) => ({
 const paymentFlowTemplate: DiagramTemplate = {
   key: 'payment-flow',
   name: 'Card payment flow',
-  version: 2,
+  version: 3,
   description:
     'One-stage card payment with immediate capture, optional 3DS, webhook update and a minimal failure path.',
   nodes: [
@@ -123,39 +124,71 @@ const paymentFlowTemplate: DiagramTemplate = {
   ],
   edges: [
     {
+      key: 'start-checkout',
       source: 'client',
       target: 'merchant',
       label: 'Checkout',
       metadata: edgeMetadata({ flowOrder: 0, flowTitle: 'Start checkout' }),
     },
     {
+      key: 'create-payment',
       source: 'merchant',
       target: 'gateway',
       label: 'POST /payments',
-      metadata: edgeMetadata({ flowOrder: 1, flowTitle: 'Create payment' }),
+      metadata: edgeMetadata({
+        flowOrder: 1,
+        flowTitle: 'Create payment',
+        flowQuestion: 'Is 3DS required?',
+        flowBranches: [
+          {
+            id: 'with-3ds',
+            label: 'Yes, run 3DS',
+            targetEdgeId: 'three-ds-challenge',
+          },
+          {
+            id: 'without-3ds',
+            label: 'No, continue',
+            targetEdgeId: 'authorize-capture',
+          },
+        ],
+      }),
     },
     {
+      key: 'three-ds-challenge',
       source: 'gateway',
       target: 'three-ds',
       label: 'Optional challenge',
-      metadata: edgeMetadata({ lineStyle: 'dashed', color: 'violet' }),
+      metadata: edgeMetadata({
+        lineStyle: 'dashed',
+        color: 'violet',
+        flowOrder: 2,
+        flowTitle: 'Run 3DS challenge',
+      }),
     },
     {
+      key: 'three-ds-result',
       source: 'three-ds',
       target: 'bank',
       label: 'Authentication result',
-      metadata: edgeMetadata({ sourceHandle: 'bottom', targetHandle: 'top' }),
+      metadata: edgeMetadata({
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
+        flowOrder: 3,
+        flowTitle: 'Receive authentication result',
+      }),
     },
     {
+      key: 'authorize-capture',
       source: 'gateway',
       target: 'bank',
       label: 'Authorize & capture',
       metadata: edgeMetadata({
-        flowOrder: 2,
+        flowOrder: 4,
         flowTitle: 'Authorize and capture',
       }),
     },
     {
+      key: 'receive-approval',
       source: 'bank',
       target: 'gateway',
       label: 'Approved',
@@ -167,11 +200,12 @@ const paymentFlowTemplate: DiagramTemplate = {
           { x: 1120, y: 430 },
           { x: 1060, y: 430 },
         ],
-        flowOrder: 3,
+        flowOrder: 5,
         flowTitle: 'Receive approval',
       }),
     },
     {
+      key: 'return-payment-result',
       source: 'gateway',
       target: 'merchant',
       label: 'Payment result',
@@ -183,33 +217,36 @@ const paymentFlowTemplate: DiagramTemplate = {
           { x: 690, y: 350 },
           { x: 610, y: 350 },
         ],
-        flowOrder: 4,
+        flowOrder: 6,
         flowTitle: 'Return payment result',
       }),
     },
     {
+      key: 'send-status-webhook',
       source: 'gateway',
       target: 'webhook',
       label: 'payment.succeeded',
       metadata: edgeMetadata({
         sourceHandle: 'bottom',
         targetHandle: 'top',
-        flowOrder: 5,
+        flowOrder: 7,
         flowTitle: 'Send status webhook',
       }),
     },
     {
+      key: 'update-merchant-state',
       source: 'webhook',
       target: 'merchant',
       label: 'Update order status',
       metadata: edgeMetadata({
         sourceHandle: 'left',
         targetHandle: 'bottom',
-        flowOrder: 6,
+        flowOrder: 8,
         flowTitle: 'Update merchant state',
       }),
     },
     {
+      key: 'payment-failed',
       source: 'bank',
       target: 'merchant',
       label: 'Payment failed',

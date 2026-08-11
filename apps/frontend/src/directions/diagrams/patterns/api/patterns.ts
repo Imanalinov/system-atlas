@@ -15,21 +15,37 @@ export const getDiagramPatterns = () =>
 const translateMetadata = (
   metadata: Record<string, unknown> | undefined,
   offset: { x: number; y: number },
+  edgeIds: Map<string, string>,
 ) => {
-  if (!metadata || !Array.isArray(metadata.waypoints)) {
-    return metadata;
-  }
+  if (!metadata) return metadata;
 
-  return {
-    ...metadata,
-    waypoints: metadata.waypoints.map((point) => {
+  const translated: Record<string, unknown> = { ...metadata };
+
+  if (Array.isArray(metadata.waypoints)) {
+    translated.waypoints = metadata.waypoints.map((point) => {
       const value = point as CanvasEdgePoint;
       return {
         x: value.x + offset.x,
         y: value.y + offset.y,
       };
-    }),
-  };
+    });
+  }
+
+  if (Array.isArray(metadata.flowBranches)) {
+    translated.flowBranches = metadata.flowBranches.map((branch) => {
+      const value = branch as Record<string, unknown>;
+      const targetEdgeId =
+        typeof value.targetEdgeId === 'string'
+          ? edgeIds.get(value.targetEdgeId)
+          : undefined;
+      return {
+        ...value,
+        ...(targetEdgeId ? { targetEdgeId } : {}),
+      };
+    });
+  }
+
+  return translated;
 };
 
 export const instantiateDiagramPattern = (
@@ -49,6 +65,9 @@ export const instantiateDiagramPattern = (
   const nodeIds = new Map(
     pattern.nodes.map((node) => [node.key, newElementId()]),
   );
+  const edgeIds = new Map(
+    pattern.edges.map((edge) => [edge.key, newElementId()]),
+  );
   const diagram = fromPublicDetail({
     name: pattern.name,
     showTitle: true,
@@ -64,11 +83,11 @@ export const instantiateDiagramPattern = (
       metadata: node.metadata,
     })),
     edges: pattern.edges.map((edge) => ({
-      id: newElementId(),
+      id: edgeIds.get(edge.key) as string,
       sourceNodeId: nodeIds.get(edge.source) as string,
       targetNodeId: nodeIds.get(edge.target) as string,
       label: edge.label,
-      metadata: translateMetadata(edge.metadata, offset),
+      metadata: translateMetadata(edge.metadata, offset, edgeIds),
     })),
   });
 

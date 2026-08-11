@@ -57,7 +57,7 @@ Security contract tests должны покрывать все роли, members
 - Лимит одной диаграммы — 500 nodes и 1000 edges; save ограничен 60 запросами в минуту на IP.
 - Rename использует лёгкий `PATCH`, delete каскадно удаляет content. Любое изменение диаграммы обновляет `Project.updatedAt` как время последней активности.
 - `DiagramNode.presetId` ссылается на preset, а denormalized `type` сохраняет identity при удалении preset.
-- Гибкие visual/editor свойства хранятся в `metadata`: node fields, размеры и тип элемента; edge label position, handles, markers, style, color, waypoints и progressive-flow data. Backend сохраняет JSON прозрачно, а канонические значения и дефолты определяет frontend mapper.
+- Гибкие visual/editor свойства хранятся в `metadata`: node fields, размеры и тип элемента; edge label position, handles, markers, style, color, waypoints и progressive-flow data. Flow-развилка хранит человекочитаемый вопрос и allowlisted переходы на стабильные edge ids; исполняемых выражений в metadata нет. Backend сохраняет JSON прозрачно, а канонические значения, проверку ссылок и дефолты определяет frontend mapper.
 - Preview — вспомогательный PNG до `400 × 300` и `512 KiB`; отсутствие preview не блокирует сохранение. Frontend снимает preview после успешного save и отправляет его со следующим сохранением, поэтому обложка проекта может отставать от content на одну revision.
 
 ## Block presets и patterns

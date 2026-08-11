@@ -16,6 +16,7 @@ export type DiagramPattern = {
     metadata?: Record<string, unknown>;
   }>;
   edges: Array<{
+    key: string;
     source: string;
     target: string;
     label?: string;

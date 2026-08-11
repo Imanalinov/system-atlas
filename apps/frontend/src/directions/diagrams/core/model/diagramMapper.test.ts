@@ -121,6 +121,80 @@ describe('diagramMapper frames', () => {
   });
 });
 
+describe('diagramMapper flow branching', () => {
+  it('round-trips a human-readable question and explicit branch targets', () => {
+    const branchDetail: DiagramDetail = {
+      ...detail,
+      edges: [
+        {
+          id: 'create-payment',
+          diagramId: 'diagram',
+          sourceNodeId: 'child',
+          targetNodeId: 'frame',
+          label: 'POST /payments',
+          metadata: {
+            flowOrder: 1,
+            flowTitle: 'Create payment',
+            flowQuestion: 'Is 3DS required?',
+            flowBranches: [
+              {
+                id: 'with-3ds',
+                label: 'Yes, run 3DS',
+                targetEdgeId: 'three-ds',
+              },
+              {
+                id: 'without-3ds',
+                label: 'No, continue',
+                targetEdgeId: 'authorize',
+              },
+            ],
+          },
+          createdAt: detail.createdAt,
+          updatedAt: detail.updatedAt,
+        },
+      ],
+    };
+
+    const diagram = fromDetail(branchDetail);
+    expect(diagram.edges[0].data).toMatchObject({
+      flowQuestion: 'Is 3DS required?',
+      flowBranches: [
+        {
+          id: 'with-3ds',
+          label: 'Yes, run 3DS',
+          targetEdgeId: 'three-ds',
+        },
+        {
+          id: 'without-3ds',
+          label: 'No, continue',
+          targetEdgeId: 'authorize',
+        },
+      ],
+    });
+
+    const payload = toUpdatePayload({
+      ...diagram,
+      updatedAt: detail.updatedAt,
+    });
+    expect(payload.edges[0].metadata).toMatchObject({
+      flowOrder: 1,
+      flowQuestion: 'Is 3DS required?',
+      flowBranches: [
+        {
+          id: 'with-3ds',
+          label: 'Yes, run 3DS',
+          targetEdgeId: 'three-ds',
+        },
+        {
+          id: 'without-3ds',
+          label: 'No, continue',
+          targetEdgeId: 'authorize',
+        },
+      ],
+    });
+  });
+});
+
 describe('diagramMapper public view', () => {
   it('keeps connections and preset fallbacks after frames are sorted first', () => {
     const publicDetail: PublicDiagramDetail = {

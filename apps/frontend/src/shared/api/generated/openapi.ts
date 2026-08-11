@@ -1079,7 +1079,7 @@ export interface components {
             targetNodeId: string;
             /** @example calls */
             label?: string | null;
-            /** @description Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription). */
+            /** @description Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription, flowQuestion, flowBranches). */
             metadata?: {
                 [key: string]: unknown;
             } | null;
@@ -1151,7 +1151,7 @@ export interface components {
             targetNodeId: string;
             /** @example Next */
             label?: string | null;
-            /** @description Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription). */
+            /** @description Произвольные данные связи: labelPosition (0..1), стороны привязки sourceHandle/targetHandle (top|right|bottom|left), маркеры концов markerStart/markerEnd (none|arrow|arrowclosed), точки перегиба waypoints (массив { x, y }), необязательный шаг flow (flowOrder, flowTitle, flowDescription, flowQuestion, flowBranches). */
             metadata?: {
                 [key: string]: unknown;
             } | null;
@@ -1325,6 +1325,7 @@ export interface components {
             };
         };
         DiagramPatternEdgeResponseDto: {
+            key: string;
             source: string;
             target: string;
             label?: string;

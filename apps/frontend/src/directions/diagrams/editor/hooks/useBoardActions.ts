@@ -74,6 +74,28 @@ import {
   type NodeGeometryPatch,
 } from '@/directions/diagrams/canvas/config/nodeGeometry';
 
+// При удалении шага очищает ведущие к нему варианты; развилка с одним вариантом перестаёт быть развилкой.
+const removeEdgesAndFlowReferences = (
+  current: CanvasFlowEdge[],
+  removedEdgeIds: Set<string>,
+) =>
+  current
+    .filter((edge) => !removedEdgeIds.has(edge.id))
+    .map((edge) => {
+      if (!edge.data?.flowBranches) return edge;
+      const remainingBranches = edge.data.flowBranches.filter(
+        (branch) => !removedEdgeIds.has(branch.targetEdgeId),
+      );
+      const data = { ...edge.data };
+      if (remainingBranches.length >= 2) {
+        data.flowBranches = remainingBranches;
+      } else {
+        delete data.flowQuestion;
+        delete data.flowBranches;
+      }
+      return { ...edge, data };
+    });
+
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
   const nodes = useEditorStore((state) => state.nodes);
@@ -654,18 +676,23 @@ export function useBoardActions(editable: boolean) {
     setNodes((current) =>
       removeNodesPreservingFrameChildren(current, new Set([nodeId])),
     );
-    setEdges((current) =>
-      current.filter(
-        (edge) => edge.source !== nodeId && edge.target !== nodeId,
-      ),
-    );
+    setEdges((current) => {
+      const removedEdgeIds = new Set(
+        current
+          .filter((edge) => edge.source === nodeId || edge.target === nodeId)
+          .map((edge) => edge.id),
+      );
+      return removeEdgesAndFlowReferences(current, removedEdgeIds);
+    });
     clearSelection();
   };
 
   const deleteEdgeById = (edgeId: string) => {
     if (edges.find((edge) => edge.id === edgeId)?.data?.locked) return;
     takeSnapshot();
-    setEdges((current) => current.filter((edge) => edge.id !== edgeId));
+    setEdges((current) =>
+      removeEdgesAndFlowReferences(current, new Set([edgeId])),
+    );
     clearSelection();
   };
 
@@ -689,14 +716,15 @@ export function useBoardActions(editable: boolean) {
         removeNodesPreservingFrameChildren(current, nodeIds),
       );
     }
-    setEdges((current) =>
-      current.filter(
-        (edge) =>
-          !edgeIds.has(edge.id) &&
-          !nodeIds.has(edge.source) &&
-          !nodeIds.has(edge.target),
-      ),
-    );
+    setEdges((current) => {
+      const removedEdgeIds = new Set(edgeIds);
+      current.forEach((edge) => {
+        if (nodeIds.has(edge.source) || nodeIds.has(edge.target)) {
+          removedEdgeIds.add(edge.id);
+        }
+      });
+      return removeEdgesAndFlowReferences(current, removedEdgeIds);
+    });
     clearSelection();
   };
 

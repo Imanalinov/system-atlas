@@ -281,14 +281,33 @@ export function EditorPage() {
     : undefined;
   const activePlaybackSourceId = activePlaybackEdge?.source;
   const activePlaybackTargetId = activePlaybackEdge?.target;
-  const activePlaybackNodeIds = useMemo(
+  const branchChoiceEdgeIds = useMemo(
     () =>
       new Set(
-        activePlaybackSourceId && activePlaybackTargetId
-          ? [activePlaybackSourceId, activePlaybackTargetId]
-          : [],
+        flowPlayback.branchChoices.map((branch) => branch.targetEdgeId),
       ),
-    [activePlaybackSourceId, activePlaybackTargetId],
+    [flowPlayback.branchChoices],
+  );
+  const playbackFocusNodeIds = useMemo(() => {
+    const nodeIds = new Set<string>();
+    if (activePlaybackSourceId) nodeIds.add(activePlaybackSourceId);
+    if (activePlaybackTargetId) nodeIds.add(activePlaybackTargetId);
+    board.edges.forEach((edge) => {
+      if (branchChoiceEdgeIds.has(edge.id)) {
+        nodeIds.add(edge.source);
+        nodeIds.add(edge.target);
+      }
+    });
+    return nodeIds;
+  }, [
+    activePlaybackSourceId,
+    activePlaybackTargetId,
+    board.edges,
+    branchChoiceEdgeIds,
+  ]);
+  const activePlaybackNodeIds = useMemo(
+    () => playbackFocusNodeIds,
+    [playbackFocusNodeIds],
   );
 
   useEffect(() => {
@@ -301,10 +320,7 @@ export function EditorPage() {
       '(prefers-reduced-motion: reduce)',
     ).matches;
     void instance.fitView({
-      nodes: [
-        { id: activePlaybackSourceId },
-        { id: activePlaybackTargetId },
-      ],
+      nodes: Array.from(playbackFocusNodeIds, (id) => ({ id })),
       padding: 0.35,
       maxZoom: 1.4,
       duration: reduceMotion ? 0 : 500,
@@ -313,6 +329,7 @@ export function EditorPage() {
     flowPlayback.activeEdgeId,
     activePlaybackSourceId,
     activePlaybackTargetId,
+    playbackFocusNodeIds,
   ]);
 
   const themedEdges = useMemo<CanvasFlowEdge[]>(
@@ -322,6 +339,8 @@ export function EditorPage() {
           const playbackState = activePlaybackEdge
             ? edge.id === activePlaybackEdge.id
               ? 'active'
+              : branchChoiceEdgeIds.has(edge.id)
+                ? 'candidate'
               : 'dimmed'
             : undefined;
           return withEdgeMarkerColors(
@@ -353,6 +372,7 @@ export function EditorPage() {
       activePlaybackEdge,
       board.edges,
       board.nodes,
+      branchChoiceEdgeIds,
       reconnectingEdge,
       resolvedTheme,
     ],
@@ -792,6 +812,10 @@ export function EditorPage() {
                     }
                     onAddStep={board.addFlowStep}
                     onPatchStep={board.patchFlowStep}
+                    onAddBranch={board.addFlowBranch}
+                    onAddBranchOption={board.addFlowBranchOption}
+                    onRemoveBranchOption={board.removeFlowBranchOption}
+                    onRemoveBranch={board.removeFlowBranch}
                     onMoveStep={board.moveFlowStep}
                     onRemoveStep={board.removeFlowStep}
                     onBeginEdit={board.beginPropertyEdit}
@@ -878,6 +902,7 @@ export function EditorPage() {
                   onStopPlayback={stopFlowPlayback}
                   onPreviousPlaybackStep={flowPlayback.previous}
                   onNextPlaybackStep={flowPlayback.next}
+                  onChoosePlaybackBranch={flowPlayback.chooseBranch}
                 />
               ) : null}
               {showOnboarding ? (

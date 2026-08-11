@@ -29,6 +29,9 @@ export class DiagramPatternNodeResponseDto {
 
 export class DiagramPatternEdgeResponseDto {
   @ApiProperty()
+  key: string;
+
+  @ApiProperty()
   source: string;
 
   @ApiProperty()

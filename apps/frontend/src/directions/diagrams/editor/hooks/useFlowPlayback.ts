@@ -6,6 +6,8 @@ import {
   FLOW_PLAYBACK_INTERVAL_MS,
   IDLE_FLOW_PLAYBACK,
   advanceFlow,
+  chooseFlowBranch,
+  getFlowBranchChoices,
   getOrderedFlowEdges,
   moveFlowPlayback,
   pauseFlow,
@@ -61,8 +63,26 @@ export function useFlowPlayback(edges: CanvasFlowEdge[]) {
     [steps],
   );
 
+  const chooseBranch = useCallback(
+    (targetEdgeId: string) => {
+      setState((current) =>
+        chooseFlowBranch(current, steps, targetEdgeId),
+      );
+    },
+    [steps],
+  );
+
   const activeStepIndex = steps.findIndex(
     (step) => step.id === state.activeEdgeId,
+  );
+  const activeStep =
+    activeStepIndex >= 0 ? steps[activeStepIndex] : undefined;
+  const branchChoices = useMemo(
+    () =>
+      state.status === 'awaiting-choice'
+        ? getFlowBranchChoices(activeStep, steps)
+        : [],
+    [activeStep, state.status, steps],
   );
 
   return {
@@ -74,5 +94,7 @@ export function useFlowPlayback(edges: CanvasFlowEdge[]) {
     previous,
     next,
     selectStep,
+    branchChoices,
+    chooseBranch,
   };
 }

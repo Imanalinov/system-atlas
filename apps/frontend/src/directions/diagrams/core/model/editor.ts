@@ -126,6 +126,13 @@ export type EdgeLineStyle = 'solid' | 'dashed';
 // отсутствие ключа — дефолтный цвет линии из темы React Flow.
 export type EdgeColor = 'blue' | 'green' | 'amber' | 'red' | 'violet';
 
+// Подписанный вариант продолжения Flow; targetEdgeId указывает на стабильный id следующего шага.
+export type CanvasFlowBranch = {
+  id: string;
+  label: string;
+  targetEdgeId: string;
+};
+
 export type CanvasEdgeData = CanvasLayerData & {
   label?: string;
   // Одноразовый UI-флаг: новая связь сразу открывает инлайн-ввод подписи.
@@ -146,8 +153,10 @@ export type CanvasEdgeData = CanvasLayerData & {
   flowOrder?: number;
   flowTitle?: string;
   flowDescription?: string;
+  flowQuestion?: string;
+  flowBranches?: CanvasFlowBranch[];
   // Производное UI-состояние playback; в editor store и backend metadata не сохраняется.
-  playbackState?: 'active' | 'dimmed';
+  playbackState?: 'active' | 'candidate' | 'dimmed';
   // Можно ли таскать подпись (false в read-only режиме).
   editable?: boolean;
 };

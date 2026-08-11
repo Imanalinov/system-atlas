@@ -96,6 +96,7 @@ export function toPublicEdgeMetadata(value: unknown) {
   assignNumber(metadata, value, 'flowOrder');
   assignString(metadata, value, 'flowTitle');
   assignString(metadata, value, 'flowDescription');
+  assignString(metadata, value, 'flowQuestion');
   assignEnum(metadata, value, 'sourceHandle', EDGE_SIDES);
   assignEnum(metadata, value, 'targetHandle', EDGE_SIDES);
   assignEnum(metadata, value, 'markerStart', EDGE_MARKERS);
@@ -104,6 +105,24 @@ export function toPublicEdgeMetadata(value: unknown) {
   if (value.targetAuto === true) metadata.targetAuto = true;
   if (value.lineStyle === 'dashed') metadata.lineStyle = 'dashed';
   assignEnum(metadata, value, 'color', EDGE_COLORS);
+
+  if (Array.isArray(value.flowBranches)) {
+    const branches = value.flowBranches
+      .slice(0, 20)
+      .filter(isRecord)
+      .filter(
+        (branch) =>
+          typeof branch.id === 'string' &&
+          typeof branch.label === 'string' &&
+          typeof branch.targetEdgeId === 'string',
+      )
+      .map((branch) => ({
+        id: branch.id,
+        label: branch.label,
+        targetEdgeId: branch.targetEdgeId,
+      }));
+    if (branches.length >= 2) metadata.flowBranches = branches;
+  }
 
   if (Array.isArray(value.waypoints)) {
     const waypoints = value.waypoints

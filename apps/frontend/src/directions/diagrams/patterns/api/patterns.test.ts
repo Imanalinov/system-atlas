@@ -1,4 +1,4 @@
-// Подмодуль diagrams: Проверяет вставку pattern: новые UUID, центрирование и перенос edge waypoints.
+// Подмодуль diagrams: Проверяет вставку pattern: UUID, центрирование, waypoints и ссылки Flow-развилки.
 import { describe, expect, it } from 'vitest';
 import { instantiateDiagramPattern } from './patterns';
 import type { DiagramPattern } from '@/directions/diagrams/patterns/model/types';
@@ -28,10 +28,33 @@ const pattern: DiagramPattern = {
   ],
   edges: [
     {
+      key: 'request',
       source: 'a',
       target: 'b',
       label: 'calls',
-      metadata: { waypoints: [{ x: 10, y: 20 }] },
+      metadata: {
+        waypoints: [{ x: 10, y: 20 }],
+        flowOrder: 1,
+        flowQuestion: 'Use an optional step?',
+        flowBranches: [
+          { id: 'yes', label: 'Yes', targetEdgeId: 'optional' },
+          { id: 'no', label: 'No', targetEdgeId: 'continue' },
+        ],
+      },
+    },
+    {
+      key: 'optional',
+      source: 'b',
+      target: 'a',
+      label: 'optional',
+      metadata: { flowOrder: 2 },
+    },
+    {
+      key: 'continue',
+      source: 'a',
+      target: 'b',
+      label: 'continue',
+      metadata: { flowOrder: 3 },
     },
   ],
 };
@@ -56,5 +79,17 @@ describe('instantiateDiagramPattern', () => {
         }),
       }),
     );
+    expect(instance.edges[0].data?.flowBranches).toEqual([
+      {
+        id: 'yes',
+        label: 'Yes',
+        targetEdgeId: instance.edges[1].id,
+      },
+      {
+        id: 'no',
+        label: 'No',
+        targetEdgeId: instance.edges[2].id,
+      },
+    ]);
   });
 });

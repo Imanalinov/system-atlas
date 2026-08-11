@@ -3,6 +3,7 @@
 import type {
   CanvasBlockNode,
   CanvasEdgePoint,
+  CanvasFlowBranch,
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasFrameLane,
@@ -76,6 +77,39 @@ const FRAME_LAYOUTS: FrameLayout[] = ['free', 'horizontal', 'vertical'];
 
 const toLayerOrder = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+// Развилка хранит только человекочитаемые подписи и ссылки на стабильные edge ids.
+const toFlowBranches = (value: unknown): CanvasFlowBranch[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+
+  const seenIds = new Set<string>();
+  const branches = value
+    .filter(
+      (branch): branch is Record<string, unknown> =>
+        Boolean(branch) && typeof branch === 'object' && !Array.isArray(branch),
+    )
+    .filter((branch) => {
+      const id = branch.id;
+      if (
+        typeof id !== 'string' ||
+        seenIds.has(id) ||
+        typeof branch.label !== 'string' ||
+        typeof branch.targetEdgeId !== 'string'
+      ) {
+        return false;
+      }
+      seenIds.add(id);
+      return true;
+    })
+    .map((branch) => ({
+      id: branch.id as string,
+      label: (branch.label as string).trim(),
+      targetEdgeId: branch.targetEdgeId as string,
+    }))
+    .filter((branch) => branch.label.length > 0);
+
+  return branches.length >= 2 ? branches : undefined;
+};
 
 const toFrameLanes = (value: unknown): CanvasFrameLane[] | undefined => {
   if (!Array.isArray(value)) return undefined;
@@ -331,6 +365,11 @@ export const fromDetail = (detail: DiagramDetail): EditorDiagram => ({
         typeof edge.metadata?.flowDescription === 'string'
           ? edge.metadata.flowDescription
           : undefined,
+      flowQuestion:
+        typeof edge.metadata?.flowQuestion === 'string'
+          ? edge.metadata.flowQuestion
+          : undefined,
+      flowBranches: toFlowBranches(edge.metadata?.flowBranches),
     },
   })) as CanvasFlowEdge[],
 });
@@ -357,6 +396,21 @@ const buildEdgeMetadata = (
       edge.data.flowTitle?.trim() || edge.data.label?.trim() || 'Step';
     if (edge.data.flowDescription?.trim()) {
       metadata.flowDescription = edge.data.flowDescription.trim();
+    }
+    const flowBranches = edge.data.flowBranches
+      ?.map((branch) => ({
+        id: branch.id,
+        label: branch.label.trim(),
+        targetEdgeId: branch.targetEdgeId,
+      }))
+      .filter((branch) => branch.label.length > 0);
+    if (
+      edge.data.flowQuestion?.trim() &&
+      flowBranches &&
+      flowBranches.length >= 2
+    ) {
+      metadata.flowQuestion = edge.data.flowQuestion.trim();
+      metadata.flowBranches = flowBranches;
     }
   }
   metadata.sourceHandle = toSide(edge.sourceHandle, DEFAULT_SOURCE_SIDE);

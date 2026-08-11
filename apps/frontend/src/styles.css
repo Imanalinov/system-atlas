@@ -188,6 +188,13 @@
   filter: drop-shadow(0 0 4px color-mix(in oklch, var(--primary) 65%, transparent));
 }
 
+.atlas-canvas
+  .react-flow__edge.atlas-flow-edge-candidate
+  .react-flow__edge-path {
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 3px color-mix(in oklch, var(--primary) 45%, transparent));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atlas-canvas .react-flow__node,
   .atlas-canvas .react-flow__edge,

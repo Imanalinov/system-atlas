@@ -51,6 +51,44 @@ describe('public diagram metadata allowlist', () => {
     });
   });
 
+  it('keeps public flow choices but removes nested unknown values', () => {
+    expect(
+      toPublicEdgeMetadata({
+        flowOrder: 2,
+        flowQuestion: 'Is 3DS required?',
+        flowBranches: [
+          {
+            id: 'with-3ds',
+            label: 'Yes, run 3DS',
+            targetEdgeId: 'three-ds',
+            expression: 'payload.requires3ds',
+          },
+          {
+            id: 'without-3ds',
+            label: 'No, continue',
+            targetEdgeId: 'authorize',
+          },
+          { id: 'invalid' },
+        ],
+      }),
+    ).toEqual({
+      flowOrder: 2,
+      flowQuestion: 'Is 3DS required?',
+      flowBranches: [
+        {
+          id: 'with-3ds',
+          label: 'Yes, run 3DS',
+          targetEdgeId: 'three-ds',
+        },
+        {
+          id: 'without-3ds',
+          label: 'No, continue',
+          targetEdgeId: 'authorize',
+        },
+      ],
+    });
+  });
+
   it('keeps public frame visuals and child ownership', () => {
     expect(
       toPublicNodeMetadata({
