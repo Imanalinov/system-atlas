@@ -12,6 +12,7 @@
 - Direction modules не импортируют реализации друг друга. `Project.type` и общие контракты связывают `core` с направлением.
 - Diagram API обслуживает только `Project.type = DIAGRAM`; несовместимый или недоступный ресурс возвращает `404`.
 - Prisma-модели разделены по доменам, PostgreSQL schemas — `core` и `diagrams`.
+- Разные PostgreSQL schemas задают логическую границу, но не означают отдельные databases или services: модули сохраняют foreign keys, каскады и общие транзакции. Полное архитектурное решение описано в [обзоре](README.md#архитектурное-решение-core-и-diagrams).
 
 ## API contract и конфигурация
 

@@ -13,6 +13,7 @@
 - `canvas` не зависит от editor store. Редактор передаёт actions-adapter, public viewer — read-only adapter.
 - Межмодульные границы защищаются ESLint и integration tests.
 - Backend остаётся источником истины по permissions и публичности; frontend-гейты нужны только для UX.
+- Frontend `core` и `diagrams` остаются частями одного application и deployment; решение и критерии будущего физического разделения зафиксированы в [обзоре](README.md#архитектурное-решение-core-и-diagrams).
 
 ## API и runtime
 
