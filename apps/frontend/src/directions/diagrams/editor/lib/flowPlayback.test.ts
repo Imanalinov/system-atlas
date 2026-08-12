@@ -167,6 +167,11 @@ describe('flowPlayback', () => {
   it('supports manual next and direct step selection', () => {
     const first = playFlow(IDLE_FLOW_PLAYBACK, ordered);
     const second = moveFlowPlayback(pauseFlow(first), ordered, 1);
+    const selectedFromIdle = selectFlowPlaybackStep(
+      IDLE_FLOW_PLAYBACK,
+      ordered,
+      'second',
+    );
 
     expect(second).toMatchObject({
       status: 'paused',
@@ -174,6 +179,11 @@ describe('flowPlayback', () => {
       history: ['first'],
     });
     expect(moveFlowPlayback(second, ordered, -1).activeEdgeId).toBe('first');
+    expect(selectedFromIdle).toMatchObject({
+      status: 'paused',
+      activeEdgeId: 'second',
+      history: [],
+    });
     expect(selectFlowPlaybackStep(first, ordered, 'second')).toMatchObject({
       status: 'playing',
       activeEdgeId: 'second',

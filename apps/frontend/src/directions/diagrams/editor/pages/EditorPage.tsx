@@ -805,11 +805,12 @@ export function EditorPage() {
                     edges={board.edges}
                     selectedEdgeId={board.selectedEdgeId}
                     activePlaybackEdgeId={flowPlayback.activeEdgeId}
-                    onSelectStep={(edgeId) =>
-                      !editable || flowPlayback.activeEdgeId
-                        ? flowPlayback.selectStep(edgeId)
-                        : board.selectFlowEdge(edgeId)
-                    }
+                    onSelectStep={(edgeId) => {
+                      if (editable) {
+                        board.selectFlowEdge(edgeId);
+                      }
+                      flowPlayback.selectStep(edgeId);
+                    }}
                     onAddStep={board.addFlowStep}
                     onPatchStep={board.patchFlowStep}
                     onAddBranch={board.addFlowBranch}
