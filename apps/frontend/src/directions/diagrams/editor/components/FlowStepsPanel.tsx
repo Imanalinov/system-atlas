@@ -20,6 +20,7 @@ import type {
   CanvasFlowNode,
 } from '@/directions/diagrams/core/model/editor';
 import { getOrderedFlowEdges } from '@/directions/diagrams/editor/lib/flowPlayback';
+import { getFlowStepTargetPresentation } from '@/directions/diagrams/editor/lib/flowStepPresentation';
 
 type FlowStepsPanelProps = {
   editable: boolean;
@@ -233,114 +234,164 @@ export function FlowStepsPanel({
                           }
                         />
 
+                        <p className="text-muted-foreground text-[11px] leading-relaxed">
+                          {t('editor.flowBranchTargetHint')}
+                        </p>
+
                         <div className="grid gap-2">
-                          {branches.map((branch, branchIndex) => (
-                            <div
-                              key={branch.id}
-                              className="bg-muted/30 grid gap-1.5 rounded-md p-2"
-                            >
-                              <div className="flex gap-1.5">
-                                <Input
-                                  value={branch.label}
-                                  placeholder={t(
-                                    'editor.flowBranchOptionLabel',
-                                  )}
-                                  className="h-8 min-w-0 text-xs"
-                                  onFocus={() =>
-                                    onBeginEdit(
-                                      `flow:${edge.id}:branch:${branch.id}:label`,
-                                    )
-                                  }
-                                  onBlur={onEndEdit}
-                                  onChange={(event) =>
+                          {branches.map((branch, branchIndex) => {
+                            const selectedTargetIndex = laterSteps.findIndex(
+                              (step) => step.id === branch.targetEdgeId,
+                            );
+                            const selectedTarget =
+                              selectedTargetIndex >= 0
+                                ? laterSteps[selectedTargetIndex]
+                                : undefined;
+                            const selectedTargetPresentation = selectedTarget
+                              ? getFlowStepTargetPresentation({
+                                  edge: selectedTarget,
+                                  nodeTitles,
+                                  defaultTitle: t('editor.flowStepDefault', {
+                                    number:
+                                      index + selectedTargetIndex + 2,
+                                  }),
+                                })
+                              : undefined;
+
+                            return (
+                              <div
+                                key={branch.id}
+                                className="bg-muted/30 grid gap-1.5 rounded-md p-2"
+                              >
+                                <span className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
+                                  {t('editor.flowBranchOptionNumber', {
+                                    number: branchIndex + 1,
+                                  })}
+                                </span>
+                                <div className="flex gap-1.5">
+                                  <Input
+                                    value={branch.label}
+                                    placeholder={t(
+                                      'editor.flowBranchOptionLabel',
+                                    )}
+                                    className="h-8 min-w-0 text-xs"
+                                    onFocus={() =>
+                                      onBeginEdit(
+                                        `flow:${edge.id}:branch:${branch.id}:label`,
+                                      )
+                                    }
+                                    onBlur={onEndEdit}
+                                    onChange={(event) =>
+                                      onPatchStep(edge.id, {
+                                        flowBranches: branches.map(
+                                          (candidate) =>
+                                            candidate.id === branch.id
+                                              ? {
+                                                  ...candidate,
+                                                  label: event.target.value,
+                                                }
+                                              : candidate,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  {branches.length > 2 ? (
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="size-8 shrink-0"
+                                      aria-label={t(
+                                        'editor.removeFlowBranchOption',
+                                      )}
+                                      onClick={() =>
+                                        onRemoveBranchOption(edge.id, branch.id)
+                                      }
+                                    >
+                                      <Trash2 />
+                                    </Button>
+                                  ) : null}
+                                </div>
+
+                                <span className="text-muted-foreground text-[10px] font-medium">
+                                  {t('editor.flowBranchTarget')}
+                                </span>
+                                <Select
+                                  value={branch.targetEdgeId}
+                                  onOpenChange={(open) => {
+                                    if (open) {
+                                      onBeginEdit(
+                                        `flow:${edge.id}:branch:${branch.id}:target`,
+                                      );
+                                    } else {
+                                      onEndEdit();
+                                    }
+                                  }}
+                                  onValueChange={(targetEdgeId) =>
                                     onPatchStep(edge.id, {
                                       flowBranches: branches.map((candidate) =>
                                         candidate.id === branch.id
-                                          ? {
-                                              ...candidate,
-                                              label: event.target.value,
-                                            }
+                                          ? { ...candidate, targetEdgeId }
                                           : candidate,
                                       ),
                                     })
                                   }
-                                />
-                                {branches.length > 2 ? (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    aria-label={t(
-                                      'editor.removeFlowBranchOption',
-                                    )}
-                                    onClick={() =>
-                                      onRemoveBranchOption(edge.id, branch.id)
-                                    }
-                                  >
-                                    <Trash2 />
-                                  </Button>
-                                ) : null}
+                                >
+                                  <SelectTrigger className="w-full" size="sm">
+                                    <SelectValue
+                                      placeholder={t('editor.flowBranchTarget')}
+                                    >
+                                      {selectedTargetPresentation
+                                        ? `${selectedTargetPresentation.heading} · ${
+                                            selectedTargetPresentation.route
+                                          }`
+                                        : undefined}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {laterSteps.map((target, targetIndex) => {
+                                      const targetPresentation =
+                                        getFlowStepTargetPresentation({
+                                          edge: target,
+                                          nodeTitles,
+                                          defaultTitle: t(
+                                            'editor.flowStepDefault',
+                                            {
+                                              number: index + targetIndex + 2,
+                                            },
+                                          ),
+                                        });
+                                      const usedByAnotherBranch = branches.some(
+                                        (candidate) =>
+                                          candidate.id !== branch.id &&
+                                          candidate.targetEdgeId === target.id,
+                                      );
+                                      return (
+                                        <SelectItem
+                                          key={target.id}
+                                          value={target.id}
+                                          textValue={
+                                            targetPresentation.searchText
+                                          }
+                                          disabled={usedByAnotherBranch}
+                                          className="py-2"
+                                        >
+                                          <span className="grid min-w-0 gap-0.5">
+                                            <span className="truncate font-medium">
+                                              {targetPresentation.heading}
+                                            </span>
+                                            <span className="text-muted-foreground truncate text-xs">
+                                              {targetPresentation.route}
+                                            </span>
+                                          </span>
+                                        </SelectItem>
+                                      );
+                                    })}
+                                  </SelectContent>
+                                </Select>
                               </div>
-
-                              <Select
-                                value={branch.targetEdgeId}
-                                onOpenChange={(open) => {
-                                  if (open) {
-                                    onBeginEdit(
-                                      `flow:${edge.id}:branch:${branch.id}:target`,
-                                    );
-                                  } else {
-                                    onEndEdit();
-                                  }
-                                }}
-                                onValueChange={(targetEdgeId) =>
-                                  onPatchStep(edge.id, {
-                                    flowBranches: branches.map((candidate) =>
-                                      candidate.id === branch.id
-                                        ? { ...candidate, targetEdgeId }
-                                        : candidate,
-                                    ),
-                                  })
-                                }
-                              >
-                                <SelectTrigger className="w-full" size="sm">
-                                  <SelectValue
-                                    placeholder={t('editor.flowBranchTarget')}
-                                  />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {laterSteps.map((target, targetIndex) => {
-                                    const targetTitle =
-                                      target.data?.flowTitle ||
-                                      target.data?.label ||
-                                      t('editor.flowStepDefault', {
-                                        number: index + targetIndex + 2,
-                                      });
-                                    const usedByAnotherBranch = branches.some(
-                                      (candidate) =>
-                                        candidate.id !== branch.id &&
-                                        candidate.targetEdgeId === target.id,
-                                    );
-                                    return (
-                                      <SelectItem
-                                        key={target.id}
-                                        value={target.id}
-                                        disabled={usedByAnotherBranch}
-                                      >
-                                        {targetTitle}
-                                      </SelectItem>
-                                    );
-                                  })}
-                                </SelectContent>
-                              </Select>
-                              <span className="text-muted-foreground text-[10px]">
-                                {t('editor.flowBranchOptionNumber', {
-                                  number: branchIndex + 1,
-                                })}
-                              </span>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
 
                         {canAddBranchOption ? (

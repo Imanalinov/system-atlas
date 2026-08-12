@@ -400,7 +400,9 @@ export const en = {
       flowBranchOptionLabel: 'Option label',
       flowBranchOptionDefault: 'Option {{number}}',
       flowBranchOptionNumber: 'Option {{number}}',
-      flowBranchTarget: 'Next step',
+      flowBranchTarget: 'Continue to step',
+      flowBranchTargetHint:
+        'Each option leads to one of the subsequent Flow steps.',
       flowStepDefault: 'Step {{number}}',
       moveFlowStepUp: 'Move step up',
       moveFlowStepDown: 'Move step down',

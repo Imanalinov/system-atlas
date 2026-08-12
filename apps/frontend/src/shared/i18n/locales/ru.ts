@@ -407,7 +407,9 @@ export const ru: typeof en = {
       flowBranchOptionLabel: 'Название варианта',
       flowBranchOptionDefault: 'Вариант {{number}}',
       flowBranchOptionNumber: 'Вариант {{number}}',
-      flowBranchTarget: 'Следующий шаг',
+      flowBranchTarget: 'Перейти к шагу',
+      flowBranchTargetHint:
+        'Каждый вариант ведёт к одному из последующих шагов Flow.',
       flowStepDefault: 'Шаг {{number}}',
       moveFlowStepUp: 'Переместить шаг выше',
       moveFlowStepDown: 'Переместить шаг ниже',
