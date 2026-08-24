@@ -31,6 +31,8 @@
 
   --destructive: oklch(0.57 0.16 25);
   --destructive-foreground: oklch(0.985 0.002 285);
+  --success: oklch(0.52 0.08 155);
+  --success-foreground: oklch(0.3 0.05 155);
 
   --border: oklch(0.89 0.005 285);
   --input: oklch(0.89 0.005 285);
@@ -50,6 +52,17 @@
   --sidebar-accent-foreground: oklch(0.27 0.018 265);
   --sidebar-border: oklch(0.89 0.005 285);
   --sidebar-ring: oklch(0.37 0.018 265);
+
+  --canvas-yellow: oklch(0.72 0.09 85);
+  --canvas-yellow-foreground: oklch(0.36 0.05 85);
+  --canvas-green: oklch(0.59 0.08 155);
+  --canvas-green-foreground: oklch(0.32 0.05 155);
+  --canvas-blue: oklch(0.55 0.05 245);
+  --canvas-blue-foreground: oklch(0.32 0.035 245);
+  --canvas-pink: oklch(0.62 0.07 10);
+  --canvas-pink-foreground: oklch(0.35 0.04 10);
+  --canvas-gray: oklch(0.52 0.014 270);
+  --canvas-gray-foreground: oklch(0.31 0.014 270);
 }
 
 .dark {
@@ -76,6 +89,8 @@
 
   --destructive: oklch(0.65 0.14 25);
   --destructive-foreground: oklch(0.97 0.003 285);
+  --success: oklch(0.72 0.07 155);
+  --success-foreground: oklch(0.81 0.05 155);
 
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 14%);
@@ -95,6 +110,17 @@
   --sidebar-accent-foreground: oklch(0.94 0.003 285);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.76 0.008 285);
+
+  --canvas-yellow: oklch(0.8 0.08 85);
+  --canvas-yellow-foreground: oklch(0.87 0.06 85);
+  --canvas-green: oklch(0.72 0.07 155);
+  --canvas-green-foreground: oklch(0.8 0.05 155);
+  --canvas-blue: oklch(0.73 0.05 245);
+  --canvas-blue-foreground: oklch(0.82 0.035 245);
+  --canvas-pink: oklch(0.75 0.06 10);
+  --canvas-pink-foreground: oklch(0.84 0.04 10);
+  --canvas-gray: oklch(0.7 0.012 270);
+  --canvas-gray-foreground: oklch(0.82 0.012 270);
 }
 
 @theme inline {
@@ -114,6 +140,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -132,6 +160,17 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-canvas-yellow: var(--canvas-yellow);
+  --color-canvas-yellow-foreground: var(--canvas-yellow-foreground);
+  --color-canvas-green: var(--canvas-green);
+  --color-canvas-green-foreground: var(--canvas-green-foreground);
+  --color-canvas-blue: var(--canvas-blue);
+  --color-canvas-blue-foreground: var(--canvas-blue-foreground);
+  --color-canvas-pink: var(--canvas-pink);
+  --color-canvas-pink-foreground: var(--canvas-pink-foreground);
+  --color-canvas-gray: var(--canvas-gray);
+  --color-canvas-gray-foreground: var(--canvas-gray-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

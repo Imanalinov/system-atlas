@@ -209,7 +209,7 @@ export function BlocksPalette({
                   className={cn(
                     'absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 transition-colors',
                     preset.isFavorite
-                      ? 'text-amber-500'
+                      ? 'text-canvas-yellow-foreground'
                       : 'text-muted-foreground hover:text-foreground opacity-0 group-hover/preset:opacity-100',
                   )}
                 >

@@ -16,18 +16,18 @@ export const SHAPE_DEFAULT_HEIGHT = 100;
 
 // Цвет обводки фигуры: text-* класс задаёт currentColor для SVG stroke.
 export const SHAPE_STROKE: Record<StickyColor, string> = {
-  yellow: 'text-amber-500',
-  green: 'text-emerald-600',
-  blue: 'text-sky-600',
-  pink: 'text-pink-600',
-  gray: 'text-slate-600',
+  yellow: 'text-canvas-yellow',
+  green: 'text-canvas-green',
+  blue: 'text-canvas-blue',
+  pink: 'text-canvas-pink',
+  gray: 'text-canvas-gray',
 };
 
 // Заливка свотча в палитре выбора цвета (тот же ключ цвета).
 export const SHAPE_SWATCH: Record<StickyColor, string> = {
-  yellow: 'bg-amber-500',
-  green: 'bg-emerald-600',
-  blue: 'bg-sky-600',
-  pink: 'bg-pink-600',
-  gray: 'bg-slate-600',
+  yellow: 'bg-canvas-yellow',
+  green: 'bg-canvas-green',
+  blue: 'bg-canvas-blue',
+  pink: 'bg-canvas-pink',
+  gray: 'bg-canvas-gray',
 };

@@ -697,7 +697,7 @@ export function LabeledEdge({
                 type="button"
                 aria-label={t('editor.edgePoint')}
                 title={t('editor.edgePoint')}
-                className="border-amber-500/90 bg-background hover:bg-amber-500/25 nodrag nopan absolute size-2 cursor-move rounded-full border shadow-sm transition-colors"
+                className="border-canvas-yellow bg-background hover:bg-canvas-yellow/25 nodrag nopan absolute size-2 cursor-move rounded-full border shadow-sm transition-colors"
                 style={{
                   transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)`,
                   pointerEvents: 'all',
@@ -716,7 +716,7 @@ export function LabeledEdge({
               title={t('editor.edgePoint')}
               data-edge-waypoint-index={index}
               className={cn(
-                'border-amber-300 bg-amber-500 nodrag nopan absolute size-2.5 cursor-move rounded-full border shadow-sm',
+                'border-canvas-yellow/50 bg-canvas-yellow nodrag nopan absolute size-2.5 cursor-move rounded-full border shadow-sm',
                 focusedWaypoint === index &&
                   'ring-amber-500/40 ring-2',
               )}

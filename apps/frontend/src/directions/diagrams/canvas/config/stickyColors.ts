@@ -9,9 +9,9 @@ export const DEFAULT_STICKY_COLOR: StickyColor = 'yellow';
 
 // Пастельные стикеры; значение — самодостаточные классы фона/границы/текста.
 export const STICKY_COLORS: Record<StickyColor, string> = {
-  yellow: 'bg-amber-200 border-amber-300 text-amber-950',
-  green: 'bg-emerald-200 border-emerald-300 text-emerald-950',
-  blue: 'bg-sky-200 border-sky-300 text-sky-950',
-  pink: 'bg-pink-200 border-pink-300 text-pink-950',
-  gray: 'bg-slate-200 border-slate-300 text-slate-950',
+  yellow: 'bg-canvas-yellow/20 border-canvas-yellow/45 text-canvas-yellow-foreground',
+  green: 'bg-canvas-green/20 border-canvas-green/45 text-canvas-green-foreground',
+  blue: 'bg-canvas-blue/20 border-canvas-blue/45 text-canvas-blue-foreground',
+  pink: 'bg-canvas-pink/20 border-canvas-pink/45 text-canvas-pink-foreground',
+  gray: 'bg-canvas-gray/18 border-canvas-gray/35 text-canvas-gray-foreground',
 };

@@ -16,8 +16,7 @@ export function StatusMessage({ message, tone = 'neutral' }: Props) {
       className={cn(
         'rounded-md border px-3 py-2 text-sm',
         tone === 'error' && 'border-destructive/30 bg-destructive/10 text-destructive',
-        tone === 'success' &&
-          'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        tone === 'success' && 'border-success/30 bg-success/10 text-success-foreground',
         tone === 'neutral' && 'bg-muted text-muted-foreground border-transparent',
       )}
     >
