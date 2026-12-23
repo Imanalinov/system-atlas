@@ -353,6 +353,36 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('confirmEmail never signs in an already verified user', async () => {
+    usersService.findByEmail.mockResolvedValue(
+      buildUser({ isEmailVerified: true }),
+    );
+    // Даже формально верный код не превращает confirm-email в беспарольный вход.
+    emailVerificationCodesService.verifyForUser.mockResolvedValue(true);
+
+    const verifiedUserError = await authService
+      .confirmEmail({
+        email: 'user@example.com',
+        code: '000000',
+      })
+      .catch((error: unknown) => error);
+
+    usersService.findByEmail.mockResolvedValue(null);
+    const missingAccountError = await authService
+      .confirmEmail({
+        email: 'missing@example.com',
+        code: '000000',
+      })
+      .catch((error: unknown) => error);
+
+    expect(verifiedUserError).toBeInstanceOf(BadRequestException);
+    expect((verifiedUserError as Error).message).toBe(
+      (missingAccountError as Error).message,
+    );
+    expect(refreshSessionsService.createForUser).not.toHaveBeenCalled();
+    expect(jwtService.sign).not.toHaveBeenCalled();
+  });
+
   it('requestPasswordReset creates password reset code for existing user', async () => {
     const user = buildUser();
 

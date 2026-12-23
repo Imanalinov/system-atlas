@@ -140,12 +140,10 @@ export class AuthService {
     const email = this.normalizeEmail(confirmEmailDto.email);
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) {
+    // Подтверждённый аккаунт входит только по паролю: сессия без проверки кода
+    // открыла бы его любому, кто знает email. Ответ не раскрывает, что аккаунт есть.
+    if (!user || user.isEmailVerified) {
       throw new BadRequestException('Invalid confirmation code');
-    }
-
-    if (user.isEmailVerified) {
-      return this.buildAuthResponse(user);
     }
 
     const isCodeValid = await this.emailVerificationCodesService.verifyForUser({

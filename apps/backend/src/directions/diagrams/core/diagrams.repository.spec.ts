@@ -1,4 +1,6 @@
 // Подмодуль diagrams: Проверяет security-фильтры Prisma-запросов диаграмм и публичный allowlist.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { projectAccessWhere } from '../../../core/projects/project-access';
 import { ProjectType } from '../../../../generated/prisma/enums';
@@ -204,5 +206,77 @@ describe('DiagramsRepository access contracts', () => {
         },
       },
     });
+  });
+});
+
+// updatedAt диаграммы — версия контента для optimistic lock: его двигают только правки автора.
+describe('DiagramsRepository content version', () => {
+  const update = jest.fn();
+  const updateMany = jest.fn();
+  const findFirst = jest.fn();
+  const deleteMany = jest.fn();
+  const transaction = {
+    diagram: { update, updateMany, findFirst },
+    diagramNode: { deleteMany },
+    diagramEdge: { deleteMany },
+  };
+  const repository = new DiagramsRepository({
+    ...transaction,
+    $transaction: jest.fn(async (callback) => callback(transaction)),
+  } as unknown as PrismaService);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    update.mockResolvedValue({});
+    updateMany.mockResolvedValue({ count: 1 });
+    findFirst.mockResolvedValue(null);
+  });
+
+  it('is not bumped implicitly by Prisma on every write', () => {
+    const schema = readFileSync(
+      resolve(__dirname, '../../../../prisma/models/diagrams.prisma'),
+      'utf8',
+    );
+    const diagramModel = /^model Diagram \{[\s\S]*?^\}/m.exec(schema)?.[0];
+    const updatedAtField = diagramModel
+      ?.split('\n')
+      .find((line) => /^\s*updatedAt\s/.test(line));
+
+    expect(updatedAtField).toContain('@default(now())');
+    expect(updatedAtField).not.toContain('@updatedAt');
+  });
+
+  it.each([
+    ['publish', () => repository.publish('diagram-id', 'public-id')],
+    ['unpublish', () => repository.unpublish('diagram-id')],
+    [
+      'publication settings',
+      () =>
+        repository.updatePublicationSettings('diagram-id', {
+          showTitle: false,
+        }),
+    ],
+  ])('stays unchanged after %s', async (_name, write) => {
+    await write();
+
+    expect(update.mock.calls[0][0].data).not.toHaveProperty('updatedAt');
+  });
+
+  it('stays unchanged after an anonymous view', async () => {
+    await repository.findPublishedByPublicId('public-id', true);
+
+    expect(updateMany.mock.calls[0][0].data).not.toHaveProperty('updatedAt');
+  });
+
+  it('moves forward on rename and content replacement', async () => {
+    await repository.rename('diagram-id', 'New name');
+    await repository.replaceContent('diagram-id', {
+      expectedUpdatedAt: new Date('2026-07-25T12:00:00.000Z'),
+      nodes: [],
+      edges: [],
+    });
+
+    expect(update.mock.calls[0][0].data.updatedAt).toBeInstanceOf(Date);
+    expect(updateMany.mock.calls[0][0].data.updatedAt).toBeInstanceOf(Date);
   });
 });

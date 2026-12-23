@@ -72,7 +72,7 @@ describe('boardClipboard', () => {
     const pasted = instantiateBoardClipboard(
       clipboard,
       { x: 32, y: 48 },
-      () => `new-${nextId++}`,
+      { createId: () => `new-${nextId++}` },
     );
 
     expect(pasted.nodes[0]).toMatchObject({
@@ -89,6 +89,78 @@ describe('boardClipboard', () => {
       source: 'new-1',
       target: 'new-2',
       data: { waypoints: [{ x: 272, y: 228 }] },
+    });
+  });
+
+  it('appends copied flow steps and points branches to the copies', () => {
+    const step = (
+      id: string,
+      flowOrder: number,
+      data: CanvasFlowEdge['data'] = {},
+    ): CanvasFlowEdge => ({
+      ...connection,
+      id,
+      data: { flowOrder, ...data },
+    });
+    const clipboard = createBoardClipboard(
+      [child('a', 40), child('b', 240)],
+      [
+        step('no', 5),
+        step('question', 2, {
+          flowQuestion: 'Approved?',
+          flowBranches: [
+            { id: 'branch-yes', label: 'Yes', targetEdgeId: 'yes' },
+            { id: 'branch-no', label: 'No', targetEdgeId: 'no' },
+          ],
+        }),
+        step('yes', 3),
+      ],
+      ['a', 'b'],
+    )!;
+    let nextId = 0;
+    const pasted = instantiateBoardClipboard(
+      clipboard,
+      { x: 0, y: 0 },
+      { lastFlowOrder: 7, createId: () => `new-${nextId++}` },
+    );
+    const [no, question, yes] = pasted.edges;
+
+    expect(question.data?.flowOrder).toBe(8);
+    expect(yes.data?.flowOrder).toBe(9);
+    expect(no.data?.flowOrder).toBe(10);
+    expect(
+      question.data?.flowBranches?.map((branch) => branch.targetEdgeId),
+    ).toEqual([yes.id, no.id]);
+    expect(
+      question.data?.flowBranches?.map((branch) => branch.id),
+    ).not.toContain('branch-yes');
+  });
+
+  it('drops a branch whose options were not copied', () => {
+    const pasted = instantiateBoardClipboard(
+      {
+        nodes: [child('a', 40), child('b', 240)],
+        edges: [
+          {
+            ...connection,
+            data: {
+              flowOrder: 1,
+              flowTitle: 'Check',
+              flowQuestion: 'Approved?',
+              flowBranches: [
+                { id: 'yes', label: 'Yes', targetEdgeId: 'outside-1' },
+                { id: 'no', label: 'No', targetEdgeId: 'outside-2' },
+              ],
+            },
+          },
+        ],
+      },
+      { x: 0, y: 0 },
+    );
+
+    expect(pasted.edges[0].data).toEqual({
+      flowOrder: 1,
+      flowTitle: 'Check',
     });
   });
 });

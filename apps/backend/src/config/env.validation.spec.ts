@@ -1,5 +1,9 @@
 // Проверяет обязательность SMTP-настроек только при включённой email-доставке.
-import { EmailDeliveryMode, validateEnv } from './env.validation';
+import {
+  EmailDeliveryMode,
+  NodeEnvironment,
+  validateEnv,
+} from './env.validation';
 
 const baseConfig = {
   DATABASE_URL: 'postgresql://user:password@localhost:5432/system_atlas',
@@ -10,6 +14,36 @@ describe('email environment validation', () => {
   it('allows local development with email delivery disabled', () => {
     expect(validateEnv(baseConfig)).toMatchObject({
       EMAIL_DELIVERY_MODE: EmailDeliveryMode.Disabled,
+    });
+  });
+
+  it.each([undefined, EmailDeliveryMode.Disabled])(
+    'rejects production with email delivery mode %s',
+    (mode) => {
+      expect(() =>
+        validateEnv({
+          ...baseConfig,
+          NODE_ENV: NodeEnvironment.Production,
+          ...(mode ? { EMAIL_DELIVERY_MODE: mode } : {}),
+        }),
+      ).toThrow('EMAIL_DELIVERY_MODE must be "smtp" in production');
+    },
+  );
+
+  it('accepts production with a complete SMTP configuration', () => {
+    expect(
+      validateEnv({
+        ...baseConfig,
+        NODE_ENV: NodeEnvironment.Production,
+        EMAIL_DELIVERY_MODE: EmailDeliveryMode.Smtp,
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'sender@example.com',
+        SMTP_PASSWORD: 'app-password',
+        EMAIL_FROM: 'System Atlas <sender@example.com>',
+      }),
+    ).toMatchObject({
+      NODE_ENV: NodeEnvironment.Production,
+      EMAIL_DELIVERY_MODE: EmailDeliveryMode.Smtp,
     });
   });
 

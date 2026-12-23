@@ -136,7 +136,11 @@ export class DiagramsRepository {
   rename(diagramId: string, name: string) {
     return this.prisma.diagram.update({
       where: { id: diagramId },
-      data: { name },
+      data: {
+        name,
+        // Имя входит в сохраняемый контент, поэтому переименование двигает его версию.
+        updatedAt: new Date(),
+      },
     });
   }
 

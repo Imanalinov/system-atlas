@@ -1,4 +1,4 @@
-// Подмодуль diagrams: Отвечает за хоткеи инструментов, clipboard/duplicate и undo/redo редактора.
+// Подмодуль diagrams: Отвечает за хоткеи инструментов, удаление, clipboard/duplicate и undo/redo редактора.
 
 import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
@@ -8,6 +8,7 @@ type EditorKeyboardActions = {
   copy: () => void;
   paste: () => void;
   duplicate: () => void;
+  deleteSelected: () => void;
   nudge: (delta: { x: number; y: number }) => boolean;
   endNudge: () => void;
 };
@@ -91,6 +92,17 @@ export function useEditorHotkeys(
       else if (key === 'f') setTool('frame');
     };
 
+    // Удаление идёт через действия доски, а не через встроенный delete React Flow: тот не знает
+    // о блокировках и пишет блок и его связи в историю отдельными шагами. Фаза bubble нужна,
+    // чтобы связь с точкой перегиба в фокусе успела перехватить клавишу и удалить только точку.
+    const onDeleteKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || isInputLikeTarget(event.target)) return;
+      event.preventDefault();
+      actionsRef.current.deleteSelected();
+    };
+
     const onKeyUp = (event: KeyboardEvent) => {
       if (!event.key.startsWith('Arrow')) return;
       pressedArrowKeys.delete(event.key);
@@ -106,10 +118,12 @@ export function useEditorHotkeys(
     // Capture нужен, чтобы custom nudge опередил встроенное arrow-перемещение React Flow,
     // не отключая остальные keyboard-a11y возможности библиотеки.
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onDeleteKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keydown', onDeleteKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       pressedArrowKeys.clear();

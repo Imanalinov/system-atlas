@@ -14,7 +14,10 @@ import {
   classifySaveIssue,
   type SaveIssue,
 } from '@/directions/diagrams/editor/lib/saveIssue';
-import type { DiagramMeta } from './useEditorData';
+import {
+  toDiagramMeta,
+  type DiagramMeta,
+} from '@/directions/diagrams/editor/lib/diagramMeta';
 
 const AUTOSAVE_DELAY_MS = 1_200;
 const RETRY_DELAYS_MS = [5_000, 15_000, 30_000] as const;
@@ -122,13 +125,8 @@ export function useEditorSave({
       }
 
       const nextMeta: DiagramMeta = {
-        id: saved.id,
+        ...toDiagramMeta(saved),
         projectId: saved.projectId ?? meta.projectId,
-        createdAt: saved.createdAt,
-        updatedAt: saved.updatedAt,
-        publicationStatus: saved.publicationStatus,
-        publicId: saved.publicId,
-        publishedAt: saved.publishedAt,
       };
       diagramMetaRef.current = nextMeta;
       setDiagramMeta(nextMeta);

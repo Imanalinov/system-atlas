@@ -55,6 +55,7 @@ import { TextNode } from '@/directions/diagrams/canvas/components/nodes/TextNode
 import { Toolbar } from '@/directions/diagrams/editor/components/Toolbar';
 import { useBoardActions } from '@/directions/diagrams/editor/hooks/useBoardActions';
 import { useEditorData } from '@/directions/diagrams/editor/hooks/useEditorData';
+import { applyPublication } from '@/directions/diagrams/editor/lib/diagramMeta';
 import { useEditorHotkeys } from '@/directions/diagrams/editor/hooks/useEditorHotkeys';
 import { useFlowPlayback } from '@/directions/diagrams/editor/hooks/useFlowPlayback';
 import { useEditorSave } from '@/directions/diagrams/editor/hooks/useEditorSave';
@@ -250,6 +251,7 @@ export function EditorPage() {
     copy: board.copySelected,
     paste: board.pasteClipboard,
     duplicate: board.duplicateSelected,
+    deleteSelected: board.deleteSelected,
     nudge: board.nudgeSelectedNodes,
     endNudge: board.endNudgeGesture,
   });
@@ -646,16 +648,8 @@ export function EditorPage() {
           open={isPublishOpen}
           onOpenChange={setIsPublishOpen}
           onPublicationChange={(publication) =>
-            setDiagramMeta({
-              ...diagramMeta,
-              publicationStatus: publication.publicationStatus,
-              publicId: publication.publicId,
-              publishedAt: publication.publishedAt,
-              publicShowTitle: publication.showTitle,
-              publicAllowPanZoom: publication.allowPanZoom,
-              viewCount: publication.viewCount,
-              lastViewedAt: publication.lastViewedAt,
-            })
+            // Updater, а не замыкание: пока шёл запрос, автосохранение могло обновить updatedAt.
+            setDiagramMeta((current) => applyPublication(current, publication))
           }
         />
       ) : null}
@@ -770,10 +764,10 @@ export function EditorPage() {
                       setTitle(renamed.name);
                       // Rename обновил updatedAt на сервере — обновляем optimistic-lock мету.
                       if (renamed.updatedAt) {
-                        setDiagramMeta({
-                          ...diagramMeta,
+                        setDiagramMeta((current) => ({
+                          ...current,
                           updatedAt: renamed.updatedAt,
-                        });
+                        }));
                       }
                     }}
                     onError={setError}

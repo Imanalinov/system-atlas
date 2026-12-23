@@ -147,5 +147,16 @@ export function validateEnv(config: Record<string, unknown>) {
     throw new Error(`Invalid environment configuration:\n${details}`);
   }
 
+  // Без доставки писем коды подтверждения и сброса пароля возвращаются в ответе API:
+  // это удобно локально, но в production открывает любой аккаунт по email.
+  if (
+    validated.NODE_ENV === NodeEnvironment.Production &&
+    validated.EMAIL_DELIVERY_MODE !== EmailDeliveryMode.Smtp
+  ) {
+    throw new Error(
+      'Invalid environment configuration:\nEMAIL_DELIVERY_MODE must be "smtp" in production',
+    );
+  }
+
   return validated;
 }

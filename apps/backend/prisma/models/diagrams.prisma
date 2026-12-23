@@ -20,7 +20,9 @@ model Diagram {
   edges              DiagramEdge[]
   layout             DiagramCanvasLayout?
   createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
+  // Версия контента для optimistic lock. Намеренно без @updatedAt: публикация и счётчик
+  // просмотров не должны вызывать конфликт сохранения. Правки контента задают её явно.
+  updatedAt          DateTime                 @default(now())
 
   @@index([projectId])
   @@schema("diagrams")

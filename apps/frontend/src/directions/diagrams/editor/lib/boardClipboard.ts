@@ -1,7 +1,8 @@
-// Подмодуль diagrams: Формирует и инстанцирует внутренний clipboard доски с remap UUID и subflow-структуры.
+// Подмодуль diagrams: Формирует и инстанцирует внутренний clipboard доски с remap UUID, subflow-структуры и шагов flow.
 
 import { newElementId } from '@/directions/diagrams/core/lib/id';
 import type {
+  CanvasEdgeData,
   CanvasFlowEdge,
   CanvasFlowNode,
 } from '@/directions/diagrams/core/model/editor';
@@ -86,10 +87,40 @@ export function createBoardClipboard(
     : null;
 }
 
+type InstantiateOptions = {
+  // Номер последнего шага flow на доске: копии шагов встают после него.
+  lastFlowOrder?: number;
+  createId?: () => string;
+};
+
+// Копия развилки ведёт на копии шагов. Если скопировано меньше двух вариантов, это уже не развилка.
+const remapFlowData = (
+  data: CanvasEdgeData,
+  flowOrder: number | undefined,
+  edgeIds: Map<string, string>,
+  createId: () => string,
+): CanvasEdgeData => {
+  const next = { ...data };
+  if (flowOrder !== undefined) next.flowOrder = flowOrder;
+  if (!next.flowBranches) return next;
+
+  const branches = next.flowBranches.flatMap((branch) => {
+    const targetEdgeId = edgeIds.get(branch.targetEdgeId);
+    return targetEdgeId ? [{ ...branch, id: createId(), targetEdgeId }] : [];
+  });
+  if (branches.length >= 2) {
+    next.flowBranches = branches;
+  } else {
+    delete next.flowQuestion;
+    delete next.flowBranches;
+  }
+  return next;
+};
+
 export function instantiateBoardClipboard(
   clipboard: BoardClipboard,
   offset: { x: number; y: number },
-  createId: () => string = newElementId,
+  { lastFlowOrder = 0, createId = newElementId }: InstantiateOptions = {},
 ): BoardClipboard {
   const nodeIds = new Map(
     clipboard.nodes.map((node) => [node.id, createId()]),
@@ -106,26 +137,45 @@ export function instantiateBoardClipboard(
       selected: true,
     } as CanvasFlowNode;
   });
-  const edges = clipboard.edges.map((edge) => ({
-    ...cloneEdgeData(edge),
-    id: createId(),
-    source: nodeIds.get(edge.source)!,
-    target: nodeIds.get(edge.target)!,
-    data: edge.data
-      ? {
-          ...structuredClone(edge.data),
-          ...(edge.data.waypoints
-            ? {
-                waypoints: edge.data.waypoints.map((point) => ({
-                  x: point.x + offset.x,
-                  y: point.y + offset.y,
-                })),
-              }
-            : {}),
-        }
-      : undefined,
-    selected: false,
-  })) as CanvasFlowEdge[];
+  const edgeIds = new Map(
+    clipboard.edges.map((edge) => [edge.id, createId()]),
+  );
+  const flowOrders = new Map(
+    clipboard.edges
+      .filter((edge) => typeof edge.data?.flowOrder === 'number')
+      .sort(
+        (left, right) =>
+          (left.data?.flowOrder ?? 0) - (right.data?.flowOrder ?? 0),
+      )
+      .map((edge, index) => [edge.id, lastFlowOrder + index + 1]),
+  );
+  const edges = clipboard.edges.map((edge) => {
+    const copy = cloneEdgeData(edge);
+    return {
+      ...copy,
+      id: edgeIds.get(edge.id)!,
+      source: nodeIds.get(edge.source)!,
+      target: nodeIds.get(edge.target)!,
+      data: copy.data
+        ? {
+            ...remapFlowData(
+              copy.data,
+              flowOrders.get(edge.id),
+              edgeIds,
+              createId,
+            ),
+            ...(copy.data.waypoints
+              ? {
+                  waypoints: copy.data.waypoints.map((point) => ({
+                    x: point.x + offset.x,
+                    y: point.y + offset.y,
+                  })),
+                }
+              : {}),
+          }
+        : undefined,
+    };
+  });
 
   return { nodes, edges };
 }

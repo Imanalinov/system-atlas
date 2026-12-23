@@ -38,6 +38,8 @@ const figmaNavigationDefaults = {
   selectionMode: SelectionMode.Partial,
   minZoom: 0.2,
   maxZoom: 3,
+  // Удаление — действие направления: встроенное не знает о правах, блокировках и истории.
+  deleteKeyCode: null,
 } satisfies Partial<ReactFlowProps>;
 
 export function AtlasCanvas<TNode extends Node = Node, TEdge extends Edge = Edge>({

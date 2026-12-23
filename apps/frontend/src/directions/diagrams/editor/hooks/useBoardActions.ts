@@ -38,9 +38,9 @@ import type {
 import {
   buildPlacedNode,
   cloneNode,
-  removeNodesPreservingFrameChildren,
   reparentNodeInFrames,
 } from '../lib/boardNodes';
+import { removeBoardElements } from '../lib/boardRemoval';
 import { useFlowActions } from './useFlowActions';
 import {
   createBoardClipboard,
@@ -73,28 +73,6 @@ import {
   patchNodeGeometry,
   type NodeGeometryPatch,
 } from '@/directions/diagrams/canvas/config/nodeGeometry';
-
-// При удалении шага очищает ведущие к нему варианты; развилка с одним вариантом перестаёт быть развилкой.
-const removeEdgesAndFlowReferences = (
-  current: CanvasFlowEdge[],
-  removedEdgeIds: Set<string>,
-) =>
-  current
-    .filter((edge) => !removedEdgeIds.has(edge.id))
-    .map((edge) => {
-      if (!edge.data?.flowBranches) return edge;
-      const remainingBranches = edge.data.flowBranches.filter(
-        (branch) => !removedEdgeIds.has(branch.targetEdgeId),
-      );
-      const data = { ...edge.data };
-      if (remainingBranches.length >= 2) {
-        data.flowBranches = remainingBranches;
-      } else {
-        delete data.flowQuestion;
-        delete data.flowBranches;
-      }
-      return { ...edge, data };
-    });
 
 export function useBoardActions(editable: boolean) {
   const flowActions = useFlowActions();
@@ -611,10 +589,20 @@ export function useBoardActions(editable: boolean) {
   };
 
   const insertClipboard = (clipboard: BoardClipboard, step: number) => {
-    const instance = instantiateBoardClipboard(clipboard, {
-      x: 32 * step,
-      y: 32 * step,
-    });
+    const instance = instantiateBoardClipboard(
+      clipboard,
+      {
+        x: 32 * step,
+        y: 32 * step,
+      },
+      {
+        // Копии шагов продолжают flow, а не дублируют номера исходных.
+        lastFlowOrder: Math.max(
+          0,
+          ...edges.map((edge) => edge.data?.flowOrder ?? 0),
+        ),
+      },
+    );
     const insertedIds = instance.nodes.map((node) => node.id);
     takeSnapshot();
     setNodes((current) => [
@@ -670,63 +658,23 @@ export function useBoardActions(editable: boolean) {
     nudgeGestureActiveRef.current = false;
   };
 
-  const deleteNodeById = (nodeId: string) => {
-    if (nodes.find((node) => node.id === nodeId)?.data.locked) return;
+  // Один снимок истории на всё удаление: undo возвращает блок вместе с его связями.
+  const deleteElements = (nodeIds: string[], edgeIds: string[]) => {
+    if (!editable) return;
+    const next = removeBoardElements({ nodes, edges }, { nodeIds, edgeIds });
+    if (!next) return;
+
     takeSnapshot();
-    setNodes((current) =>
-      removeNodesPreservingFrameChildren(current, new Set([nodeId])),
-    );
-    setEdges((current) => {
-      const removedEdgeIds = new Set(
-        current
-          .filter((edge) => edge.source === nodeId || edge.target === nodeId)
-          .map((edge) => edge.id),
-      );
-      return removeEdgesAndFlowReferences(current, removedEdgeIds);
-    });
+    setNodes(next.nodes);
+    setEdges(next.edges);
     clearSelection();
   };
 
-  const deleteEdgeById = (edgeId: string) => {
-    if (edges.find((edge) => edge.id === edgeId)?.data?.locked) return;
-    takeSnapshot();
-    setEdges((current) =>
-      removeEdgesAndFlowReferences(current, new Set([edgeId])),
-    );
-    clearSelection();
-  };
+  const deleteNodeById = (nodeId: string) => deleteElements([nodeId], []);
 
-  // Удаляет весь выбор: ноды + связи, привязанные к ним, + явно выбранные связи.
-  const deleteSelected = () => {
-    const nodeIds = new Set(
-      selectedNodeIds.filter(
-        (id) => !nodes.find((node) => node.id === id)?.data.locked,
-      ),
-    );
-    const edgeIds = new Set(
-      selectedEdgeIds.filter(
-        (id) => !edges.find((edge) => edge.id === id)?.data?.locked,
-      ),
-    );
-    if (nodeIds.size === 0 && edgeIds.size === 0) return;
+  const deleteEdgeById = (edgeId: string) => deleteElements([], [edgeId]);
 
-    takeSnapshot();
-    if (nodeIds.size > 0) {
-      setNodes((current) =>
-        removeNodesPreservingFrameChildren(current, nodeIds),
-      );
-    }
-    setEdges((current) => {
-      const removedEdgeIds = new Set(edgeIds);
-      current.forEach((edge) => {
-        if (nodeIds.has(edge.source) || nodeIds.has(edge.target)) {
-          removedEdgeIds.add(edge.id);
-        }
-      });
-      return removeEdgesAndFlowReferences(current, removedEdgeIds);
-    });
-    clearSelection();
-  };
+  const deleteSelected = () => deleteElements(selectedNodeIds, selectedEdgeIds);
 
   const beginPropertyEdit = (key: string) => {
     if (!editable || propertyEditSnapshotRef.current === key) {

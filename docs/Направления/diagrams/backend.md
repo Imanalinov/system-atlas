@@ -47,12 +47,15 @@ Security contract tests должны покрывать все роли, members
 - Project является контейнером направления и принадлежит workspace.
 - Invite tokens хранятся только как hash и имеют формат `invitationId.secret`. Accept требует authenticated user с совпадающим email.
 - Повторный invite атомарно заменяет предыдущий pending invite того же email; pending invite можно отозвать.
-- Текущий development-контракт может вернуть plaintext verification/reset code при отключённой email delivery, а invitation API пока возвращает `inviteToken`. Перед production нужно подключить доставку приглашений, запретить `EMAIL_DELIVERY_MODE=disabled` и исключить plaintext codes/tokens из JSON-ответов, сохранив нейтральные ответы относительно существования account.
+- Plaintext verification/reset code возвращается в ответе только при `EMAIL_DELIVERY_MODE=disabled`. Этот режим допустим для локальной разработки: с `NODE_ENV=production` backend не стартует без `EMAIL_DELIVERY_MODE=smtp`.
+- `confirm-email` завершает только регистрацию. Для уже подтверждённого account он отвечает той же ошибкой, что и на неверный код, и никогда не создаёт сессию: вход подтверждённого пользователя идёт через пароль.
+- Invitation API пока возвращает `inviteToken` создателю приглашения. Перед production нужно подключить доставку приглашений и убрать token из JSON-ответа.
 
 ## Diagrams
 
 - `Diagram` принадлежит `Project`; nodes, edges и canvas layout хранятся отдельно, а не одним JSON blob.
 - `PUT /diagrams/:id` полностью заменяет content в одной транзакции и требует `expectedUpdatedAt`. Несовпадение возвращает `409` без частичной записи.
+- `Diagram.updatedAt` — версия контента, а не время любой записи. Его двигают только замена content и rename; publish, unpublish, смена public id, настройки публикации и счётчик просмотров его не меняют, поэтому не вызывают конфликт сохранения. Новая запись, меняющая контент, обязана задать `updatedAt` явно.
 - Node/edge ids генерируются клиентом и сохраняются стабильно. Дубликаты и edges на отсутствующие nodes отклоняются `400`.
 - Лимит одной диаграммы — 500 nodes и 1000 edges; save ограничен 60 запросами в минуту на IP.
 - Rename использует лёгкий `PATCH`, delete каскадно удаляет content. Любое изменение диаграммы обновляет `Project.updatedAt` как время последней активности.

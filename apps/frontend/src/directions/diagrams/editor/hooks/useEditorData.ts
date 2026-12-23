@@ -17,22 +17,10 @@ import { getDiagramPatterns } from '@/directions/diagrams/patterns/api/patterns'
 import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';
 import { createBlankDiagram } from '@/directions/diagrams/core/model/blankDiagram';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
-import type { EditorDiagram } from '@/directions/diagrams/core/model/editor';
-
-export type DiagramMeta = Pick<
-  EditorDiagram,
-  | 'id'
-  | 'projectId'
-  | 'createdAt'
-  | 'updatedAt'
-  | 'publicationStatus'
-  | 'publicId'
-  | 'publishedAt'
-  | 'publicShowTitle'
-  | 'publicAllowPanZoom'
-  | 'viewCount'
-  | 'lastViewedAt'
->;
+import {
+  toDiagramMeta,
+  type DiagramMeta,
+} from '@/directions/diagrams/editor/lib/diagramMeta';
 
 export type AccessMeta = {
   workspaceName?: string;
@@ -147,15 +135,7 @@ export function useEditorData(diagramId: string | undefined) {
     syncedRef.current = syncKey;
     setEditable(canEdit);
     setTitle(diagram.title);
-    setDiagramMeta({
-      id: diagram.id,
-      projectId: diagram.projectId,
-      createdAt: diagram.createdAt,
-      updatedAt: diagram.updatedAt,
-      publicationStatus: diagram.publicationStatus,
-      publicId: diagram.publicId,
-      publishedAt: diagram.publishedAt,
-    });
+    setDiagramMeta(toDiagramMeta(diagram));
     replaceBoard(
       diagram.nodes,
       diagram.edges.map((edge) => ({

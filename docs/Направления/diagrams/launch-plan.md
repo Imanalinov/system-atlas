@@ -14,7 +14,7 @@
 
 ### Security
 
-- [ ] Подключить production email provider, настроить домен и проверить deliverability; запретить disabled email delivery и plaintext verification/reset/invite tokens в production API.
+- [ ] Подключить production email provider, настроить домен и проверить deliverability; доставлять приглашения письмом и убрать `inviteToken` из production API. Запуск production с отключённой доставкой и plaintext verification/reset codes уже запрещён.
 - [ ] Проверить cookie `SameSite`/`Secure` и trusted proxy hops на реальной схеме развёртывания.
 - [ ] Провести dependency audit и целевой security review publish/embed flow.
 - [ ] Повторно подтвердить cross-workspace IDOR, public allowlist, rate limits, CSP и security headers на production-конфигурации.
