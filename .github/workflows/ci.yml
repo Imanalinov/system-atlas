@@ -70,3 +70,43 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Install Chromium for E2E
+        run: pnpm --filter system-atlas-frontend exec playwright install --with-deps chromium
+
+      - name: Test the main scenario in a browser
+        run: pnpm --filter system-atlas-frontend test:e2e
+
+      - name: Upload the E2E report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            apps/frontend/node_modules/.e2e/report
+            apps/frontend/node_modules/.e2e/results
+          retention-days: 7
+
+  # Первое, что запускает посетитель репозитория, должно подниматься с нуля одной командой.
+  demo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start the demo
+        run: make demo
+
+      - name: Open the app and the published diagram
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 10 --retry-delay 2 --retry-all-errors \
+            http://localhost:8088/
+          curl --fail --silent --show-error \
+            http://localhost:8088/api/v1/public/diagrams/demo-card-payment-flow-00000000000000000000 \
+            | grep --quiet 'Card payment flow'
+
+      - name: Show the logs
+        if: ${{ failure() }}
+        run: docker compose -f docker-compose.demo.yml logs

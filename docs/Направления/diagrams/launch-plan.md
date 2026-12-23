@@ -39,10 +39,10 @@
 
 ### CI/CD
 
-GitHub Actions уже запускает contracts check, backend/frontend lint, tests и build для push и pull request. Backend дополнительно проверяется с настоящей PostgreSQL: вся цепочка миграций применяется к чистой базе, затем выполняются `*.db-spec.ts`.
+GitHub Actions уже запускает contracts check, backend/frontend lint, tests и build для push и pull request. Backend дополнительно проверяется с настоящей PostgreSQL: вся цепочка миграций применяется к чистой базе, затем выполняются `*.db-spec.ts`. После сборки Playwright проходит главный сценарий в браузере; отчёт и trace сохраняются в artifacts, если тест упал. Отдельная job поднимает demo с нуля и проверяет публичную схему.
 
 - [ ] Добавить проверку, что Prisma schema не расходится с миграциями.
-- [ ] Добавить E2E: register → create → edit → autosave → publish → public link → iframe → update → unpublish.
+- [x] Добавить E2E: register → create → edit → autosave → publish → public link → iframe → update → unpublish.
 - [ ] Выполнять staging smoke test перед production deployment.
 
 ### Known technical debt
@@ -51,8 +51,7 @@ GitHub Actions уже запускает contracts check, backend/frontend lint,
 
 - Swagger UI включён без production environment gate;
 - backend Docker runtime запускается без отдельного non-root user;
-- preview хранится как data URL в PostgreSQL;
-- `AuthService` и `BlockPresetsService` совмещают несколько use cases.
+- preview хранится как data URL в PostgreSQL.
 
 ## P1 — public beta
 

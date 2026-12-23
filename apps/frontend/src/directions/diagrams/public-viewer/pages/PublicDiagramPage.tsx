@@ -143,6 +143,8 @@ export function PublicDiagramPage() {
             fitView
             fitViewOptions={{ padding: 0.18 }}
             defaultEdgeOptions={{ zIndex: EDGE_Z_INDEX }}
+            // Справа внизу стоит плашка System Atlas: подпись React Flow не должна под ней прятаться.
+            attributionPosition="bottom-left"
           />
           <a
             href="/"

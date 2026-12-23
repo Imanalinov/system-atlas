@@ -9,10 +9,10 @@ import {
   WorkspaceDefaultProjectAccess,
   WorkspaceRole,
 } from '../../../generated/prisma/enums';
-
-const LOCAL_MIGRATION_CONFIRMATION = 'access-fixtures';
-const LOCAL_DATABASE_HOSTS = new Set(['127.0.0.1', 'localhost', 'postgres']);
-const FIXTURE_PASSWORD = 'Atlas123!';
+import {
+  LOCAL_ACCOUNT_PASSWORD,
+  requireLocalDatabase,
+} from '../local-database';
 
 const ids = {
   mainWorkspace: '019f9b00-0000-7000-8000-000000000001',
@@ -70,35 +70,7 @@ const fixtureUsers = [
 
 type FixtureUserKey = (typeof fixtureUsers)[number]['key'];
 
-const requireLocalDatabase = () => {
-  if (process.env.NODE_ENV !== 'development') {
-    throw new Error('Local access fixtures require NODE_ENV=development.');
-  }
-
-  if (process.env.LOCAL_DATA_MIGRATION !== LOCAL_MIGRATION_CONFIRMATION) {
-    throw new Error(
-      `Set LOCAL_DATA_MIGRATION=${LOCAL_MIGRATION_CONFIRMATION} explicitly.`,
-    );
-  }
-
-  const databaseUrl = process.env.DATABASE_URL;
-
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL is required.');
-  }
-
-  const databaseHost = new URL(databaseUrl).hostname;
-
-  if (!LOCAL_DATABASE_HOSTS.has(databaseHost)) {
-    throw new Error(
-      `Refusing to seed non-local database host "${databaseHost}".`,
-    );
-  }
-
-  return databaseUrl;
-};
-
-const databaseUrl = requireLocalDatabase();
+const databaseUrl = requireLocalDatabase('access-fixtures');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
     connectionString: databaseUrl,
@@ -106,7 +78,7 @@ const prisma = new PrismaClient({
 });
 
 const main = async () => {
-  const passwordHash = await bcrypt.hash(FIXTURE_PASSWORD, 12);
+  const passwordHash = await bcrypt.hash(LOCAL_ACCOUNT_PASSWORD, 12);
 
   await prisma.$transaction(
     async (transaction) => {
@@ -431,7 +403,7 @@ const main = async () => {
   );
 
   console.info('Local access fixtures migrated successfully.');
-  console.info(`Accounts use password: ${FIXTURE_PASSWORD}`);
+  console.info(`Accounts use password: ${LOCAL_ACCOUNT_PASSWORD}`);
 };
 
 main()

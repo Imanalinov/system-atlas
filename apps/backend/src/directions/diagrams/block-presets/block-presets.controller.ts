@@ -25,6 +25,7 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RequestUser } from '../../../auth/types/request-user.type';
 import { UuidV7Param } from '../../../common/http/uuid-v7-param.decorator';
+import { BlockPresetFavoritesService } from './block-preset-favorites.service';
 import { BlockPresetsService } from './block-presets.service';
 import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
 import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
@@ -43,7 +44,10 @@ type AuthenticatedRequest = Request & {
 @ApiForbiddenResponse({ description: 'Insufficient workspace role' })
 @ApiNotFoundResponse({ description: 'Workspace or block preset not found' })
 export class BlockPresetsController {
-  constructor(private readonly blockPresetsService: BlockPresetsService) {}
+  constructor(
+    private readonly blockPresetsService: BlockPresetsService,
+    private readonly blockPresetFavoritesService: BlockPresetFavoritesService,
+  ) {}
 
   @Get('workspaces/:workspaceId/block-presets')
   @ApiOperation({ summary: 'List system and workspace block presets' })
@@ -130,7 +134,7 @@ export class BlockPresetsController {
     @UuidV7Param('presetId') presetId: string,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.blockPresetsService.addFavorite(
+    return this.blockPresetFavoritesService.add(
       workspaceId,
       presetId,
       request.user.id,
@@ -146,7 +150,7 @@ export class BlockPresetsController {
     @UuidV7Param('presetId') presetId: string,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.blockPresetsService.removeFavorite(
+    return this.blockPresetFavoritesService.remove(
       workspaceId,
       presetId,
       request.user.id,

@@ -5,9 +5,14 @@ import {
   THROTTLER_TTL,
 } from '@nestjs/throttler/dist/throttler.constants';
 import { Response } from 'express';
-import { EnvironmentVariables, NodeEnvironment } from '../config/env.validation';
+import {
+  EnvironmentVariables,
+  NodeEnvironment,
+} from '../config/env.validation';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { PasswordResetService } from './password-reset.service';
+import { RegistrationService } from './registration.service';
 
 describe('AuthController security contract', () => {
   const refreshTokenExpiresAt = new Date(Date.now() + 60_000);
@@ -27,6 +32,8 @@ describe('AuthController security contract', () => {
 
     return new AuthController(
       authService as unknown as AuthService,
+      {} as RegistrationService,
+      {} as PasswordResetService,
       configService as unknown as ConfigService<EnvironmentVariables, true>,
     );
   };

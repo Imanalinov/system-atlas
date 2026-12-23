@@ -1,7 +1,7 @@
 {
   "name": "system-atlas-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "System Atlas REST API",
   "main": "dist/src/main.js",
   "scripts": {
     "build": "prisma generate && nest build",
@@ -22,7 +22,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@nestjs/common": "^11.2.15",

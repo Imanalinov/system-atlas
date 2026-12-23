@@ -71,11 +71,13 @@ Security contract tests должны покрывать все роли, members
 - System presets/categories глобальны и read-only; workspace variants ограничены workspace.
 - Preset хранит identity и field schema. Все node field values необязательны, но заполненные значения валидируются по типу.
 - Удаление workspace preset не удаляет nodes: `presetId` становится `null`, denormalized данные остаются.
+- Каталог, избранное и проверка значений полей разделены: `BlockPresetsService`, `BlockPresetFavoritesService` и `BlockPresetFieldsValidator`. Наружу модуль отдаёт только валидатор, его использует сохранение диаграммы.
 - Favorites принадлежат user и синхронизируются между устройствами.
 - Patterns — versioned read-only data, возвращающие payload nodes/edges без записи в БД. Клиент вставляет независимую копию.
 
 ## Auth и безопасность
 
+- Сценарии auth разделены по сервисам: `AuthService` — вход и сессия, `RegistrationService` — регистрация и подтверждение email, `PasswordResetService` — сброс пароля. Выпуск токенов и отправка кодов вынесены в общие `AuthTokensService` и `VerificationCodeSenderService`.
 - Access JWT короткоживущий; refresh token хранится только в `httpOnly` cookie и ротируется атомарно. Replay отзывает token family.
 - Verification/reset codes и tokens хранятся в hash-виде, имеют TTL и погашаются атомарно. Password reset отзывает активные sessions.
 - Auth-ответы нейтральны к существованию account; login с неизвестным email тоже выполняет bcrypt-сравнение, поэтому не отличается по времени. Для запросов reset и resend одинаковое время ответа пока не гарантируется. Пароли ограничены по длине до bcrypt.
@@ -99,4 +101,6 @@ Security contract tests должны покрывать все роли, members
 - Production должна использовать миграции, backups с проверенным восстановлением, централизованные logs/errors, monitoring, graceful shutdown и rollback procedure.
 - `src/app.setup.ts` — единая HTTP-настройка (proxy, CORS, parsers, validation, prefix) для production и тестов с базой.
 - `pnpm --filter system-atlas-backend test:db` поднимает приложение с настоящей PostgreSQL из `TEST_DATABASE_URL`. Имя базы обязано заканчиваться на `_test`, миграции применяются заранее. Каждый сценарий создаёт свои данные через API, сидеры не нужны. Ограничения базы, optimistic lock и границы доступа проверяются здесь, а не только моками.
+- `docker-compose.demo.yml` поднимает demo на `localhost:8088`: собранные приложения за одним Caddy, отдельная база и workspace «Acme Payments» с тремя ролями. Данные создаются один раз и переживают перезапуск. Demo принимает соединения только с этого компьютера: пароли известны, отправка писем выключена.
+- Локальные данные с известным паролем (`prisma/local-data-migrations`) запускаются только при `NODE_ENV=development`, явном `LOCAL_DATA_MIGRATION` и локальном адресе базы. Общая проверка — `local-database.ts`.
 - Текущие незавершённые production gates перечислены в [launch-plan.md](launch-plan.md).

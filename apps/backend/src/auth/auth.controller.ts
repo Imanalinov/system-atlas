@@ -27,7 +27,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
-import { EnvironmentVariables, NodeEnvironment } from '../config/env.validation';
+import {
+  EnvironmentVariables,
+  NodeEnvironment,
+} from '../config/env.validation';
 import { AuthService } from './auth.service';
 import {
   AuthSuccessResponseDto,
@@ -44,6 +47,8 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResendConfirmationCodeDto } from './dto/resend-confirmation-code.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PasswordResetService } from './password-reset.service';
+import { RegistrationService } from './registration.service';
 import {
   AuthResponse,
   AuthResponseWithRefreshToken,
@@ -75,6 +80,8 @@ export class AuthController {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly registrationService: RegistrationService,
+    private readonly passwordResetService: PasswordResetService,
     configService: ConfigService<EnvironmentVariables, true>,
   ) {
     this.useSecureCookies =
@@ -88,7 +95,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Register user and send email confirmation code' })
   @ApiAcceptedResponse({ type: VerificationSentResponseDto })
   register(@Body() registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
+    return this.registrationService.register(registerDto);
   }
 
   @Post('login')
@@ -121,7 +128,8 @@ export class AuthController {
     @Body() confirmEmailDto: ConfirmEmailDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const authResponse = await this.authService.confirmEmail(confirmEmailDto);
+    const authResponse =
+      await this.registrationService.confirmEmail(confirmEmailDto);
 
     return this.withRefreshCookie(response, authResponse);
   }
@@ -134,7 +142,9 @@ export class AuthController {
   resendConfirmationCode(
     @Body() resendConfirmationCodeDto: ResendConfirmationCodeDto,
   ) {
-    return this.authService.resendConfirmationCode(resendConfirmationCodeDto);
+    return this.registrationService.resendConfirmationCode(
+      resendConfirmationCodeDto,
+    );
   }
 
   @Post('request-password-reset')
@@ -145,7 +155,9 @@ export class AuthController {
   requestPasswordReset(
     @Body() requestPasswordResetDto: RequestPasswordResetDto,
   ) {
-    return this.authService.requestPasswordReset(requestPasswordResetDto);
+    return this.passwordResetService.requestPasswordReset(
+      requestPasswordResetDto,
+    );
   }
 
   @Post('reset-password')
@@ -153,7 +165,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Reset password by password reset code' })
   @ApiOkResponse({ type: PasswordResetCompletedResponseDto })
   resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
-    return this.authService.resetPassword(resetPasswordDto);
+    return this.passwordResetService.resetPassword(resetPasswordDto);
   }
 
   @Post('refresh')
@@ -200,8 +212,7 @@ export class AuthController {
   private withRefreshCookie(
     response: Response,
     authResponse:
-      | AuthResponseWithRefreshToken
-      | EmailVerificationRequiredResponse,
+      AuthResponseWithRefreshToken | EmailVerificationRequiredResponse,
   ) {
     if (!('refreshToken' in authResponse)) {
       return authResponse;

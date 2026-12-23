@@ -8,7 +8,7 @@ import {
 import { ProjectType, WorkspaceRole } from '../../../../generated/prisma/enums';
 import { ProjectsService } from '../../../core/projects/projects.service';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
-import { BlockPresetsService } from '../block-presets/block-presets.service';
+import { BlockPresetFieldsValidator } from '../block-presets/block-preset-fields.validator';
 import { DiagramsRepository } from './diagrams.repository';
 import { DiagramsService } from './diagrams.service';
 
@@ -64,8 +64,8 @@ describe('DiagramsService', () => {
   let projectsService: jest.Mocked<
     Pick<ProjectsService, 'assertAccess' | 'assertAction' | 'touch'>
   >;
-  let blockPresetsService: jest.Mocked<
-    Pick<BlockPresetsService, 'validateNodeFields'>
+  let blockPresetFieldsValidator: jest.Mocked<
+    Pick<BlockPresetFieldsValidator, 'validateNodeFields'>
   >;
   let workspacesService: jest.Mocked<
     Pick<WorkspacesService, 'assertMembership'>
@@ -113,7 +113,7 @@ describe('DiagramsService', () => {
     projectsService.assertAction.mockResolvedValue({
       type: ProjectType.DIAGRAM,
     } as never);
-    blockPresetsService = {
+    blockPresetFieldsValidator = {
       validateNodeFields: jest.fn(),
     };
     workspacesService = {
@@ -124,7 +124,7 @@ describe('DiagramsService', () => {
       repository as unknown as DiagramsRepository,
       projectsService as unknown as ProjectsService,
       workspacesService as unknown as WorkspacesService,
-      blockPresetsService as unknown as BlockPresetsService,
+      blockPresetFieldsValidator as unknown as BlockPresetFieldsValidator,
     );
   });
 
@@ -240,10 +240,9 @@ describe('DiagramsService', () => {
         service.replaceContent('diagram-id', baseUpdateDto as never, 'user-id'),
       ).resolves.toEqual({ id: 'diagram-id' });
 
-      expect(blockPresetsService.validateNodeFields).toHaveBeenCalledWith(
-        'workspace-id',
-        expect.any(Array),
-      );
+      expect(
+        blockPresetFieldsValidator.validateNodeFields,
+      ).toHaveBeenCalledWith('workspace-id', expect.any(Array));
       expect(repository.replaceContent).toHaveBeenCalledWith(
         'diagram-id',
         expect.objectContaining({

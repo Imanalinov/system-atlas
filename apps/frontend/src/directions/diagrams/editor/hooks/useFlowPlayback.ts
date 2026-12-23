@@ -56,18 +56,14 @@ export function useFlowPlayback(edges: CanvasFlowEdge[]) {
 
   const selectStep = useCallback(
     (edgeId: string) => {
-      setState((current) =>
-        selectFlowPlaybackStep(current, steps, edgeId),
-      );
+      setState((current) => selectFlowPlaybackStep(current, steps, edgeId));
     },
     [steps],
   );
 
   const chooseBranch = useCallback(
     (targetEdgeId: string) => {
-      setState((current) =>
-        chooseFlowBranch(current, steps, targetEdgeId),
-      );
+      setState((current) => chooseFlowBranch(current, steps, targetEdgeId));
     },
     [steps],
   );
@@ -75,8 +71,7 @@ export function useFlowPlayback(edges: CanvasFlowEdge[]) {
   const activeStepIndex = steps.findIndex(
     (step) => step.id === state.activeEdgeId,
   );
-  const activeStep =
-    activeStepIndex >= 0 ? steps[activeStepIndex] : undefined;
+  const activeStep = activeStepIndex >= 0 ? steps[activeStepIndex] : undefined;
   const branchChoices = useMemo(
     () =>
       state.status === 'awaiting-choice'
@@ -98,3 +93,5 @@ export function useFlowPlayback(edges: CanvasFlowEdge[]) {
     chooseBranch,
   };
 }
+
+export type FlowPlayback = ReturnType<typeof useFlowPlayback>;

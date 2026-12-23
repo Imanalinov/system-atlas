@@ -210,3 +210,5 @@ export function useEditorData(diagramId: string | undefined) {
     },
   };
 }
+
+export type EditorData = ReturnType<typeof useEditorData>;

@@ -11,7 +11,7 @@ import { ProjectType } from '../../../../generated/prisma/enums';
 import { canPerform } from '../../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../../core/projects/projects.service';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
-import { BlockPresetsService } from '../block-presets/block-presets.service';
+import { BlockPresetFieldsValidator } from '../block-presets/block-preset-fields.validator';
 import { DiagramsRepository } from './diagrams.repository';
 import { CreateDiagramDto } from './dto/create-diagram.dto';
 import { UpdateDiagramDto } from './dto/update-diagram.dto';
@@ -22,7 +22,7 @@ export class DiagramsService {
     private readonly diagramsRepository: DiagramsRepository,
     private readonly projectsService: ProjectsService,
     private readonly workspacesService: WorkspacesService,
-    private readonly blockPresetsService: BlockPresetsService,
+    private readonly blockPresetFieldsValidator: BlockPresetFieldsValidator,
   ) {}
 
   async create(
@@ -59,7 +59,7 @@ export class DiagramsService {
     this.assertContentIntegrity(updateDiagramDto);
 
     // Значения кастомных полей нод проверяем против схемы пресетов workspace проекта.
-    await this.blockPresetsService.validateNodeFields(
+    await this.blockPresetFieldsValidator.validateNodeFields(
       access.workspaceId,
       updateDiagramDto.nodes.map((node) => ({
         presetId: node.presetId,

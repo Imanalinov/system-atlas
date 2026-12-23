@@ -15,6 +15,15 @@
 - Backend остаётся источником истины по permissions и публичности; frontend-гейты нужны только для UX.
 - Frontend `core` и `diagrams` остаются частями одного application и deployment; решение и критерии будущего физического разделения зафиксированы в [обзоре](README.md#архитектурное-решение-core-и-diagrams).
 
+## Устройство редактора
+
+- `editor/pages/EditorPage` только собирает экран: данные, действия доски, сохранение и диалоги. Области экрана — `EditorSidebar`, `EditorCanvas` и `PropertiesPanel`.
+- `useBoardActions` — единая точка действий над доской. Внутри она собрана из хуков по областям: выбор, связи, ноды, раскладка, слои, буфер обмена и flow. Новое действие добавляется в хук своей области, компоненты не меняют store напрямую.
+- `useCanvasElements` строит производный слой рендера (порядок слоёв, цвет маркеров, подсветка шага flow); каноническая модель доски при этом не меняется.
+- Панель свойств состоит из разделов `components/properties/*`, по одному на тип элемента.
+- `LabeledEdge` только рисует связь: форма, подпись и точки перегиба живут в соседних хуках `useEdgeGeometry`, `useEdgeLabel` и `useEdgeWaypoints`.
+- DTO-маппинг разделён на чтение (`diagramReader`), запись (`diagramWriter`) и проверку metadata (`diagramMetadataParsers`); общая точка входа — `diagramMapper`.
+
 ## API и runtime
 
 - Типы request/response генерируются из сохранённого OpenAPI-контракта. После изменения backend DTO или controller нужно запускать `pnpm contracts:generate`; `pnpm contracts:check` проверяет рассинхронизацию.
@@ -89,9 +98,12 @@
 - Public viewer использует тот же canvas в read-only режиме, не содержит editor controls и приватных workspace/project данных.
 - App запрещает embedding по умолчанию; public route получает отдельную CSP `frame-ancestors`.
 - Просмотры считаются агрегированно; preview автора не увеличивает аналитику.
+- Плашка System Atlas стоит справа внизу, подпись React Flow — слева: по правилам библиотеки её нельзя скрывать без подписки.
 
 ## Проверка и future scope
 
 - Изменённая логика editor store, geometry, permissions UX и route composition должна сопровождаться релевантными тестами.
+- E2E в `apps/frontend/e2e` (Playwright, Chromium) проверяют собранное приложение с настоящими backend и PostgreSQL: главный сценарий от регистрации до unpublish, правки на canvas, конфликт двух вкладок и доступ к проектам. Запуск описан в [README репозитория](../../../README.md#e2e).
+- Каждый E2E-сценарий сам создаёт пользователя и данные через интерфейс, поэтому сидеры не нужны, а тесты идут параллельно. Уникальный `X-Forwarded-For` на тест разводит лимиты запросов, не отключая их.
 - Launch-проверки перечислены в [launch-plan.md](launch-plan.md).
 - После MVP подтверждены group/ungroup, экспорт PNG/SVG/PDF/clipboard и выбранной области, расширенный routing и публичный flow presentation.

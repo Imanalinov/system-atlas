@@ -137,6 +137,8 @@ pnpm dev:backend
 pnpm build
 pnpm lint
 pnpm test
+pnpm test:e2e
+make demo
 ```
 
 ## Документирование модулей

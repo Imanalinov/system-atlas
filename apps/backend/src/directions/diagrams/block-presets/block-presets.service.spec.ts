@@ -10,16 +10,12 @@ describe('BlockPresetsService', () => {
   let repository: jest.Mocked<
     Pick<
       BlockPresetsRepository,
-      | 'findManyForWorkspace'
       | 'findManyForWorkspaceWithFavorites'
       | 'findByIdForWorkspace'
-      | 'findVisibleInWorkspace'
       | 'listWorkspaceKeys'
       | 'create'
       | 'update'
       | 'delete'
-      | 'addFavorite'
-      | 'removeFavorite'
       | 'findCategoriesForWorkspace'
     >
   >;
@@ -29,16 +25,12 @@ describe('BlockPresetsService', () => {
 
   beforeEach(() => {
     repository = {
-      findManyForWorkspace: jest.fn(),
       findManyForWorkspaceWithFavorites: jest.fn(),
       findByIdForWorkspace: jest.fn(),
-      findVisibleInWorkspace: jest.fn(),
       listWorkspaceKeys: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
-      addFavorite: jest.fn(),
-      removeFavorite: jest.fn(),
       findCategoriesForWorkspace: jest.fn(),
     };
     workspacesService = {
@@ -150,37 +142,6 @@ describe('BlockPresetsService', () => {
     expect(repository.delete).toHaveBeenCalledWith('preset-id');
   });
 
-  it('favorites only a preset visible in the checked workspace', async () => {
-    repository.findVisibleInWorkspace.mockResolvedValue({
-      id: 'preset-id',
-    } as never);
-
-    await service.addFavorite('workspace-id', 'preset-id', 'user-id');
-
-    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
-      'workspace-id',
-      'user-id',
-    );
-    expect(repository.findVisibleInWorkspace).toHaveBeenCalledWith(
-      'preset-id',
-      'workspace-id',
-    );
-    expect(repository.addFavorite).toHaveBeenCalledWith('user-id', 'preset-id');
-  });
-
-  it('checks workspace membership before removing a favorite', async () => {
-    await service.removeFavorite('workspace-id', 'preset-id', 'user-id');
-
-    expect(workspacesService.assertMembership).toHaveBeenCalledWith(
-      'workspace-id',
-      'user-id',
-    );
-    expect(repository.removeFavorite).toHaveBeenCalledWith(
-      'user-id',
-      'preset-id',
-    );
-  });
-
   it('checks workspace membership before listing categories', async () => {
     repository.findCategoriesForWorkspace.mockResolvedValue([] as never);
 
@@ -190,79 +151,5 @@ describe('BlockPresetsService', () => {
       'workspace-id',
       'user-id',
     );
-  });
-
-  describe('validateNodeFields', () => {
-    const presetWithFields = {
-      id: 'preset-id',
-      fields: [
-        {
-          key: 'owner',
-          label: 'Owner',
-          type: BlockFieldType.TEXT,
-          options: null,
-        },
-        {
-          key: 'region',
-          label: 'Region',
-          type: BlockFieldType.SELECT,
-          options: ['EU', 'US'],
-        },
-      ],
-    };
-
-    it('skips loading presets when no node references a preset', async () => {
-      await service.validateNodeFields('workspace-id', [
-        { presetId: null, fields: {} },
-      ]);
-
-      expect(repository.findManyForWorkspace).not.toHaveBeenCalled();
-    });
-
-    it('rejects an unknown preset reference', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([] as never);
-
-      await expect(
-        service.validateNodeFields('workspace-id', [
-          { presetId: 'missing', fields: {} },
-        ]),
-      ).rejects.toThrow(/Unknown or inaccessible block preset/);
-    });
-
-    it('allows empty field values', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([
-        presetWithFields,
-      ] as never);
-
-      await expect(
-        service.validateNodeFields('workspace-id', [
-          { presetId: 'preset-id', fields: { region: 'EU' } },
-        ]),
-      ).resolves.toBeUndefined();
-    });
-
-    it('rejects a SELECT value outside options', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([
-        presetWithFields,
-      ] as never);
-
-      await expect(
-        service.validateNodeFields('workspace-id', [
-          { presetId: 'preset-id', fields: { owner: 'Team', region: 'APAC' } },
-        ]),
-      ).rejects.toThrow(/"Region" must be one of/);
-    });
-
-    it('passes valid node field values', async () => {
-      repository.findManyForWorkspace.mockResolvedValue([
-        presetWithFields,
-      ] as never);
-
-      await expect(
-        service.validateNodeFields('workspace-id', [
-          { presetId: 'preset-id', fields: { owner: 'Team', region: 'US' } },
-        ]),
-      ).resolves.toBeUndefined();
-    });
   });
 });

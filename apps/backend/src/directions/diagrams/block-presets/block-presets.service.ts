@@ -1,17 +1,9 @@
-// Отвечает за бизнес-операции с пресетами блоков и проверку доступа через workspace.
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { BlockFieldType } from '../../../../generated/prisma/enums';
+// Отвечает за каталог пресетов блоков: чтение и изменение с проверкой доступа через workspace.
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { WorkspacesService } from '../../../core/workspaces/workspaces.service';
+import { buildPresetFields } from './block-preset-fields.util';
 import { buildUniqueKey } from './block-preset-key.util';
-import {
-  BlockPresetFieldInput,
-  BlockPresetsRepository,
-} from './block-presets.repository';
-import { BlockPresetFieldDto } from './dto/block-preset-field.dto';
+import { BlockPresetsRepository } from './block-presets.repository';
 import { CreateBlockPresetDto } from './dto/create-block-preset.dto';
 import { UpdateBlockPresetDto } from './dto/update-block-preset.dto';
 
@@ -29,27 +21,6 @@ export class BlockPresetsService {
       workspaceId,
       userId,
     );
-  }
-
-  // Помечает пресет избранным для текущего пользователя (per-user, идемпотентно).
-  async addFavorite(workspaceId: string, presetId: string, userId: string) {
-    await this.workspacesService.assertMembership(workspaceId, userId);
-
-    const preset = await this.blockPresetsRepository.findVisibleInWorkspace(
-      presetId,
-      workspaceId,
-    );
-    if (!preset) {
-      throw new NotFoundException('Block preset not found');
-    }
-
-    await this.blockPresetsRepository.addFavorite(userId, presetId);
-  }
-
-  async removeFavorite(workspaceId: string, presetId: string, userId: string) {
-    await this.workspacesService.assertMembership(workspaceId, userId);
-
-    await this.blockPresetsRepository.removeFavorite(userId, presetId);
   }
 
   async findCategoriesForWorkspace(workspaceId: string, userId: string) {
@@ -88,7 +59,7 @@ export class BlockPresetsService {
       icon: createBlockPresetDto.icon.trim(),
       accent: createBlockPresetDto.accent?.trim(),
       createdById: userId,
-      fields: this.buildFields(createBlockPresetDto.fields),
+      fields: buildPresetFields(createBlockPresetDto.fields),
     });
   }
 
@@ -124,7 +95,7 @@ export class BlockPresetsService {
           ? undefined
           : updateBlockPresetDto.categoryId,
       fields: updateBlockPresetDto.fields
-        ? this.buildFields(updateBlockPresetDto.fields)
+        ? buildPresetFields(updateBlockPresetDto.fields)
         : undefined,
     });
   }
@@ -139,88 +110,6 @@ export class BlockPresetsService {
     await this.assertWorkspacePreset(presetId, workspaceId);
 
     await this.blockPresetsRepository.delete(presetId);
-  }
-
-  // Проверяет значения кастомных полей нод против схемы их пресетов (на сохранении диаграммы).
-  async validateNodeFields(
-    workspaceId: string,
-    nodes: Array<{
-      presetId?: string | null;
-      fields?: Record<string, unknown> | null;
-    }>,
-  ) {
-    const hasPreset = nodes.some((node) => node.presetId);
-    if (!hasPreset) {
-      return;
-    }
-
-    const presets =
-      await this.blockPresetsRepository.findManyForWorkspace(workspaceId);
-    const presetById = new Map(presets.map((preset) => [preset.id, preset]));
-
-    for (const node of nodes) {
-      if (!node.presetId) {
-        continue;
-      }
-
-      const preset = presetById.get(node.presetId);
-      if (!preset) {
-        throw new BadRequestException(
-          `Unknown or inaccessible block preset: ${node.presetId}`,
-        );
-      }
-
-      const values = node.fields ?? {};
-      for (const field of preset.fields) {
-        const value = values[field.key];
-        const isEmpty =
-          value === undefined ||
-          value === null ||
-          (typeof value === 'string' && value.trim() === '');
-
-        if (!isEmpty) {
-          this.assertFieldValueType(
-            field.label,
-            field.type,
-            field.options,
-            value,
-          );
-        }
-      }
-    }
-  }
-
-  private assertFieldValueType(
-    label: string,
-    type: BlockFieldType,
-    options: unknown,
-    value: unknown,
-  ) {
-    switch (type) {
-      case BlockFieldType.NUMBER:
-        if (typeof value !== 'number' || !Number.isFinite(value)) {
-          throw new BadRequestException(`Field "${label}" must be a number`);
-        }
-        break;
-      case BlockFieldType.BOOLEAN:
-        if (typeof value !== 'boolean') {
-          throw new BadRequestException(`Field "${label}" must be a boolean`);
-        }
-        break;
-      case BlockFieldType.SELECT: {
-        const allowed = Array.isArray(options) ? (options as string[]) : [];
-        if (typeof value !== 'string' || !allowed.includes(value)) {
-          throw new BadRequestException(
-            `Field "${label}" must be one of: ${allowed.join(', ')}`,
-          );
-        }
-        break;
-      }
-      default:
-        if (typeof value !== 'string') {
-          throw new BadRequestException(`Field "${label}" must be text`);
-        }
-    }
   }
 
   private async assertCategoryAccessible(
@@ -249,31 +138,5 @@ export class BlockPresetsService {
     }
 
     return preset;
-  }
-
-  // Нормализует поля из DTO: проставляет уникальные key, порядок и фильтрует options не-SELECT полей.
-  private buildFields(fields?: BlockPresetFieldDto[]): BlockPresetFieldInput[] {
-    if (!fields) {
-      return [];
-    }
-
-    const usedKeys: string[] = [];
-
-    return fields.map((field, index) => {
-      const key = buildUniqueKey(field.label, usedKeys);
-      usedKeys.push(key);
-
-      const type = field.type ?? BlockFieldType.TEXT;
-
-      return {
-        key,
-        label: field.label.trim(),
-        icon: field.icon?.trim() || null,
-        type,
-        options:
-          type === BlockFieldType.SELECT ? (field.options ?? []) : undefined,
-        order: index,
-      };
-    });
   }
 }

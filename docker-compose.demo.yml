@@ -1,0 +1,92 @@
+# Запускает готовое demo на localhost: собранные frontend и backend, база и пример workspace.
+# Только для локального просмотра: пароли известны, а коды подтверждения приходят в ответах API.
+name: system-atlas-demo
+
+x-backend: &backend
+  image: system-atlas-demo-backend
+  build:
+    context: .
+    dockerfile: apps/backend/Dockerfile
+    target: build
+  working_dir: /repo/apps/backend
+
+x-backend-environment: &backend-environment
+  NODE_ENV: development
+  DATABASE_URL: postgresql://system_atlas:system_atlas@postgres:5432/system_atlas
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      # Demo доступно только с этого компьютера.
+      - '127.0.0.1:${DEMO_PORT:-8088}:80'
+    volumes:
+      - ./Caddyfile.demo:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web:
+        condition: service_started
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: runtime
+
+  api:
+    <<: *backend
+    command: node dist/src/main.js
+    environment:
+      <<: *backend-environment
+      PORT: 8000
+      TRUST_PROXY_HOPS: 1
+      CORS_ORIGIN: http://localhost:${DEMO_PORT:-8088}
+      JWT_SECRET: demo-only-jwt-secret-not-for-production
+      EMAIL_DELIVERY_MODE: disabled
+      LOG_LEVEL: info
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8000/health/ready']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  migrate:
+    <<: *backend
+    command: pnpm exec prisma migrate deploy
+    environment:
+      <<: *backend-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Создаёт пример один раз: ваши правки сохраняются между запусками.
+  seed:
+    <<: *backend
+    command: node dist/prisma/local-data-migrations/20261224140000_demo_workspace/migrate.js
+    environment:
+      <<: *backend-environment
+      LOCAL_DATA_MIGRATION: demo-workspace
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: system_atlas
+      POSTGRES_PASSWORD: system_atlas
+      POSTGRES_DB: system_atlas
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U system_atlas -d system_atlas']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
