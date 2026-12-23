@@ -34,9 +34,12 @@ export enum EmailDeliveryMode {
 }
 
 export class EnvironmentVariables {
-  @IsOptional()
-  @IsEnum(NodeEnvironment)
-  NODE_ENV: NodeEnvironment = NodeEnvironment.Development;
+  // Без значения по умолчанию: забытый NODE_ENV на сервере включил бы локальный режим,
+  // где коды подтверждения возвращаются в ответах API.
+  @IsEnum(NodeEnvironment, {
+    message: `NODE_ENV must be set to one of: ${Object.values(NodeEnvironment).join(', ')}`,
+  })
+  NODE_ENV: NodeEnvironment;
 
   @IsOptional()
   @Transform(({ value }) => Number.parseInt(String(value), 10))

@@ -1,4 +1,4 @@
-// Проверяет обязательность SMTP-настроек только при включённой email-доставке.
+// Проверяет явный выбор окружения, SMTP-настройки и число доверенных proxy.
 import {
   EmailDeliveryMode,
   NodeEnvironment,
@@ -6,9 +6,24 @@ import {
 } from './env.validation';
 
 const baseConfig = {
+  NODE_ENV: NodeEnvironment.Development,
   DATABASE_URL: 'postgresql://user:password@localhost:5432/system_atlas',
   JWT_SECRET: 'test-jwt-secret-long-enough',
 };
+
+describe('node environment validation', () => {
+  // Без NODE_ENV сервер молча работал бы как локальная среда и отдавал коды в ответах API.
+  it.each([undefined, '', 'prod'])(
+    'refuses to start with NODE_ENV=%s',
+    (environment) => {
+      expect(() =>
+        validateEnv({ ...baseConfig, NODE_ENV: environment }),
+      ).toThrow(
+        'NODE_ENV must be set to one of: development, production, test',
+      );
+    },
+  );
+});
 
 describe('email environment validation', () => {
   it('allows local development with email delivery disabled', () => {

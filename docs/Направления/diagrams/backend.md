@@ -50,7 +50,7 @@ Security contract tests должны покрывать все роли, members
 - Имя группы уникально в пределах workspace. Повтор при создании или переименовании возвращает `409`; решает уникальный индекс базы, а не предварительная проверка.
 - Invite tokens хранятся только как hash и имеют формат `invitationId.secret`. Accept требует authenticated user с совпадающим email.
 - Повторный invite атомарно заменяет предыдущий pending invite того же email; pending invite можно отозвать.
-- Plaintext verification/reset code возвращается в ответе только при `EMAIL_DELIVERY_MODE=disabled`. Этот режим допустим для локальной разработки: с `NODE_ENV=production` backend не стартует без `EMAIL_DELIVERY_MODE=smtp`.
+- Plaintext verification/reset code возвращается в ответе только при `EMAIL_DELIVERY_MODE=disabled`. Этот режим допустим для локальной разработки: с `NODE_ENV=production` backend не стартует без `EMAIL_DELIVERY_MODE=smtp`. `NODE_ENV` обязателен и не имеет значения по умолчанию: иначе забытая переменная на сервере включила бы локальный режим.
 - `confirm-email` завершает только регистрацию. Для уже подтверждённого account он отвечает той же ошибкой, что и на неверный код, и никогда не создаёт сессию: вход подтверждённого пользователя идёт через пароль.
 - Invitation API пока возвращает `inviteToken` создателю приглашения. Перед production нужно подключить доставку приглашений и убрать token из JSON-ответа.
 
