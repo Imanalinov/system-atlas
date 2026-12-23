@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { shouldRetryQuery } from '@/shared/api/queryRetry';
 import { ThemeProvider } from '@/shared/ui/theme-provider';
 import { ProjectDirectionsProvider } from '@/modules/core/project-directions/ProjectDirectionsProvider';
 import { projectDirections } from './projectDirections';
@@ -12,7 +13,7 @@ const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: {
-        retry: 1,
+        retry: shouldRetryQuery,
         staleTime: 30_000,
         refetchOnWindowFocus: false,
       },

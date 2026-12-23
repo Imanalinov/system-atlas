@@ -12,6 +12,7 @@ export class DiagramResponseDto {
   name: string;
 
   @ApiPropertyOptional({
+    type: String,
     example: 'Email verification and refresh token flow.',
     nullable: true,
   })
@@ -20,13 +21,14 @@ export class DiagramResponseDto {
   @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
   publicationStatus: 'DRAFT' | 'PUBLISHED';
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   publicId: string | null;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: Date, format: 'date-time', nullable: true })
   publishedAt: Date | null;
 
   @ApiProperty({
+    type: String,
     description:
       'Снапшот-тамбнейл диаграммы (data URL PNG) для preview карточки проекта.',
     nullable: true,
@@ -42,7 +44,7 @@ export class DiagramResponseDto {
   @ApiProperty({ default: 0 })
   viewCount: number;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: Date, format: 'date-time', nullable: true })
   lastViewedAt: Date | null;
 
   @ApiProperty({ format: 'date-time' })
@@ -59,7 +61,7 @@ export class DiagramNodeResponseDto {
   @ApiProperty({ format: 'uuid' })
   diagramId: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   presetId?: string | null;
 
   @ApiProperty({ example: 'service' })
@@ -69,6 +71,7 @@ export class DiagramNodeResponseDto {
   title: string;
 
   @ApiPropertyOptional({
+    type: String,
     example: 'Handles login and refresh.',
     nullable: true,
   })
@@ -107,7 +110,7 @@ export class DiagramEdgeResponseDto {
   @ApiProperty({ format: 'uuid' })
   targetNodeId: string;
 
-  @ApiPropertyOptional({ example: 'calls', nullable: true })
+  @ApiPropertyOptional({ type: String, example: 'calls', nullable: true })
   label?: string | null;
 
   @ApiPropertyOptional({
@@ -171,10 +174,10 @@ export class DiagramPublicationResponseDto {
   @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] })
   publicationStatus: 'DRAFT' | 'PUBLISHED';
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   publicId: string | null;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: Date, format: 'date-time', nullable: true })
   publishedAt: Date | null;
 
   @ApiProperty()
@@ -186,7 +189,7 @@ export class DiagramPublicationResponseDto {
   @ApiProperty()
   viewCount: number;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: Date, format: 'date-time', nullable: true })
   lastViewedAt: Date | null;
 }
 
@@ -208,13 +211,13 @@ export class PublicDiagramNodeResponseDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   presetId?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   presetIcon?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   presetAccent?: string | null;
 
   @ApiProperty()
@@ -223,7 +226,7 @@ export class PublicDiagramNodeResponseDto {
   @ApiProperty()
   title: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   description?: string | null;
 
   @ApiProperty()
@@ -250,7 +253,7 @@ export class PublicDiagramEdgeResponseDto {
   @ApiProperty({ format: 'uuid' })
   targetNodeId: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   label?: string | null;
 
   @ApiPropertyOptional({
@@ -265,7 +268,7 @@ export class PublicDiagramResponseDto {
   @ApiProperty()
   name: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   description?: string | null;
 
   @ApiProperty()

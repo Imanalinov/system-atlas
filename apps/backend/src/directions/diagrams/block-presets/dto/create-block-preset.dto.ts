@@ -11,10 +11,12 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Trim } from '../../../../common/validation/trim.decorator';
 import { BlockPresetFieldDto } from './block-preset-field.dto';
 
 export class CreateBlockPresetDto {
   @ApiProperty({ example: 'Payment gateway', minLength: 1, maxLength: 80 })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
@@ -35,6 +37,7 @@ export class CreateBlockPresetDto {
     maxLength: 64,
     description: 'Имя иконки из курируемого frontend-реестра.',
   })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(64)

@@ -7,6 +7,7 @@ export class DiagramProjectCardSummaryResponseDto {
   projectId: string;
 
   @ApiProperty({
+    type: String,
     description: 'Preview первой диаграммы проекта.',
     nullable: true,
   })

@@ -7,6 +7,7 @@ import { User } from '../../generated/prisma/client';
 import { EmailSenderService } from '../core/email-sender/email-sender.service';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
+import { PublicUser } from '../core/users/types/user-public.type';
 import { UsersService } from '../core/users/users.service';
 import { AuthService } from './auth.service';
 import { PasswordResetRepository } from './password-reset.repository';
@@ -79,8 +80,9 @@ describe('AuthService', () => {
       findById: jest.fn(),
       markEmailVerified: jest.fn(),
       updateLastSignedInAt: jest.fn(),
-      toPublicUser: jest.fn((user: User) => {
-        const { passwordHash: privatePasswordHash, ...publicUser } = user;
+      toPublicUser: jest.fn((user: PublicUser) => {
+        const { passwordHash: privatePasswordHash, ...publicUser } =
+          user as User;
         void privatePasswordHash;
 
         return publicUser;
@@ -308,6 +310,23 @@ describe('AuthService', () => {
     expect(invalidPasswordError).toBeInstanceOf(UnauthorizedException);
     expect((missingAccountError as Error).message).toBe(
       (invalidPasswordError as Error).message,
+    );
+  });
+
+  it('login compares a password even when the account does not exist', async () => {
+    usersService.findByEmail.mockResolvedValue(null);
+    bcryptMock.compare.mockResolvedValue(false as never);
+
+    await expect(
+      authService.login({
+        email: 'missing@example.com',
+        password: 'any-password',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(bcryptMock.compare).toHaveBeenCalledWith(
+      'any-password',
+      'hashed-secret',
     );
   });
 

@@ -17,6 +17,8 @@
 ## API contract и конфигурация
 
 - OpenAPI — главный REST-контракт. Runtime schema и offline generation используют одну конфигурацию; `pnpm contracts:check` должен обнаруживать устаревшие backend/frontend артефакты.
+- Имена и подписи (workspace, project, group, diagram, node, preset, пользователь) обрезаются по краям до проверки длины: строка из одних пробелов отклоняется `400`.
+- Nullable-поля DTO объявляют `type` явно: строгий TypeScript не передаёт тип `T | null` в OpenAPI через metadata.
 - Все route UUID валидируются как UUIDv7 до ORM.
 - Request body ограничен `2 MiB`; credentialed CORS принимает только явный список полных origins.
 - Конфигурация читается через `@nestjs/config` и валидируется при старте. Прямое чтение `process.env` внутри Nest-модулей запрещено.
@@ -45,6 +47,7 @@ Security contract tests должны покрывать все роли, members
 - Workspace ownership задаётся только ролью `OWNER` в `WorkspaceMember`; отдельного `ownerId` нет.
 - Удалить последний workspace пользователя нельзя. Передача ownership остаётся future flow.
 - Project является контейнером направления и принадлежит workspace.
+- Имя группы уникально в пределах workspace. Повтор при создании или переименовании возвращает `409`; решает уникальный индекс базы, а не предварительная проверка.
 - Invite tokens хранятся только как hash и имеют формат `invitationId.secret`. Accept требует authenticated user с совпадающим email.
 - Повторный invite атомарно заменяет предыдущий pending invite того же email; pending invite можно отозвать.
 - Plaintext verification/reset code возвращается в ответе только при `EMAIL_DELIVERY_MODE=disabled`. Этот режим допустим для локальной разработки: с `NODE_ENV=production` backend не стартует без `EMAIL_DELIVERY_MODE=smtp`.
@@ -56,7 +59,7 @@ Security contract tests должны покрывать все роли, members
 - `Diagram` принадлежит `Project`; nodes, edges и canvas layout хранятся отдельно, а не одним JSON blob.
 - `PUT /diagrams/:id` полностью заменяет content в одной транзакции и требует `expectedUpdatedAt`. Несовпадение возвращает `409` без частичной записи.
 - `Diagram.updatedAt` — версия контента, а не время любой записи. Его двигают только замена content и rename; publish, unpublish, смена public id, настройки публикации и счётчик просмотров его не меняют, поэтому не вызывают конфликт сохранения. Новая запись, меняющая контент, обязана задать `updatedAt` явно.
-- Node/edge ids генерируются клиентом и сохраняются стабильно. Дубликаты и edges на отсутствующие nodes отклоняются `400`.
+- Node/edge ids генерируются клиентом и сохраняются стабильно. Дубликаты, edges на отсутствующие nodes и id, занятые другой диаграммой, отклоняются `400`: `409` на этом endpoint означает только конфликт версии.
 - Лимит одной диаграммы — 500 nodes и 1000 edges; save ограничен 60 запросами в минуту на IP.
 - Rename использует лёгкий `PATCH`, delete каскадно удаляет content. Любое изменение диаграммы обновляет `Project.updatedAt` как время последней активности.
 - `DiagramNode.presetId` ссылается на preset, а denormalized `type` сохраняет identity при удалении preset.
@@ -75,7 +78,7 @@ Security contract tests должны покрывать все роли, members
 
 - Access JWT короткоживущий; refresh token хранится только в `httpOnly` cookie и ротируется атомарно. Replay отзывает token family.
 - Verification/reset codes и tokens хранятся в hash-виде, имеют TTL и погашаются атомарно. Password reset отзывает активные sessions.
-- Auth-ответы нейтральны к существованию account. Пароли ограничены по длине до bcrypt.
+- Auth-ответы нейтральны к существованию account; login с неизвестным email тоже выполняет bcrypt-сравнение, поэтому не отличается по времени. Для запросов reset и resend одинаковое время ответа пока не гарантируется. Пароли ограничены по длине до bcrypt.
 - Rate limits применяются к login, registration, verification, reset, public reads и diagram saves.
 - `PublicUser` и public diagram response строятся явным allowlist, а не исключением отдельных приватных полей.
 - Public route не использует auth session. Unpublish немедленно закрывает доступ; rotation инвалидирует старую ссылку.
@@ -94,4 +97,6 @@ Security contract tests должны покрывать все роли, members
 - `nestjs-pino` пишет структурированные логи с request id, status, latency и user id; headers, bodies, tokens и passwords не логируются.
 - Append-only audit log фиксирует security-sensitive действия и не имеет update/delete API. Запись критичного audit event входит в ту же транзакцию, что и доменное изменение.
 - Production должна использовать миграции, backups с проверенным восстановлением, централизованные logs/errors, monitoring, graceful shutdown и rollback procedure.
+- `src/app.setup.ts` — единая HTTP-настройка (proxy, CORS, parsers, validation, prefix) для production и тестов с базой.
+- `pnpm --filter system-atlas-backend test:db` поднимает приложение с настоящей PostgreSQL из `TEST_DATABASE_URL`. Имя базы обязано заканчиваться на `_test`, миграции применяются заранее. Каждый сценарий создаёт свои данные через API, сидеры не нужны. Ограничения базы, optimistic lock и границы доступа проверяются здесь, а не только моками.
 - Текущие незавершённые production gates перечислены в [launch-plan.md](launch-plan.md).

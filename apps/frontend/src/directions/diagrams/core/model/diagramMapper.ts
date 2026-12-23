@@ -105,8 +105,7 @@ const toFlowBranches = (value: unknown): CanvasFlowBranch[] | undefined => {
       id: branch.id as string,
       label: (branch.label as string).trim(),
       targetEdgeId: branch.targetEdgeId as string,
-    }))
-    .filter((branch) => branch.label.length > 0);
+    }));
 
   return branches.length >= 2 ? branches : undefined;
 };
@@ -397,20 +396,17 @@ const buildEdgeMetadata = (
     if (edge.data.flowDescription?.trim()) {
       metadata.flowDescription = edge.data.flowDescription.trim();
     }
-    const flowBranches = edge.data.flowBranches
-      ?.map((branch) => ({
+    // Незаконченная развилка (пустой вопрос или подпись) сохраняется как черновик: автор
+    // вернётся к ней после перезагрузки, а playback сам пропускает варианты без подписи.
+    const flowBranches = edge.data.flowBranches;
+    if (flowBranches && flowBranches.length >= 2) {
+      const flowQuestion = edge.data.flowQuestion?.trim();
+      if (flowQuestion) metadata.flowQuestion = flowQuestion;
+      metadata.flowBranches = flowBranches.map((branch) => ({
         id: branch.id,
         label: branch.label.trim(),
         targetEdgeId: branch.targetEdgeId,
-      }))
-      .filter((branch) => branch.label.length > 0);
-    if (
-      edge.data.flowQuestion?.trim() &&
-      flowBranches &&
-      flowBranches.length >= 2
-    ) {
-      metadata.flowQuestion = edge.data.flowQuestion.trim();
-      metadata.flowBranches = flowBranches;
+      }));
     }
   }
   metadata.sourceHandle = toSide(edge.sourceHandle, DEFAULT_SOURCE_SIDE);
@@ -560,7 +556,8 @@ const toNodePayload = (
     id: node.id,
     presetId: node.data.presetId,
     type: node.data.type,
-    title: node.data.title,
+    // Backend требует непустое имя; очищенное поле не должно останавливать автосохранение.
+    title: node.data.title.trim() || 'Block',
     description: node.data.description,
     positionX: node.position.x,
     positionY: node.position.y,
@@ -572,7 +569,8 @@ const toNodePayload = (
 export const toUpdatePayload = (
   diagram: EditorDiagram & { updatedAt: string },
 ): UpdateDiagramPayload => ({
-  name: diagram.title,
+  // Пустой заголовок не отправляем: на сервере остаётся прежнее имя.
+  name: diagram.title.trim() || undefined,
   expectedUpdatedAt: diagram.updatedAt,
   nodes: diagram.nodes.map(toNodePayload),
   edges: diagram.edges.map((edge) => ({

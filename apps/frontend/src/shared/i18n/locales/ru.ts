@@ -374,6 +374,11 @@ export const ru: typeof en = {
       loadingPatterns: 'Загрузка паттернов...',
       noPatterns: 'Нет доступных паттернов',
       retryLoading: 'Повторить',
+      loadUnavailableTitle: 'Диаграмма недоступна',
+      loadUnavailableDescription: 'Её удалили, или у вас нет к ней доступа.',
+      loadFailedTitle: 'Не удалось загрузить диаграмму',
+      loadFailedDescription:
+        'Проверьте соединение и повторите попытку. Ничего не изменилось.',
       onboardingTitle: 'Начните первую диаграмму',
       onboardingDescription:
         'Вставьте Card payment flow или перейдите в Блоки и соберите схему из отдельных элементов.',

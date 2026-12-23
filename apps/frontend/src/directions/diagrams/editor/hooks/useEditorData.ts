@@ -16,6 +16,7 @@ import { getDiagrams } from '@/directions/diagrams/diagram-management/api/diagra
 import { getDiagramPatterns } from '@/directions/diagrams/patterns/api/patterns';
 import { diagramsKeys } from '@/directions/diagrams/core/api/queryKeys';
 import { createBlankDiagram } from '@/directions/diagrams/core/model/blankDiagram';
+import { classifyLoadIssue } from '@/directions/diagrams/editor/lib/loadIssue';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
 import {
   toDiagramMeta,
@@ -28,8 +29,9 @@ export type AccessMeta = {
   role?: WorkspaceRole;
 };
 
-// blank — диаграмма без проекта или не загрузилась: пустая доска без сохранения.
-export type EditorLoadState = 'loading' | 'ready' | 'blank';
+// blank — редактор открыт без диаграммы: пустая доска без сохранения.
+// error — диаграмма не загрузилась: вместо доски показывается экран ошибки.
+export type EditorLoadState = 'loading' | 'ready' | 'blank' | 'error';
 
 export function useEditorData(diagramId: string | undefined) {
   const { t } = useTranslation('diagrams');
@@ -112,8 +114,15 @@ export function useEditorData(diagramId: string | undefined) {
       setLoadState('blank');
     };
 
-    if (!diagramId || diagramQuery.isError) {
+    if (!diagramId) {
       applyFallback();
+      return;
+    }
+
+    // syncedRef не трогаем: успешный повтор загрузит диаграмму обычным путём.
+    if (diagramQuery.isError) {
+      setEditable(false);
+      setLoadState('error');
       return;
     }
 
@@ -173,6 +182,9 @@ export function useEditorData(diagramId: string | undefined) {
 
   return {
     loadState,
+    loadIssue: classifyLoadIssue(diagramQuery.error),
+    retryingLoad: diagramQuery.isFetching,
+    retryLoad: () => void diagramQuery.refetch(),
     diagramMeta,
     setDiagramMeta,
     title,

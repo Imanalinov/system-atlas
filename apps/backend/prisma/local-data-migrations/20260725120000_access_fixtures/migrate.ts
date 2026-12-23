@@ -314,7 +314,8 @@ const main = async () => {
             name: 'Published payment flow',
             description: 'Опубликованная диаграмма для public viewer.',
             publicationStatus: DiagramPublicationStatus.PUBLISHED,
-            publicId: '019f9b00-0000-7000-8000-000000000040',
+            // 43 символа base64url — тот же формат, что у настоящих публичных ссылок.
+            publicId: 'local-fixture-published-payment-flow0000000',
             publishedAt: new Date('2026-07-25T12:00:00.000Z'),
           },
           {

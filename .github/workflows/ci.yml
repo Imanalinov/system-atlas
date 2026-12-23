@@ -10,6 +10,23 @@ jobs:
   verify:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: system_atlas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d system_atlas_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/system_atlas_test
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -32,13 +49,21 @@ jobs:
         run: pnpm contracts:check
 
       - name: Lint backend
-        run: pnpm --filter system-atlas-backend exec eslint "src/**/*.ts"
+        run: pnpm --filter system-atlas-backend exec eslint "src/**/*.ts" "test/**/*.ts"
 
       - name: Lint frontend
         run: pnpm --filter system-atlas-frontend lint
 
       - name: Test backend
         run: pnpm --filter system-atlas-backend exec jest --runInBand
+
+      - name: Apply migrations to the test database
+        run: pnpm --filter system-atlas-backend exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+      - name: Test backend with PostgreSQL
+        run: pnpm --filter system-atlas-backend test:db
 
       - name: Test frontend
         run: pnpm --filter system-atlas-frontend test

@@ -17,7 +17,7 @@ export class PublicUserDto {
   @ApiProperty({ format: 'date-time' })
   updatedAt: Date;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
   lastSignedInAt?: Date | null;
 
   @ApiProperty({ example: true })

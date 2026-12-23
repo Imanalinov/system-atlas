@@ -14,6 +14,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Trim } from '../../../../common/validation/trim.decorator';
 import {
   DIAGRAM_PREVIEW_MAX_DATA_URL_LENGTH,
   IsDiagramPreviewImage,
@@ -44,6 +45,7 @@ export class UpdateDiagramNodeDto {
   type: string;
 
   @ApiProperty({ example: 'Customer' })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -131,6 +133,7 @@ export class UpdateDiagramLayoutDto {
 export class UpdateDiagramDto {
   @ApiPropertyOptional({ example: 'Auth Flow', minLength: 1, maxLength: 120 })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(120)

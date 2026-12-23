@@ -195,6 +195,55 @@ describe('diagramMapper flow branching', () => {
   });
 });
 
+describe('diagramMapper drafts', () => {
+  it('keeps an unfinished branch after saving and loading', () => {
+    const flowBranches = [
+      { id: 'yes', label: 'Yes', targetEdgeId: 'second' },
+      { id: 'no', label: '', targetEdgeId: 'third' },
+    ];
+    const diagram = fromDetail({
+      ...detail,
+      edges: [
+        {
+          id: 'first',
+          diagramId: 'diagram',
+          sourceNodeId: 'child',
+          targetNodeId: 'frame',
+          metadata: { flowOrder: 1, flowQuestion: '', flowBranches },
+          createdAt: detail.createdAt,
+          updatedAt: detail.updatedAt,
+        },
+      ],
+    });
+    expect(diagram.edges[0].data?.flowBranches).toEqual(flowBranches);
+
+    const payload = toUpdatePayload({
+      ...diagram,
+      updatedAt: detail.updatedAt,
+    });
+    expect(payload.edges[0].metadata).toMatchObject({ flowBranches });
+  });
+
+  it('never sends a blank diagram name or block title', () => {
+    const diagram = fromDetail(detail);
+    const payload = toUpdatePayload({
+      ...diagram,
+      title: '  ',
+      nodes: diagram.nodes.map((node) =>
+        node.type === 'diagramNode'
+          ? { ...node, data: { ...node.data, title: ' ' } }
+          : node,
+      ),
+      updatedAt: detail.updatedAt,
+    });
+
+    expect(payload.name).toBeUndefined();
+    expect(payload.nodes.find((node) => node.id === 'child')?.title).toBe(
+      'Block',
+    );
+  });
+});
+
 describe('diagramMapper public view', () => {
   it('keeps connections and preset fallbacks after frames are sorted first', () => {
     const publicDetail: PublicDiagramDetail = {

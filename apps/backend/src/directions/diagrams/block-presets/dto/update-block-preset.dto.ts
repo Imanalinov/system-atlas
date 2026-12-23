@@ -11,17 +11,20 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Trim } from '../../../../common/validation/trim.decorator';
 import { BlockPresetFieldDto } from './block-preset-field.dto';
 
 export class UpdateBlockPresetDto {
   @ApiPropertyOptional({ example: 'Payment gateway', minLength: 1, maxLength: 80 })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
   name?: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Сегмент/категория пресета; null — убрать из сегмента.',
@@ -37,6 +40,7 @@ export class UpdateBlockPresetDto {
     description: 'Имя иконки из курируемого frontend-реестра.',
   })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(64)

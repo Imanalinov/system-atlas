@@ -39,9 +39,9 @@
 
 ### CI/CD
 
-GitHub Actions уже запускает contracts check, backend/frontend lint, tests и build для push и pull request.
+GitHub Actions уже запускает contracts check, backend/frontend lint, tests и build для push и pull request. Backend дополнительно проверяется с настоящей PostgreSQL: вся цепочка миграций применяется к чистой базе, затем выполняются `*.db-spec.ts`.
 
-- [ ] Добавить migration check.
+- [ ] Добавить проверку, что Prisma schema не расходится с миграциями.
 - [ ] Добавить E2E: register → create → edit → autosave → publish → public link → iframe → update → unpublish.
 - [ ] Выполнять staging smoke test перед production deployment.
 
@@ -49,7 +49,6 @@ GitHub Actions уже запускает contracts check, backend/frontend lint,
 
 Не блокирует ближайшую функциональную работу, но требует отдельного планирования:
 
-- backend TypeScript strictness выключена;
 - Swagger UI включён без production environment gate;
 - backend Docker runtime запускается без отдельного non-root user;
 - preview хранится как data URL в PostgreSQL;

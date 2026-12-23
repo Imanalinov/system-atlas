@@ -1,6 +1,7 @@
 // Описывает тело запроса регистрации пользователя.
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { Trim } from '../../common/validation/trim.decorator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'user@example.com' })
@@ -8,6 +9,7 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({ example: 'Ada Lovelace', minLength: 1, maxLength: 80 })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)

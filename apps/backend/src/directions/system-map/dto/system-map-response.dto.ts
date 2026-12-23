@@ -9,7 +9,7 @@ export class SystemMapProjectResponseDto {
   @ApiProperty()
   name: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   description?: string | null;
 
   @ApiProperty({ enum: ['ARCHITECTURE_PROBE'] })

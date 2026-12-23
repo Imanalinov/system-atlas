@@ -23,6 +23,11 @@ export const createMainRoutes = ({
       }),
       children: [
         {
+          // Голый /main рендерит только layout: он сам выбирает workspace по умолчанию.
+          index: true,
+          element: null,
+        },
+        {
           path: 'workspaces/:workspaceId',
           children: [
             {

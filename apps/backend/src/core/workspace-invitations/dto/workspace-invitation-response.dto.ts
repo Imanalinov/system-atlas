@@ -18,7 +18,7 @@ export class WorkspaceInvitationResponseDto {
   @ApiProperty({ format: 'date-time' })
   expiresAt: Date;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
   acceptedAt?: Date | null;
 
   @ApiProperty({ format: 'uuid' })

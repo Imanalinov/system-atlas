@@ -314,7 +314,9 @@ export function MainOutlet() {
 
       <main className="min-w-0 flex-1 overflow-auto">
         <div className="mx-auto w-full max-w-5xl px-6 py-8 md:px-10">
-          <Outlet />
+          {/* Страница принадлежит одному workspace: key пересоздаёт её при переключении, поэтому
+              запоздавший ответ и состояние форм прежнего workspace не попадают в новый. */}
+          <Outlet key={workspaceId} />
         </div>
       </main>
 

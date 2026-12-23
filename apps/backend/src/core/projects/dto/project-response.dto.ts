@@ -25,6 +25,7 @@ export class ProjectResponseDto {
   accessMode: ProjectAccessMode;
 
   @ApiPropertyOptional({
+    type: String,
     example: 'Architecture diagrams for the MVP backend.',
     nullable: true,
   })

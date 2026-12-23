@@ -61,6 +61,16 @@ const buildHeaders = (skipAuth?: boolean) => {
   return headers;
 };
 
+const REFRESH_LOCK_NAME = 'system-atlas:refresh-session';
+
+// Refresh cookie общая для всех вкладок и одноразовая: два параллельных обновления сервер
+// считает кражей токена и отзывает сессию. Web Lock выстраивает вкладки в очередь, и каждая
+// следующая уходит уже с новой cookie. Без secure context API недоступен — запрос идёт сразу.
+const withRefreshLock = async <T>(request: () => Promise<T>): Promise<T> => {
+  const locks = globalThis.navigator?.locks;
+  return locks ? await locks.request(REFRESH_LOCK_NAME, request) : request();
+};
+
 const requestAccessTokenRefresh = async () => {
   const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
     method: 'POST',
@@ -70,7 +80,7 @@ const requestAccessTokenRefresh = async () => {
 
   if (!response.ok) {
     authRuntime.setAccessToken(null);
-    throw new ApiError(response.status, 'Нужно войти в аккаунт');
+    throw new ApiError(response.status, 'Unauthorized');
   }
 
   const data = await parseResponse<RefreshResponse>(response);
@@ -80,7 +90,7 @@ const requestAccessTokenRefresh = async () => {
 
 export const refreshAccessToken = () => {
   if (!refreshPromise) {
-    refreshPromise = requestAccessTokenRefresh().finally(() => {
+    refreshPromise = withRefreshLock(requestAccessTokenRefresh).finally(() => {
       refreshPromise = null;
     });
   }

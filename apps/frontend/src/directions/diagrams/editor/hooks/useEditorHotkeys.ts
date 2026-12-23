@@ -2,7 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/directions/diagrams/editor/model/editorStore';
-import { isInputLikeTarget } from '@/directions/diagrams/editor/lib/dom';
+import {
+  isInputLikeTarget,
+  isOverlayTarget,
+  isSelectTrigger,
+} from '@/directions/diagrams/editor/lib/dom';
 
 type EditorKeyboardActions = {
   copy: () => void;
@@ -30,6 +34,7 @@ export function useEditorHotkeys(
 
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      if (isOverlayTarget(target)) return;
       const inField = isInputLikeTarget(target);
 
       // Undo/redo: Cmd/Ctrl+Z (redo — +Shift или Ctrl+Y). В полях не трогаем — там нативный undo.
@@ -77,7 +82,11 @@ export function useEditorHotkeys(
               : event.key === 'ArrowDown'
                 ? { x: 0, y: step }
                 : null;
-      if (delta && actionsRef.current.nudge(delta)) {
+      if (
+        delta &&
+        !isSelectTrigger(target) &&
+        actionsRef.current.nudge(delta)
+      ) {
         pressedArrowKeys.add(event.key);
         event.preventDefault();
         event.stopPropagation();
@@ -98,7 +107,13 @@ export function useEditorHotkeys(
     const onDeleteKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.defaultPrevented || isInputLikeTarget(event.target)) return;
+      if (
+        event.defaultPrevented ||
+        isInputLikeTarget(event.target) ||
+        isOverlayTarget(event.target)
+      ) {
+        return;
+      }
       event.preventDefault();
       actionsRef.current.deleteSelected();
     };

@@ -1,14 +1,29 @@
 // Управляет группами и project access, проверяя workspace scope и роль владельца/админа.
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   ProjectAccessMode,
   SecurityAuditAction,
   WorkspaceDefaultProjectAccess,
 } from '../../../generated/prisma/enums';
+import { isUniqueConstraintViolation } from '../../common/database/unique-constraint';
 import { SecurityAuditService } from '../security-audit/security-audit.service';
 import { WorkspacesService } from './workspaces.service';
 import { WorkspaceAccessRepository } from './workspace-access.repository';
+
+// Имя группы уникально в workspace; решает индекс базы, а не предварительная проверка.
+const rethrowGroupNameConflict = (error: unknown): never => {
+  if (isUniqueConstraintViolation(error)) {
+    throw new ConflictException(
+      'Workspace group with this name already exists',
+    );
+  }
+  throw error;
+};
 
 @Injectable()
 export class WorkspaceAccessService {
@@ -73,18 +88,20 @@ export class WorkspaceAccessService {
       actorId,
       'manageGroups',
     );
-    const group = await this.securityAuditService.runWithAudit(
-      (createdGroup: { id: string }) => ({
-        actorId,
-        action: SecurityAuditAction.WORKSPACE_GROUP_CREATED,
-        workspaceId,
-        resourceType: 'workspaceGroup',
-        resourceId: createdGroup.id,
-        metadata: null,
-      }),
-      (transaction) =>
-        this.repository.createGroup(workspaceId, name.trim(), transaction),
-    );
+    const group = await this.securityAuditService
+      .runWithAudit(
+        (createdGroup: { id: string }) => ({
+          actorId,
+          action: SecurityAuditAction.WORKSPACE_GROUP_CREATED,
+          workspaceId,
+          resourceType: 'workspaceGroup',
+          resourceId: createdGroup.id,
+          metadata: null,
+        }),
+        (transaction) =>
+          this.repository.createGroup(workspaceId, name.trim(), transaction),
+      )
+      .catch(rethrowGroupNameConflict);
     return { ...group, memberIds: [] };
   }
 
@@ -95,19 +112,21 @@ export class WorkspaceAccessService {
     name: string,
   ) {
     await this.assertGroup(workspaceId, groupId, actorId);
-    const group = await this.securityAuditService.runWithAudit(
-      {
-        actorId,
-        action: SecurityAuditAction.WORKSPACE_GROUP_UPDATED,
-        workspaceId,
-        resourceType: 'workspaceGroup',
-        resourceId: groupId,
-        metadata: null,
-      },
-      (transaction) =>
-        this.repository.updateGroup(groupId, name.trim(), transaction),
-    );
-    return { ...group, memberIds: [] };
+    const { members, ...group } = await this.securityAuditService
+      .runWithAudit(
+        {
+          actorId,
+          action: SecurityAuditAction.WORKSPACE_GROUP_UPDATED,
+          workspaceId,
+          resourceType: 'workspaceGroup',
+          resourceId: groupId,
+          metadata: null,
+        },
+        (transaction) =>
+          this.repository.updateGroup(groupId, name.trim(), transaction),
+      )
+      .catch(rethrowGroupNameConflict);
+    return { ...group, memberIds: members.map((member) => member.userId) };
   }
 
   async deleteGroup(workspaceId: string, groupId: string, actorId: string) {

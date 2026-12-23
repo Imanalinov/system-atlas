@@ -368,6 +368,12 @@ export const en = {
       loadingPatterns: 'Loading patterns...',
       noPatterns: 'No patterns available',
       retryLoading: 'Try again',
+      loadUnavailableTitle: 'Diagram unavailable',
+      loadUnavailableDescription:
+        'It was deleted, or you do not have access to it.',
+      loadFailedTitle: 'Could not load the diagram',
+      loadFailedDescription:
+        'Check your connection and try again. Nothing was changed.',
       onboardingTitle: 'Start your first diagram',
       onboardingDescription:
         'Insert the Card payment flow, or switch to Blocks and build from individual elements.',

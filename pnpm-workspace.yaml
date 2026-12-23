@@ -3,7 +3,10 @@ packages:
 
 overrides:
   "@hono/node-server": "1.19.13"
-  multer: "2.2.0"
+  multer: "^2.5.0"
+  # Prisma закрепляет уязвимые версии; убрать, когда они обновятся в самой Prisma.
+  "@prisma/config>effect": "^3.22.1"
+  "prisma>mysql2": "^3.24.7"
 
 onlyBuiltDependencies:
   - "@prisma/engines"
@@ -15,6 +18,7 @@ ignoredBuiltDependencies:
   - "@scarf/scarf"
 
 allowBuilds:
+  '@parcel/watcher': false
   '@prisma/engines': true
   '@scarf/scarf': true
   bcrypt: true

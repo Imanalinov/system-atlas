@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { Prisma } from '../../generated/prisma/client';
+import { randomUUID } from 'node:crypto';
 import { EmailVerificationPurpose } from '../../generated/prisma/enums';
+import { isUniqueConstraintViolation } from '../common/database/unique-constraint';
 import { EmailSenderService } from '../core/email-sender/email-sender.service';
 import { EmailVerificationCodesService } from '../core/email-verification-codes/email-verification-codes.service';
 import { RefreshSessionsService } from '../core/refresh-sessions/refresh-sessions.service';
@@ -35,6 +36,12 @@ import { PasswordResetRepository } from './password-reset.repository';
 export class AuthService {
   private readonly passwordSaltRounds = 12;
   private readonly passwordResetCodeTtlMinutes = 15;
+  // Хеш случайного пароля той же стоимости: вход с неизвестным email занимает столько же
+  // времени, сколько с неверным паролем, и не выдаёт существование аккаунта.
+  private readonly unknownUserPasswordHash = bcrypt.hash(
+    randomUUID(),
+    this.passwordSaltRounds,
+  );
 
   constructor(
     private readonly usersService: UsersService,
@@ -75,10 +82,7 @@ export class AuthService {
       .catch((error: unknown) => {
         // Гонка параллельных регистраций: уникальный индекс email сработал после
         // проверки — отвечаем так же, как для уже существующего пользователя.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
+        if (isUniqueConstraintViolation(error)) {
           return null;
         }
         throw error;
@@ -105,16 +109,12 @@ export class AuthService {
 
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
-
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
-      user.passwordHash,
+      user?.passwordHash ?? (await this.unknownUserPasswordHash),
     );
 
-    if (!isPasswordValid) {
+    if (!user || !isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
     }
 

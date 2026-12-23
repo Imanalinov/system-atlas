@@ -2,6 +2,7 @@
 
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsString, MaxLength, MinLength } from 'class-validator';
+import { Trim } from '../../../common/validation/trim.decorator';
 import {
   ProjectAccessMode,
   WorkspaceDefaultProjectAccess,
@@ -15,6 +16,7 @@ export class UpdateWorkspaceDefaultAccessDto {
 
 export class CreateWorkspaceGroupDto {
   @ApiProperty({ example: 'Backend team' })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
@@ -23,6 +25,7 @@ export class CreateWorkspaceGroupDto {
 
 export class UpdateWorkspaceGroupDto {
   @ApiProperty({ example: 'Platform team' })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)

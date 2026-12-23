@@ -9,10 +9,12 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Trim } from '../../../../common/validation/trim.decorator';
 import { BlockFieldType } from '../../../../../generated/prisma/enums';
 
 export class BlockPresetFieldDto {
   @ApiProperty({ example: 'Owner team', minLength: 1, maxLength: 80 })
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(80)

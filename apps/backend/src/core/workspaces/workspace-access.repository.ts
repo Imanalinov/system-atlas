@@ -47,6 +47,7 @@ export class WorkspaceAccessRepository {
     return database.workspaceGroup.update({
       where: { id: groupId },
       data: { name },
+      include: { members: { select: { userId: true } } },
     });
   }
 

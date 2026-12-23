@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { isUniqueConstraintViolation } from '../../../common/database/unique-constraint';
 import { ProjectType } from '../../../../generated/prisma/enums';
 import { canPerform } from '../../../core/workspaces/workspace-permissions';
 import { ProjectsService } from '../../../core/projects/projects.service';
@@ -66,29 +67,39 @@ export class DiagramsService {
       })),
     );
 
-    const replaced = await this.diagramsRepository.replaceContent(diagramId, {
-      name: updateDiagramDto.name?.trim(),
-      previewImage: updateDiagramDto.previewImage,
-      expectedUpdatedAt: new Date(updateDiagramDto.expectedUpdatedAt),
-      nodes: updateDiagramDto.nodes.map((node) => ({
-        id: node.id,
-        presetId: node.presetId,
-        type: node.type,
-        title: node.title.trim(),
-        description: node.description?.trim(),
-        positionX: node.positionX,
-        positionY: node.positionY,
-        metadata: node.metadata,
-      })),
-      edges: updateDiagramDto.edges.map((edge) => ({
-        id: edge.id,
-        sourceNodeId: edge.sourceNodeId,
-        targetNodeId: edge.targetNodeId,
-        label: edge.label?.trim(),
-        metadata: edge.metadata,
-      })),
-      layout: updateDiagramDto.layout,
-    });
+    const replaced = await this.diagramsRepository
+      .replaceContent(diagramId, {
+        name: updateDiagramDto.name?.trim(),
+        previewImage: updateDiagramDto.previewImage,
+        expectedUpdatedAt: new Date(updateDiagramDto.expectedUpdatedAt),
+        nodes: updateDiagramDto.nodes.map((node) => ({
+          id: node.id,
+          presetId: node.presetId,
+          type: node.type,
+          title: node.title.trim(),
+          description: node.description?.trim(),
+          positionX: node.positionX,
+          positionY: node.positionY,
+          metadata: node.metadata,
+        })),
+        edges: updateDiagramDto.edges.map((edge) => ({
+          id: edge.id,
+          sourceNodeId: edge.sourceNodeId,
+          targetNodeId: edge.targetNodeId,
+          label: edge.label?.trim(),
+          metadata: edge.metadata,
+        })),
+        layout: updateDiagramDto.layout,
+      })
+      .catch((error: unknown) => {
+        // Id узлов и связей глобальны: такой id уже занят в другой диаграмме.
+        if (isUniqueConstraintViolation(error)) {
+          throw new BadRequestException(
+            'Node or edge id is already used by another diagram',
+          );
+        }
+        throw error;
+      });
 
     // Optimistic lock: диаграмму изменили после загрузки клиентом — сохранение отклоняется.
     if (!replaced) {

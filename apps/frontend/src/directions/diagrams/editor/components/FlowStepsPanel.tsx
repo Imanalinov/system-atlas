@@ -469,12 +469,15 @@ export function FlowStepsPanel({
                           {edge.data?.flowQuestion ||
                             t('editor.flowBranchQuestionFallback')}
                         </span>
-                        {branches.map((branch) => (
+                        {branches.map((branch, branchIndex) => (
                           <span
                             key={branch.id}
                             className="text-muted-foreground text-[11px]"
                           >
-                            {branch.label}
+                            {branch.label ||
+                              t('editor.flowBranchOptionDefault', {
+                                number: branchIndex + 1,
+                              })}
                           </span>
                         ))}
                       </div>

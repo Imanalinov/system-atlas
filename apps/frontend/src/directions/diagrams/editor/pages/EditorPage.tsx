@@ -38,6 +38,7 @@ import {
   type AddPanelTab,
 } from '@/directions/diagrams/editor/components/AddPanel';
 import { EditorAside } from '@/directions/diagrams/editor/components/EditorAside';
+import { EditorLoadError } from '@/directions/diagrams/editor/components/EditorLoadError';
 import { EditorHeader } from '@/directions/diagrams/editor/components/EditorHeader';
 import { FlowPanel } from '@/directions/diagrams/editor/components/FlowPanel';
 import { FlowStepsPanel } from '@/directions/diagrams/editor/components/FlowStepsPanel';
@@ -155,6 +156,9 @@ export function EditorPage() {
   // Server-state: диаграмма, доступ, список диаграмм проекта, пресеты (TanStack Query).
   const {
     loadState,
+    loadIssue,
+    retryingLoad,
+    retryLoad,
     diagramMeta,
     setDiagramMeta,
     title,
@@ -571,6 +575,16 @@ export function EditorPage() {
         : {
             nodesDraggable: editable,
           };
+
+  if (loadState === 'error') {
+    return (
+      <EditorLoadError
+        issue={loadIssue}
+        retrying={retryingLoad}
+        onRetry={retryLoad}
+      />
+    );
+  }
 
   return (
     <main className="bg-background flex h-screen flex-col">

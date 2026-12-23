@@ -6,6 +6,7 @@ export class BlockPresetCategoryResponseDto {
   id: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'null для системных категорий.',

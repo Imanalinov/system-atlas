@@ -12,7 +12,7 @@ export class BlockPresetFieldResponseDto {
   @ApiProperty({ example: 'Owner team' })
   label: string;
 
-  @ApiPropertyOptional({ example: 'Users', nullable: true })
+  @ApiPropertyOptional({ type: String, example: 'Users', nullable: true })
   icon?: string | null;
 
   @ApiProperty({ enum: BlockFieldType, example: BlockFieldType.TEXT })
@@ -34,6 +34,7 @@ export class BlockPresetResponseDto {
   id: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'null для системных пресетов.',
@@ -41,6 +42,7 @@ export class BlockPresetResponseDto {
   workspaceId?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Сегмент/категория пресета (BlockPresetCategory).',
@@ -59,7 +61,7 @@ export class BlockPresetResponseDto {
   })
   icon: string;
 
-  @ApiPropertyOptional({ example: 'indigo', nullable: true })
+  @ApiPropertyOptional({ type: String, example: 'indigo', nullable: true })
   accent?: string | null;
 
   @ApiProperty({

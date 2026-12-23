@@ -87,6 +87,8 @@ function GeometryInput({
 }: GeometryInputProps) {
   const [draft, setDraft] = useState(value === undefined ? '' : String(value));
   const focusedRef = useRef(false);
+  // blur срабатывает раньше, чем применится сброшенный draft, поэтому отмену помечаем явно.
+  const cancelledRef = useRef(false);
 
   useEffect(() => {
     if (!focusedRef.current) {
@@ -112,8 +114,10 @@ function GeometryInput({
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => {
           focusedRef.current = false;
+          const cancelled = cancelledRef.current;
+          cancelledRef.current = false;
           const parsed = Number(draft);
-          if (draft.trim() !== '' && Number.isFinite(parsed)) {
+          if (!cancelled && draft.trim() !== '' && Number.isFinite(parsed)) {
             if (parsed !== value) {
               onBegin();
               onChange(parsed);
@@ -128,7 +132,7 @@ function GeometryInput({
             event.currentTarget.blur();
           }
           if (event.key === 'Escape') {
-            setDraft(value === undefined ? '' : String(value));
+            cancelledRef.current = true;
             event.currentTarget.blur();
           }
         }}

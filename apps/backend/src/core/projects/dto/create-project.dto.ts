@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Trim } from '../../../common/validation/trim.decorator';
 import { ProjectType } from '../../../../generated/prisma/enums';
 
 export class CreateProjectDto {
@@ -17,6 +18,7 @@ export class CreateProjectDto {
     description: 'Если не передано, проект получает имя по умолчанию вида "Unnamed N".',
   })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(120)
