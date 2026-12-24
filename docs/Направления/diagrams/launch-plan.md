@@ -49,8 +49,6 @@ GitHub Actions уже запускает contracts check, backend/frontend lint,
 
 Не блокирует ближайшую функциональную работу, но требует отдельного планирования:
 
-- Swagger UI включён без production environment gate;
-- backend Docker runtime запускается без отдельного non-root user;
 - preview хранится как data URL в PostgreSQL.
 
 ## P1 — public beta

@@ -2,6 +2,7 @@
 
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NodeEnvironment } from './config/env.validation';
 
 export const API_GLOBAL_PREFIX = 'api/v1';
 export const API_GLOBAL_PREFIX_OPTIONS = {
@@ -42,7 +43,13 @@ export const createOpenApiDocument = (app: INestApplication) => {
   return SwaggerModule.createDocument(app, config);
 };
 
-export const setupOpenApi = (app: INestApplication) => {
+// В production описание API не публикуется: контракт хранится в репозитории (openapi.json).
+export const setupOpenApi = (
+  app: INestApplication,
+  environment: NodeEnvironment,
+) => {
+  if (environment === NodeEnvironment.Production) return;
+
   SwaggerModule.setup('api/docs', app, createOpenApiDocument(app), {
     jsonDocumentUrl: 'api/docs-json',
   });

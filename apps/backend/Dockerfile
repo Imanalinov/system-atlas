@@ -37,5 +37,7 @@ COPY --from=build /repo/apps/backend/prisma apps/backend/prisma
 COPY --from=build /repo/apps/backend/prisma.config.ts apps/backend/prisma.config.ts
 WORKDIR /repo/apps/backend
 RUN test -f dist/src/main.js
+# Приложение работает без прав root; его файлы принадлежат root и доступны только на чтение.
+USER node
 EXPOSE ${PORT}
 CMD ["node", "dist/src/main.js"]

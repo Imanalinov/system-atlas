@@ -18,6 +18,7 @@
 
 - OpenAPI — главный REST-контракт. Runtime schema и offline generation используют одну конфигурацию; `pnpm contracts:check` должен обнаруживать устаревшие backend/frontend артефакты.
 - Имена и подписи (workspace, project, group, diagram, node, preset, пользователь) обрезаются по краям до проверки длины: строка из одних пробелов отклоняется `400`.
+- Swagger UI и JSON-контракт (`/api/docs`) доступны только вне production; контракт хранится в `apps/backend/openapi/openapi.json`.
 - Nullable-поля DTO объявляют `type` явно: строгий TypeScript не передаёт тип `T | null` в OpenAPI через metadata.
 - Все route UUID валидируются как UUIDv7 до ORM.
 - Request body ограничен `2 MiB`; credentialed CORS принимает только явный список полных origins.
@@ -99,6 +100,7 @@ Security contract tests должны покрывать все роли, members
 - `nestjs-pino` пишет структурированные логи с request id, status, latency и user id; headers, bodies, tokens и passwords не логируются.
 - Append-only audit log фиксирует security-sensitive действия и не имеет update/delete API. Запись критичного audit event входит в ту же транзакцию, что и доменное изменение.
 - Production должна использовать миграции, backups с проверенным восстановлением, централизованные logs/errors, monitoring, graceful shutdown и rollback procedure.
+- Production-образ backend запускается от пользователя `node`, файлы приложения доступны ему только на чтение.
 - `src/app.setup.ts` — единая HTTP-настройка (proxy, CORS, parsers, validation, prefix) для production и тестов с базой.
 - `pnpm --filter system-atlas-backend test:db` поднимает приложение с настоящей PostgreSQL из `TEST_DATABASE_URL`. Имя базы обязано заканчиваться на `_test`, миграции применяются заранее. Каждый сценарий создаёт свои данные через API, сидеры не нужны. Ограничения базы, optimistic lock и границы доступа проверяются здесь, а не только моками.
 - `docker-compose.demo.yml` поднимает demo на `localhost:8088`: собранные приложения за одним Caddy, отдельная база и workspace «Acme Payments» с тремя ролями. Данные создаются один раз и переживают перезапуск. Demo принимает соединения только с этого компьютера: пароли известны, отправка писем выключена.

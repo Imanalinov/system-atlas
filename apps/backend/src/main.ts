@@ -21,10 +21,10 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
 
   configureApp(app);
-  setupOpenApi(app);
-
   const configService =
     app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
+  setupOpenApi(app, configService.get('NODE_ENV', { infer: true }));
+
   await app.listen(configService.get('PORT', { infer: true }));
 }
 
