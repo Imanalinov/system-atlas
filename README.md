@@ -1,6 +1,6 @@
 # System Atlas
 
-[![CI](https://github.com/System-Atlast/monorepo/actions/workflows/ci.yml/badge.svg)](https://github.com/System-Atlast/monorepo/actions/workflows/ci.yml)
+[![CI](https://github.com/Imanalinov/system-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/Imanalinov/system-atlas/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Living diagrams for technical docs.** Draw a payment flow once, embed it in your
