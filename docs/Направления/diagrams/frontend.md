@@ -103,7 +103,7 @@
 ## Проверка и future scope
 
 - Изменённая логика editor store, geometry, permissions UX и route composition должна сопровождаться релевантными тестами.
-- E2E в `apps/frontend/e2e` (Playwright, Chromium) проверяют собранное приложение с настоящими backend и PostgreSQL: главный сценарий от регистрации до unpublish, правки на canvas, конфликт двух вкладок и доступ к проектам. Запуск описан в [README репозитория](../../../README.md#e2e).
+- E2E в `apps/frontend/e2e` (Playwright, Chromium) проверяют собранное приложение с настоящими backend и PostgreSQL: главный сценарий от регистрации до unpublish, правки на canvas, конфликт двух вкладок и доступ к проектам. Запуск описан в [CONTRIBUTING.md](../../../CONTRIBUTING.md#e2e).
 - Каждый E2E-сценарий сам создаёт пользователя и данные через интерфейс, поэтому сидеры не нужны, а тесты идут параллельно. Уникальный `X-Forwarded-For` на тест разводит лимиты запросов, не отключая их.
 - Launch-проверки перечислены в [launch-plan.md](launch-plan.md).
 - После MVP подтверждены group/ungroup, экспорт PNG/SVG/PDF/clipboard и выбранной области, расширенный routing и публичный flow presentation.
